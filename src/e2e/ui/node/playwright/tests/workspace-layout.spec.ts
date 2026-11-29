@@ -50,7 +50,7 @@ for (const width of [1440, 390]) {
       ['Files', 'files', 'Upload File'],
       ['Users', 'users', 'Add User'],
       ['Roles', 'roles', 'Add Role'],
-      ['Settings', 'configurationentries', 'Add'],
+      ['Configuration Groups', 'configurationgroups', 'Add group'],
     ]) {
       await app.open(section, resource);
       const button = app.action(action);

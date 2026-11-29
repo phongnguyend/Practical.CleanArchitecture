@@ -4,7 +4,7 @@ using ClassifiedAds.Blazor.Modules.AuditLogs.Services;
 using ClassifiedAds.Blazor.Modules.Core.Services;
 using ClassifiedAds.Blazor.Modules.Files.Services;
 using ClassifiedAds.Blazor.Modules.Products.Services;
-using ClassifiedAds.Blazor.Modules.Settings.Services;
+using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Services;
 using ClassifiedAds.Blazor.Modules.Users.Services;
 using ClassifiedAds.BlazorServerSide.ConfigurationOptions;
 using ClassifiedAds.BlazorServerSide.Configurations;
@@ -74,7 +74,7 @@ services.AddHttpClient<FileService, FileService>(client =>
     client.DefaultRequestHeaders.Clear();
 }).AddHttpMessageHandler<DebuggingHandler>();
 
-services.AddHttpClient<ConfigurationEntryService, ConfigurationEntryService>(client =>
+services.AddHttpClient<ConfigurationGroupService, ConfigurationGroupService>(client =>
 {
     client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);
     client.Timeout = new TimeSpan(0, 0, 30);

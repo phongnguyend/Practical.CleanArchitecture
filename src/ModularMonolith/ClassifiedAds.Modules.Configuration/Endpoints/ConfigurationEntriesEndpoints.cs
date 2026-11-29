@@ -27,14 +27,16 @@ public class ConfigurationEntriesEndpoints
 {
     public static void Map(IEndpointRouteBuilder builder)
     {
-        builder.MapGet("api/configurationentries", Get)
+        ConfigurationGroupsEndpoints.Map(builder);
+
+        builder.MapGet("api/configurationgroups/{groupId:guid}/entries", Get)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Get")
             .RequireAuthorization()
             .RequireAuthorization(Permissions.GetConfigurationEntries)
             .Produces<IEnumerable<ConfigurationEntryModel>>(StatusCodes.Status200OK);
 
-        builder.MapGet("api/configurationentries/{id}", GetById)
+        builder.MapGet("api/configurationgroups/{groupId:guid}/entries/{id}", GetById)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_GetById")
             .RequireAuthorization()
@@ -42,7 +44,7 @@ public class ConfigurationEntriesEndpoints
             .Produces<ConfigurationEntryModel>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        builder.MapPost("api/configurationentries", Post)
+        builder.MapPost("api/configurationgroups/{groupId:guid}/entries", Post)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Post")
             .RequireAuthorization()
@@ -51,7 +53,7 @@ public class ConfigurationEntriesEndpoints
             .ProducesValidationProblem()
             .Produces<ConfigurationEntryModel>(StatusCodes.Status201Created);
 
-        builder.MapPut("api/configurationentries/{id}", Put)
+        builder.MapPut("api/configurationgroups/{groupId:guid}/entries/{id}", Put)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Put")
             .RequireAuthorization()
@@ -61,7 +63,7 @@ public class ConfigurationEntriesEndpoints
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        builder.MapDelete("api/configurationentries/{id}", Delete)
+        builder.MapDelete("api/configurationgroups/{groupId:guid}/entries/{id}", Delete)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Delete")
             .RequireAuthorization()
@@ -69,13 +71,13 @@ public class ConfigurationEntriesEndpoints
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        builder.MapGet("api/configurationentries/ExportAsExcel", ExportAsExcel)
+        builder.MapGet("api/configurationgroups/{groupId:guid}/entries/ExportAsExcel", ExportAsExcel)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_ExportAsExcel")
             .RequireAuthorization()
             .Produces(StatusCodes.Status200OK);
 
-        builder.MapPost("api/configurationentries/ImportExcel", ImportExcel)
+        builder.MapPost("api/configurationgroups/{groupId:guid}/entries/ImportExcel", ImportExcel)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_ImportExcel")
             .RequireAuthorization()
@@ -85,25 +87,48 @@ public class ConfigurationEntriesEndpoints
             .Produces(StatusCodes.Status200OK);
     }
 
-    private static async Task<IResult> Get([FromServices] Dispatcher dispatcher)
+    private static async Task<IResult> Get([FromServices] Dispatcher dispatcher, Guid groupId)
     {
+        var groupError = await ConfigurationGroupsEndpoints.ValidateGroup(groupId, dispatcher);
+        if (groupError != null)
+        {
+            return groupError;
+        }
+
         var entities = await dispatcher.DispatchAsync(new GetEntititesQuery<ConfigurationEntry>());
-        var model = entities.OrderBy(x => x.Key).ToModels();
+        var model = entities.Where(x => x.GroupId == groupId).OrderBy(x => x.Key).ToModels();
         return Results.Ok(model);
     }
 
-    private static async Task<IResult> GetById(Guid id,
+    private static async Task<IResult> GetById(Guid groupId, Guid id,
         [FromServices] Dispatcher dispatcher)
     {
         var entity = await dispatcher.DispatchAsync(new GetEntityByIdQuery<ConfigurationEntry> { Id = id, ThrowNotFoundIfNull = true });
+        if (entity.GroupId != groupId)
+        {
+            return Results.NotFound();
+        }
+
         var model = entity.ToModel();
         return Results.Ok(model);
     }
 
-    private static async Task<IResult> Post([FromBody] ConfigurationEntryModel model,
+    private static async Task<IResult> Post(Guid groupId, [FromBody] ConfigurationEntryModel model,
         [FromServices] Dispatcher dispatcher,
         [FromServices] IOptionsSnapshot<ConfigurationModuleOptions> moduleOptions)
     {
+        var groupError = await ConfigurationGroupsEndpoints.ValidateGroup(groupId, dispatcher);
+        if (groupError != null)
+        {
+            return groupError;
+        }
+
+        if (model.GroupId != Guid.Empty && model.GroupId != groupId)
+        {
+            return Results.BadRequest(new { message = "The entry group must match the route group." });
+        }
+
+        model.GroupId = groupId;
         var entity = model.ToEntity();
 
         if (entity.IsSensitive)
@@ -115,15 +140,32 @@ public class ConfigurationEntriesEndpoints
 
         await dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<ConfigurationEntry>(entity));
         model = entity.ToModel();
-        return Results.Created($"/api/ConfigurationEntries/{model.Id}", model);
+        return Results.Created($"/api/configurationgroups/{groupId}/entries/{model.Id}", model);
     }
 
-    private static async Task<IResult> Put(Guid id, [FromBody] ConfigurationEntryModel model,
+    private static async Task<IResult> Put(Guid groupId, Guid id, [FromBody] ConfigurationEntryModel model,
         [FromServices] Dispatcher dispatcher,
         [FromServices] IOptionsSnapshot<ConfigurationModuleOptions> moduleOptions)
     {
-        var entity = await dispatcher.DispatchAsync(new GetEntityByIdQuery<ConfigurationEntry> { Id = id, ThrowNotFoundIfNull = true });
+        var groupError = await ConfigurationGroupsEndpoints.ValidateGroup(groupId, dispatcher);
+        if (groupError != null)
+        {
+            return groupError;
+        }
 
+        var entity = await dispatcher.DispatchAsync(new GetEntityByIdQuery<ConfigurationEntry> { Id = id, ThrowNotFoundIfNull = true });
+        if (entity.GroupId != groupId)
+        {
+            return Results.NotFound();
+        }
+
+
+        if (model.GroupId != Guid.Empty && model.GroupId != groupId)
+        {
+            return Results.BadRequest(new { message = "The entry group must match the route group." });
+        }
+
+        entity.GroupId = groupId;
         entity.Key = model.Key;
         entity.Value = model.Value;
         entity.Description = model.Description;
@@ -143,32 +185,55 @@ public class ConfigurationEntriesEndpoints
         return Results.Ok(model);
     }
 
-    private static async Task<IResult> Delete(Guid id,
+    private static async Task<IResult> Delete(Guid groupId, Guid id,
         [FromServices] Dispatcher dispatcher)
     {
         var entity = await dispatcher.DispatchAsync(new GetEntityByIdQuery<ConfigurationEntry> { Id = id, ThrowNotFoundIfNull = true });
+        if (entity.GroupId != groupId)
+        {
+            return Results.NotFound();
+        }
+
 
         await dispatcher.DispatchAsync(new DeleteEntityCommand<ConfigurationEntry> { Entity = entity });
 
         return Results.Ok();
     }
 
-    private static async Task<IResult> ExportAsExcel([FromServices] Dispatcher dispatcher,
+    private static async Task<IResult> ExportAsExcel(Guid groupId, [FromServices] Dispatcher dispatcher,
         [FromServices] IExcelWriter<ExportConfigurationEntriesToExcel> configurationEntriesExcelWriter)
     {
-        var entries = await dispatcher.DispatchAsync(new GetEntititesQuery<ConfigurationEntry>());
+        var groupError = await ConfigurationGroupsEndpoints.ValidateGroup(groupId, dispatcher);
+        if (groupError != null)
+        {
+            return groupError;
+        }
+
+        var entries = (await dispatcher.DispatchAsync(new GetEntititesQuery<ConfigurationEntry>())).Where(x => x.GroupId == groupId).ToList();
         using var stream = new MemoryStream();
         await configurationEntriesExcelWriter.WriteAsync(new ExportConfigurationEntriesToExcel { ConfigurationEntries = entries }, stream);
         return Results.File(stream.ToArray(), MediaTypeNames.Application.Octet, "ConfigurationEntries.xlsx");
     }
 
-    private static async Task<IResult> ImportExcel([FromForm] UploadFileModel model,
+    private static async Task<IResult> ImportExcel(Guid groupId, [FromForm] UploadFileModel model,
+        [FromServices] Dispatcher dispatcher,
         [FromServices] IExcelReader<ImportConfigurationEntriesFromExcel> configurationEntriesExcelReader)
     {
+        var groupError = await ConfigurationGroupsEndpoints.ValidateGroup(groupId, dispatcher);
+        if (groupError != null)
+        {
+            return groupError;
+        }
+
         using var stream = model.FormFile.OpenReadStream();
         var entries = await configurationEntriesExcelReader.ReadAsync(stream);
 
-        // TODO: import to database
+        foreach (var entry in entries.ConfigurationEntries)
+        {
+            entry.GroupId = groupId;
+        }
+
+        // Preserve the existing preview-only import behavior.
         return Results.Ok(entries.ConfigurationEntries);
     }
 }

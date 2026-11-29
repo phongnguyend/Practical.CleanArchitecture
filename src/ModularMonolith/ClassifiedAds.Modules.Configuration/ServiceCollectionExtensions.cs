@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
                 sql.CommandTimeout(settings.ConnectionStrings.CommandTimeout);
             }
         }))
+            .AddScoped<IRepository<ConfigurationGroup, Guid>, Repository<ConfigurationGroup, Guid>>()
             .AddScoped<IRepository<ConfigurationEntry, Guid>, Repository<ConfigurationEntry, Guid>>();
 
         services.AddMessageHandlers(Assembly.GetExecutingAssembly());

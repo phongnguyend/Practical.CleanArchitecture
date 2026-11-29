@@ -7,7 +7,7 @@ import { updateNotifications } from "./notifications";
 
 export const pushConfigured = () => Capacitor.isNativePlatform() && import.meta.env.VITE_PUSH_NOTIFICATIONS_ENABLED === "true";
 export type InboxMessage = { id: string; title: string; body: string; section: string; createdAt: string; readAt: string | null };
-const sections = ["home", "products", "files", "users", "roles", "configurationentries", "auditlogentries", "notifications"];
+const sections = ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications"];
 export function pushTarget(data: Record<string, unknown> | undefined) {
   if (typeof data?.notificationId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.notificationId)) {
     return undefined;

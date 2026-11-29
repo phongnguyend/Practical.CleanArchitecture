@@ -35,8 +35,14 @@ class RecordPage<T> extends StatefulWidget {
     this.toolbar,
     this.actions,
     this.createTitle = 'Add new',
+    this.primaryAction,
+    this.showSummary = true,
+    this.leading,
   });
   final String title, createTitle;
+  final Widget Function(T, bool)? primaryAction;
+  final bool showSummary;
+  final Widget? leading;
   final RecordRepository<T> repository;
   final T Function() empty;
   final T Function(T) copy;
@@ -204,6 +210,7 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
+        if (widget.leading != null) widget.leading!,
         Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
         TextField(
           decoration: const InputDecoration(
@@ -224,9 +231,11 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
               onPressed: busy ? null : () => edit(widget.empty()),
               child: ActionLabel(widget.createTitle),
             ),
-            ...?widget.toolbar?.call(run, load),
+            if (widget.leading == null) ...?widget.toolbar?.call(run, load),
           ],
         ),
+        if (widget.leading != null && widget.toolbar != null)
+          ActionGroup(children: widget.toolbar!(run, load)),
         if (busy) const LinearProgressIndicator(),
         if (error.isNotEmpty)
           Text(
@@ -246,19 +255,27 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
                     widget.label(value),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  widget.summary(value),
+                  if (widget.showSummary) widget.summary(value),
+                  if (widget.primaryAction != null)
+                    SizedBox(
+                      width: double.infinity,
+                      child: widget.primaryAction!(value, busy),
+                    ),
                   ActionGroup(
                     children: [
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => run(
-                                () async => details(
-                                  await widget.repository.get(widget.id(value)),
+                      if (widget.primaryAction == null)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => run(
+                                  () async => details(
+                                    await widget.repository.get(
+                                      widget.id(value),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                        child: const ActionLabel('View'),
-                      ),
+                          child: const ActionLabel('View'),
+                        ),
                       TextButton(
                         onPressed: busy
                             ? null
@@ -327,7 +344,8 @@ Future<bool> confirmAction(
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
+        title: Text(destructive ? 'Delete record' : 'Confirm action'),
+        content: Text(title),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

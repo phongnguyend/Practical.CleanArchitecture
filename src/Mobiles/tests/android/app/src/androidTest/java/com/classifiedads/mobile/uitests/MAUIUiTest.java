@@ -9,7 +9,7 @@ import com.classifiedads.mobile.uitests.features.home.HomeUiTests;
 import com.classifiedads.mobile.uitests.features.products.ProductsUiTests;
 import com.classifiedads.mobile.uitests.features.users.UsersUiTests;
 import com.classifiedads.mobile.uitests.features.roles.RolesUiTests;
-import com.classifiedads.mobile.uitests.features.configuration.ConfigurationUiTests;
+import com.classifiedads.mobile.uitests.features.configuration.ConfigurationGroupsUiTests;
 import com.classifiedads.mobile.uitests.features.navigation.NavigationUiTests;
 
 @RunWith(Suite.class)
@@ -44,7 +44,7 @@ public class MAUIUiTest {
             super("maui", "com.classifiedads.mobile.maui", ".MainActivity");
         }
     }
-    public static class Configuration extends ConfigurationUiTests {
+    public static class Configuration extends ConfigurationGroupsUiTests {
         public Configuration() {
             super("maui", "com.classifiedads.mobile.maui", ".MainActivity");
         }

@@ -84,8 +84,8 @@ export function Button({
     </Pressable>
   );
 }
-export function HomeButton({ title, onPress, disabled = false }: { title: string; onPress: () => void; disabled?: boolean }) {
-  return <Button title={title} onPress={onPress} disabled={disabled} style={{ width: "100%", minHeight: 48, paddingVertical: 12 }} />;
+export function HomeButton({ title, onPress, disabled = false, danger = false }: { title: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return <Button title={title} onPress={onPress} disabled={disabled} danger={danger} style={{ width: "100%", minHeight: 48, paddingVertical: 12 }} />;
 }
 export function Sheet({
   title,

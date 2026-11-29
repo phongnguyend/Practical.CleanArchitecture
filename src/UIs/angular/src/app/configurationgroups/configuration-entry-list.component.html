@@ -1,0 +1,321 @@
+@if (!groupId) {
+  <div class="card">
+    <div class="card-header">
+      <span><app-action-icon action="settings" />Configuration groups</span>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="loadGroups()">
+          <app-action-icon action="refresh" />Refresh</button
+        ><button type="button" class="btn btn-primary" (click)="openGroup(groupTemplate, false)">
+          <app-action-icon action="add" />Add group
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <label for="group-search" class="form-label">Search groups</label
+      ><input id="group-search" class="form-control mb-3" [(ngModel)]="groupSearch" />
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of visibleGroups; track group.id) {
+              <tr>
+                <td>{{ group.name }}</td>
+                <td>
+                  <div style="display: inline-flex; flex-wrap: nowrap; gap: 0.5rem">
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary"
+                      (click)="selectGroup(group.id)"
+                    >
+                      <app-action-icon action="view" />View entries</button
+                    ><button
+                      type="button"
+                      class="btn btn-primary"
+                      (click)="openGroup(groupTemplate, true, group.id)"
+                    >
+                      <app-action-icon action="edit" />Edit</button
+                    ><button
+                      type="button"
+                      class="btn btn-danger"
+                      (click)="openGroup(deleteGroupTemplate, true, group.id)"
+                    >
+                      <app-action-icon action="delete" />Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!groups.length) {
+          <p>No configuration groups. Add a group to get started.</p>
+        }
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="d-flex gap-3 align-items-center mb-3">
+    <button type="button" class="btn btn-outline-secondary" (click)="selectGroup('')">
+      <app-action-icon action="back" />Back to groups</button
+    >
+  </div>
+}
+<ng-template #groupTemplate let-modal>
+  <div class="modal-header">
+    <h2 class="modal-title">{{ editingGroupId ? "Rename group" : "Add group" }}</h2>
+  </div>
+  <form #groupForm="ngForm" (ngSubmit)="saveGroup(groupForm)">
+    <div class="modal-body">
+      <label for="group-name" class="form-label">Group name</label
+      ><input
+        id="group-name"
+        name="groupName"
+        class="form-control"
+        [(ngModel)]="groupName"
+        required
+        maxlength="200"
+      />
+      <div role="alert" class="text-danger">{{ groupError }}</div>
+    </div>
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="groupBusy"
+        (click)="groupDialog.close()"
+      >
+        Cancel</button
+      ><button type="submit" class="btn btn-primary" [disabled]="groupBusy">
+        <app-action-icon action="save" />Save group
+      </button>
+    </div>
+  </form>
+</ng-template>
+<ng-template #deleteGroupTemplate
+  ><div class="modal-header"><h2 class="modal-title">Delete group</h2></div>
+  <div class="modal-body">
+    Delete {{ groupName }}? Only empty groups can be deleted.
+    <div role="alert" class="text-danger">{{ groupError }}</div>
+  </div>
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [disabled]="groupBusy"
+      (click)="groupDialog.close()"
+    >
+      Cancel</button
+    ><button type="button" class="btn btn-danger" [disabled]="groupBusy" (click)="deleteGroup()">
+      <app-action-icon action="delete" />Delete group
+    </button>
+  </div></ng-template
+>
+<div class="card" [hidden]="!groupId">
+  <div class="card-header">
+    <app-action-icon action="settings" />Configuration Entries ({{ selectedGroup?.name }})
+    <div style="float: right">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="!groupId"
+        (click)="exportAsExcel()"
+      >
+        <app-action-icon action="export" />Export as Excel
+      </button>
+
+      <button
+        class="btn btn-primary"
+        [disabled]="!groupId"
+        (click)="openImportExcelModal(import_excel_modal_template)"
+      >
+        <app-action-icon action="import" />Import Excel
+      </button>
+      <button class="btn btn-primary" [disabled]="!groupId" (click)="addEntry(addupdatetemplate)">
+        <app-action-icon action="add" />Add
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      @if (configurationEntries && configurationEntries.length) {
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Value</th>
+              <th>Description</th>
+              <th>Updated Time</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of visibleEntries; track entry) {
+              <tr>
+                <td>{{ entry.key }}</td>
+                <td>{{ entry.isSensitive ? "******" : entry.value }}</td>
+                <td>{{ entry.description }}</td>
+                <td>{{ entry.updatedDateTime | date: "dd/MM/yyyy hh:mm:ss" }}</td>
+                <td>
+                  <button class="btn btn-primary" (click)="updateEntry(addupdatetemplate, entry)">
+                    <app-action-icon action="edit" />Edit
+                  </button>
+                  &nbsp;
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-danger"
+                    (click)="deleteEntry(deletetemplate, entry)"
+                  >
+                    <app-action-icon action="delete" />Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+</div>
+@if (errorMessage) {
+  <div class="alert alert-danger">Error: {{ errorMessage }}</div>
+}
+
+<ng-template #deletetemplate>
+  <app-modal-header><app-action-icon action="delete" />Delete Entry</app-modal-header>
+  <app-modal-body class="text-center">
+    <p>
+      Are you sure you want to delete
+      <strong> {{ selectedEntry.key }}</strong>
+    </p>
+  </app-modal-body>
+  <app-modal-footer align="center">
+    <button type="button" class="btn btn-primary" (click)="confirmDelete()">
+      <app-action-icon action="confirm" />Yes
+    </button>
+    <button type="button" class="btn btn-default" (click)="cancelDelete()">
+      <app-action-icon action="cancel" />No
+    </button>
+  </app-modal-footer>
+</ng-template>
+
+<ng-template #addupdatetemplate>
+  <app-modal-header
+    ><app-action-icon action="settings" />
+    {{ selectedEntry.id == GuidEmpty ? "Add" : "Update" }}
+  </app-modal-header>
+  <app-modal-body>
+    <form
+      id="configuration-entry-list-component-modal-form-1"
+      #form="ngForm"
+      (ngSubmit)="confirmAddUpdate(form)"
+    >
+
+      <div class="mb-3 row">
+        <label for="key" class="col-sm-3 col-form-label">Key</label>
+        <div class="col-sm-9">
+          <input
+            id="key"
+            name="key"
+            class="form-control"
+            required
+            [(ngModel)]="selectedEntry.key"
+            #keyField="ngModel"
+            [class.is-invalid]="form.submitted && keyField.invalid"
+          />
+          <span class="invalid-feedback"> Enter a key </span>
+        </div>
+      </div>
+      <div class="mb-3 row">
+        <label for="value" class="col-sm-3 col-form-label">Value</label>
+        <div class="col-sm-9">
+          <input
+            id="value"
+            name="value"
+            class="form-control"
+            required
+            [(ngModel)]="selectedEntry.value"
+            #valueField="ngModel"
+            [class.is-invalid]="form.submitted && valueField.invalid"
+          />
+          <span class="invalid-feedback"> Enter a value </span>
+        </div>
+      </div>
+      <div class="mb-3 row">
+        <label for="description" class="col-sm-3 col-form-label">Description</label>
+        <div class="col-sm-9">
+          <input
+            id="description"
+            name="description"
+            class="form-control"
+            [(ngModel)]="selectedEntry.description"
+            #descriptionField="ngModel"
+            [class.is-invalid]="form.submitted && descriptionField.invalid"
+          />
+          <span class="invalid-feedback"> Enter a description </span>
+        </div>
+      </div>
+      <div class="mb-3 row">
+        <label for="sensitive" class="col-sm-3 col-form-label">Sensitive</label>
+        <div class="col-sm-9">
+          <input
+            type="checkbox"
+            id="sensitive"
+            name="sensitive"
+            [(ngModel)]="selectedEntry.isSensitive"
+          />
+        </div>
+      </div>
+    </form>
+  </app-modal-body>
+  <app-modal-footer
+    ><button type="button" class="btn btn-secondary" modalClose>Cancel</button>
+    <button
+      type="submit"
+      form="configuration-entry-list-component-modal-form-1"
+      class="btn btn-primary"
+    >
+      <app-action-icon action="save" />Save
+    </button></app-modal-footer
+  >
+</ng-template>
+
+<ng-template #import_excel_modal_template>
+  <app-modal-header><app-action-icon action="import" />Import Excel</app-modal-header>
+  <app-modal-body>
+    <form
+      id="configuration-entry-list-component-modal-form-2"
+      #form="ngForm"
+      (ngSubmit)="confirmImportExcelFile(form)"
+    >
+      <div class="mb-3 row">
+        <div class="col-sm-12">
+          <app-file-picker
+            inputId="importingFile"
+            name="importingFile"
+            label="Excel file"
+            hint="Excel files (.xlsx)"
+            [file]="importingFile"
+            [invalid]="form.submitted && !importingFile"
+            (fileChange)="handleFileInput($event)"
+            accept=".xlsx"
+          />
+        </div>
+      </div>
+    </form>
+  </app-modal-body>
+  <app-modal-footer
+    ><button type="button" class="btn btn-secondary" modalClose>Cancel</button>
+    <button
+      type="submit"
+      form="configuration-entry-list-component-modal-form-2"
+      class="btn btn-primary"
+    >
+      <app-action-icon action="import" />Import
+    </button></app-modal-footer
+  >
+</ng-template>

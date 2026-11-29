@@ -9,6 +9,12 @@ import { router } from "expo-router";
 import { api, upload } from "../src/core/services";
 import App from "../src/features/workspace/WorkspaceScreen";
 
+jest.mock("../src/core/notifications/push", () => ({
+  initializePush: jest.fn(async () => {}),
+  syncPush: jest.fn(async () => {}),
+  consumePush: jest.fn(async () => null),
+}));
+
 jest.mock("../src/core/auth/session", () => ({
   sessionUnlocked: () => true,
   biometricEnabled: () => false,
@@ -85,24 +91,31 @@ beforeEach(() => {
     if (path === "files") return [file];
     if (path === "roles")
       return [{ id: "r1", name: "Reader", normalizedName: "READER" }];
-    if (path === "configurationentries")
+    if (path === "configurationgroups") {
+      return [{ id: "g1", name: "Default" }];
+    }
+    if (path === "configurationgroups/g1/entries") {
       return [
         {
           id: "c1",
+          groupId: "g1",
           key: "Secret setting",
           value: "hidden-secret",
           description: "Example",
           isSensitive: true,
         },
       ];
-    if (path.startsWith("configurationentries/"))
+    }
+    if (path.startsWith("configurationgroups/g1/entries/")) {
       return {
         id: "c1",
+        groupId: "g1",
         key: "Secret setting",
         value: "hidden-secret",
         description: "Example",
         isSensitive: true,
       };
+    }
     if (path.startsWith("files/")) return file;
     return path.startsWith("users/") ? user : product;
   });
@@ -126,8 +139,10 @@ test("Role form validates before posting its own payload", async () => {
 });
 
 test("Configuration details hide secrets and edits preserve exact values", async () => {
-  mockSection = "configurationentries";
+  mockSection = "configurationgroups";
   await render(<App />);
+  await screen.findByText("Default");
+  await fireEvent.press(screen.getByText("View entries"));
   await screen.findByText("Secret setting");
   expect(screen.queryByText("hidden-secret")).toBeNull();
   await fireEvent.press(screen.getByText("Edit"));
@@ -137,7 +152,7 @@ test("Configuration details hide secrets and edits preserve exact values", async
   await fireEvent.press(screen.getByText("Save"));
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith(
-      "configurationentries/c1",
+      "configurationgroups/g1/entries/c1",
       "PUT",
       expect.objectContaining({ value: "  exact value  ", isSensitive: true }),
     ),

@@ -91,13 +91,20 @@ public abstract class MobileUiTestSupport {
     protected List<UiObject2> fields() {
         waitFor("Editable fields", () -> !device.findObjects(By.clazz("android.widget.EditText").pkg(packageName)).isEmpty());
         UiObject2 scope = find("Save");
+        if (scope == null) {
+            scope = find("Save group");
+        }
         List<UiObject2> result = new ArrayList<>();
         while (scope != null) {
             result = scope.findObjects(By.clazz("android.widget.EditText").pkg(packageName));
-            if (!result.isEmpty()) break;
+            if (!result.isEmpty()) {
+                break;
+            }
             scope = scope.getParent();
         }
-        if (scope == null) result = device.findObjects(By.clazz("android.widget.EditText").pkg(packageName));
+        if (scope == null) {
+            result = device.findObjects(By.clazz("android.widget.EditText").pkg(packageName));
+        }
         result.sort(Comparator.comparingInt(x -> x.getVisibleBounds().top));
         return result;
     }

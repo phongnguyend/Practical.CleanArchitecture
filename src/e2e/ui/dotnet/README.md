@@ -44,7 +44,7 @@ dotnet test src/e2e/ui/dotnet/Playwright
 | auth.setup | TestBase / Scenario.Login | Real Identity Server sign-in before every scenario |
 | navigation | NavigationTests | All six sections and reload, Home link, Light/Dark persistence, System theme, notification toast |
 | products | ProductsTests | Required fields, CRUD, detail/filter/images, delete cancellation, history, CSV import/reset/export, optional PDF |
-| settings | SettingsTests | Modal validation/focus, CRUD, sensitive masking, Excel import/reset/export |
+| configuration-entries | ConfigurationGroupsTests | Modal validation/focus, CRUD, sensitive masking, Excel import/reset/export |
 | roles | RolesTests | Modal validation/focus, create/detail/rename/delete |
 | users | UsersTests | Validation, CRUD, password/reset/confirmation dialog cancellation without sending emails |
 | files | FilesTests | Picker selection at two widths and themes, missing-file highlight/recovery, required fields, plain/encrypted upload/edit/download/history/delete |

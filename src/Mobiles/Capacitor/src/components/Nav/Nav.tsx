@@ -8,7 +8,7 @@ export const destinations = [
   ["/files", "Files", "files"],
   ["/users", "Users", "users"],
   ["/roles", "Roles", "roles"],
-  ["/configurationentries", "Configuration Entries", "settings"],
+  ["/configurationgroups", "Configuration Groups", "settings"],
   ["/auditlogs", "Audit logs", "audit"],
   ["/admin", "Admin", "settings"],
   ["/notifications", "Notifications", "notification"],

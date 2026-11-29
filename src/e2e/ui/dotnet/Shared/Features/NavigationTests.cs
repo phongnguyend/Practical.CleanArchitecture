@@ -5,7 +5,7 @@ namespace ClassifiedAds.EndToEndTests.Features;
 public sealed class NavigationTests : TestBase
 {
     [UiTheory]
-    [Apps("Products|/products", "Files|/files", "Users|/users", "Roles|/roles", "Settings|/settings", "Audit Logs|/auditlogs")]
+    [Apps("Products|/products", "Files|/files", "Users|/users", "Roles|/roles", "Configuration Groups|/configurationgroups", "Audit Logs|/auditlogs")]
     public Task NavigateAndReload(string app, string section, string path) => Run(app, async s =>
     {
         await s.Open(section);

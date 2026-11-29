@@ -47,7 +47,7 @@ public sealed class Scenario
             "Files" => "files",
             "Users" => "users",
             "Roles" => "roles",
-            "Settings" => "configurationentries",
+            "Configuration Groups" => "configurationgroups",
             "Audit Logs" => "auditlogentries/paged",
             _ => null,
         };
@@ -63,6 +63,7 @@ public sealed class Scenario
         {
             "Home" => "/home",
             "Audit Logs" => "/auditlogs",
+            "Configuration Groups" => "/configurationgroups",
             _ => "/" + section.ToLowerInvariant(),
         };
         await Browser.Wait(async () =>

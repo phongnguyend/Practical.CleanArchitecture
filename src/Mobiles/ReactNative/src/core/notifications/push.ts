@@ -7,7 +7,7 @@ import { api } from "../network/api";
 import { sessionUnlocked } from "../auth/session";
 
 export type InboxMessage = { id: string; title: string; body: string; section: string; createdAt: string; readAt: string | null };
-const sections = ["home", "products", "files", "users", "roles", "configurationentries", "auditlogentries", "notifications"];
+const sections = ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications"];
 export function pushTarget(data: Record<string, unknown> | undefined): { id: string; section: string } | undefined {
   if (typeof data?.notificationId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.notificationId)) {
     return;

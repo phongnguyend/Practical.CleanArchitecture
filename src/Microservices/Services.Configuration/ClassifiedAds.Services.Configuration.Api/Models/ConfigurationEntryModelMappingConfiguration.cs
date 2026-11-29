@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.Services.Configuration.Entities;
+using ClassifiedAds.Services.Configuration.Entities;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -21,6 +21,7 @@ public static class ConfigurationEntryModelMappingConfiguration
         return new ConfigurationEntryModel
         {
             Id = entity.Id,
+            GroupId = entity.GroupId,
             Key = entity.Key,
             Value = entity.Value,
             Description = entity.Description,
@@ -35,6 +36,7 @@ public static class ConfigurationEntryModelMappingConfiguration
         return new ConfigurationEntry
         {
             Id = model.Id,
+            GroupId = model.GroupId,
             Key = model.Key,
             Value = model.Value,
             Description = model.Description,

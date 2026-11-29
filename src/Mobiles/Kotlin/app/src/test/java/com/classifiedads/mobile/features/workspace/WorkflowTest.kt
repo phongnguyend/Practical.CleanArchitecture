@@ -1,6 +1,6 @@
 package com.classifiedads.mobile.features.workspace
 
-import com.classifiedads.mobile.features.configurationentries.ConfigurationEntry
+import com.classifiedads.mobile.features.configurationgroups.ConfigurationEntry
 import com.classifiedads.mobile.features.files.StoredFile
 import com.classifiedads.mobile.features.products.Product
 import com.classifiedads.mobile.features.roles.Role

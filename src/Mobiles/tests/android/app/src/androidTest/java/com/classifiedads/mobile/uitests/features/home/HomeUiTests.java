@@ -2,6 +2,9 @@ package com.classifiedads.mobile.uitests.features.home;
 
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import android.graphics.Rect;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.Direction;
+import androidx.test.uiautomator.UiObject2;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -46,7 +49,7 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
     }
 
     @Test public void homeActionsShareWidthHeightAndSpacing() {
-        String[] titles = {"Products", "Files", "Users", "Roles", "Configuration Entries", "Sign out"};
+        String[] titles = {"Products", "Files", "Users", "Roles", "Configuration Groups"};
         Rect previous = null;
         int width = 0;
         for (String title : titles) {
@@ -63,9 +66,27 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         Rect project = button("Practical.CleanArchitecture").getVisibleBounds();
         assertTrue("Project link must fill the welcome card", project.width() > width * .8);
         assertTrue("Project link touch target", project.height() >= dp(44) - 2);
+
+        // Sign out follows the additional shortcuts and can be clipped by the viewport.
+        // Measure it only after bringing the complete button into view.
+        for (int attempt = 0; attempt < 5; attempt++) {
+            UiObject2 signOut = find("Sign out");
+            if (signOut != null && actionable(signOut).getVisibleBounds().height() >= dp(44) - 2) {
+                break;
+            }
+            UiObject2 content = device.findObjects(By.pkg(packageName).scrollable(true)).stream()
+                .max(java.util.Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
+            assertNotNull("Home content can scroll to Sign out", content);
+            content.scroll(Direction.DOWN, .5f);
+            device.waitForIdle();
+        }
+        Rect signOut = button("Sign out").getVisibleBounds();
+        assertTrue("Sign out must be at least 44dp high", signOut.height() >= dp(44) - 2);
+        assertEquals("Sign out shares Home button widths", width, signOut.width(), dp(2));
     }
 
     @Test public void signOutCancellationPreservesSession() throws Exception {
+        scrollToText("Sign out");
         click("Sign out");
         awaitLabel("Confirm");
         assertTrue("Sign-out confirmation explains the action", contains("Sign out"));

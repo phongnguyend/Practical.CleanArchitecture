@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 
 namespace ClassifiedAds.Services.Configuration.Models;
 
 public class ConfigurationEntryModel
 {
     public Guid Id { get; set; }
+
+    public Guid GroupId { get; set; }
 
     public string Key { get; set; }
 

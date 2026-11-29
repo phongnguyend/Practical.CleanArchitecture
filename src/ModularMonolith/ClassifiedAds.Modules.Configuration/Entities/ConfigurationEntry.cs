@@ -1,10 +1,12 @@
-﻿using System;
 using ClassifiedAds.Domain.Entities;
+using System;
 
 namespace ClassifiedAds.Modules.Configuration.Entities;
 
 public class ConfigurationEntry : Entity<Guid>, IAggregateRoot
 {
+    public Guid GroupId { get; set; }
+
     public string Key { get; set; }
 
     public string Value { get; set; }

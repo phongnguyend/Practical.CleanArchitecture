@@ -9,7 +9,7 @@ import com.classifiedads.mobile.uitests.features.home.HomeUiTests;
 import com.classifiedads.mobile.uitests.features.products.ProductsUiTests;
 import com.classifiedads.mobile.uitests.features.users.UsersUiTests;
 import com.classifiedads.mobile.uitests.features.roles.RolesUiTests;
-import com.classifiedads.mobile.uitests.features.configuration.ConfigurationUiTests;
+import com.classifiedads.mobile.uitests.features.configuration.ConfigurationGroupsUiTests;
 import com.classifiedads.mobile.uitests.features.navigation.NavigationUiTests;
 
 @RunWith(Suite.class)
@@ -36,7 +36,7 @@ public class ReactNativeUiTest {
     public static class Roles extends RolesUiTests {
         public Roles() { super("reactnative", "com.classifiedads.mobile.reactnative", ".MainActivity"); }
     }
-    public static class Configuration extends ConfigurationUiTests {
+    public static class Configuration extends ConfigurationGroupsUiTests {
         public Configuration() { super("reactnative", "com.classifiedads.mobile.reactnative", ".MainActivity"); }
     }
     public static class Navigation extends NavigationUiTests {

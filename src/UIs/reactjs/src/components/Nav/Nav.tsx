@@ -28,8 +28,8 @@ const Nav = () => {
           </NavLink>
         </li>
         <li>
-          <NavLink className="nav-link" to="/settings">
-            <ActionIcon action="settings" /> Settings
+          <NavLink className="nav-link" to="/configurationgroups">
+            <ActionIcon action="settings" /> Configuration Groups
           </NavLink>
         </li>
         <li>

@@ -9,6 +9,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
     protected readonly AppServices Services;
     protected readonly Repository<T> Repository;
     protected readonly VerticalStackLayout Toolbar = Ui.Stack();
+    protected readonly VerticalStackLayout Leading = Ui.Stack();
     private readonly VerticalStackLayout records = Ui.Stack();
     private readonly Label error = Ui.Text("");
     private readonly Entry search;
@@ -20,7 +21,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
     protected bool ShowImages = true;
     protected virtual bool HasHistory => false;
 
-    protected RecordPage(AppServices services, string title, string resource)
+    protected RecordPage(AppServices services, string title, string resource, string? createTitle = null)
     {
         Services = services;
         Repository = new(services.Api, resource);
@@ -35,7 +36,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
             Render();
         };
         refresh = Ui.Button("Refresh", "refresh", Load);
-        Toolbar.Add(Ui.Actions(Ui.Button(title == "Files" ? "Upload file" : "Add new", title == "Files" ? "upload" : "add", () => Edit(new T())), refresh));
+        Toolbar.Add(Ui.Actions(Ui.Button(createTitle ?? (title == "Files" ? "Upload file" : "Add new"), title == "Files" ? "upload" : "add", () => Edit(new T())), refresh));
         previous = Ui.Button("Previous", "back", () =>
         {
             paging.Previous();
@@ -52,7 +53,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         error.TextColor = Color.FromArgb("#dc2626");
         Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text(title, true), search, Toolbar, error, records, summary, Ui.Actions(previous, next))
+            Content = Ui.Stack(Leading, Ui.Text(title, true), search, Toolbar, error, records, summary, Ui.Actions(previous, next))
         };
         Loaded += async (_, _) => await Load();
     }
@@ -61,8 +62,11 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
     protected abstract View Details(T value);
     protected abstract string Subtitle(T value);
     protected virtual View? ExtraActions(T value) => null;
+    protected virtual View? PrimaryAction(T value) => null;
     protected virtual Task Save(T value) => Repository.Save(value);
     protected virtual string? Validate(T value) => value.Validate();
+    protected virtual Task<List<T>> ListRecords() => Repository.List();
+
     protected async Task Load()
     {
         if (loading)
@@ -76,7 +80,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         error.Text = "Loading...";
         try
         {
-            rows = await Repository.List();
+            rows = await ListRecords();
             error.Text = "";
         }
         catch (Exception ex)
@@ -103,7 +107,11 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
 
         foreach (var row in paging.Slice(filtered))
         {
-            var card = Ui.Stack(Ui.Text(row.Title, true), Ui.Text(Subtitle(row)));
+            var card = Ui.Stack(Ui.Text(row.Title, true));
+            if (!string.IsNullOrWhiteSpace(Subtitle(row)))
+            {
+                card.Add(Ui.Text(Subtitle(row)));
+            }
             if (row is Product p)
             {
                 card.Add(Ui.Button($"Rating {p.StarRating:0.#} out of 5", "view", () => Dialog.Message("Rating", $"{p.Name}: {p.StarRating:0.#} out of 5")));
@@ -114,13 +122,22 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
                 }
             }
 
-            card.Add(Ui.Actions(Ui.Button("View", "view", async () =>
+            var primary = PrimaryAction(row);
+            var edit = Ui.Button("Edit", "edit", async () => await Edit(await Repository.Get(row.Id)));
+            if (primary is not null)
             {
-                var fresh = await Repository.Get(row.Id);
-                var dialog = new Dialog("Details");
-                dialog.Body.Add(Details(fresh));
-                await dialog.Show();
-            }), Ui.Button("Edit", "edit", async () => await Edit(await Repository.Get(row.Id)))));
+                card.Add(primary);
+            }
+            else
+            {
+                card.Add(Ui.Actions(Ui.Button("View", "view", async () =>
+                {
+                    var fresh = await Repository.Get(row.Id);
+                    var dialog = new Dialog("Details");
+                    dialog.Body.Add(Details(fresh));
+                    await dialog.Show();
+                }), edit));
+            }
             var delete = Ui.Button("Delete", "delete", async () =>
             {
                 if (!await Dialog.Confirm($"Delete {row.Title}? This cannot be undone."))
@@ -131,7 +148,11 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
                 await Repository.Delete(row.Id);
                 await Load();
             }, true);
-            if (HasHistory)
+            if (primary is not null)
+            {
+                card.Add(Ui.Actions(edit, delete));
+            }
+            else if (HasHistory)
             {
                 card.Add(Ui.Actions(Ui.Button("History", "history", async () =>
                 {

@@ -24,7 +24,7 @@ import { UploadFileComponent } from "./files/upload-file/upload-file.component";
 import { EditFileComponent } from "./files/edit-file/edit-file.component";
 
 // Settings
-import { ConfigurationEntryListComponent } from "./settings/configuration-entry-list.component";
+import { ConfigurationEntryListComponent } from "./configurationgroups/configuration-entry-list.component";
 
 // Audit Logs
 import { AuditLogListComponent } from "./auditlogs/audit-log-list.component";
@@ -85,7 +85,7 @@ export const routes: Routes = [
   },
 
   // Settings route
-  { path: "settings", component: ConfigurationEntryListComponent },
+  { path: "configurationgroups", component: ConfigurationEntryListComponent },
 
   // Audit logs route
   { path: "auditlogs", component: AuditLogListComponent },

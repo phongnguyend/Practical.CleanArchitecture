@@ -11,6 +11,10 @@ public static class Checks
     public static async Task RequiredModal(Scenario s, string section, string action, string field)
     {
         await s.Open(section);
+        if (section == "Configuration Groups")
+        {
+            await s.Click("View entries", Selectors.Row("Default"));
+        }
         await s.Click(action);
         await s.Browser.Visible(Selectors.Dialog);
         await s.Click("Save", Selectors.Dialog);
@@ -24,6 +28,10 @@ public static class Checks
     public static async Task ImportValidation(Scenario s, string section, string action)
     {
         await s.Open(section);
+        if (section == "Configuration Groups")
+        {
+            await s.Click("View entries", Selectors.Row("Default"));
+        }
         await s.Click(action);
         await s.Click("Import", Selectors.Dialog);
         await Invalid(s, Selectors.Dialog);

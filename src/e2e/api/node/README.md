@@ -32,7 +32,7 @@ Environment values take precedence over the optional settings file. `API_BASE_UR
 
 ```powershell
 npm test -- tests/products.spec.ts
-npm test -- tests/configuration.spec.ts
+npm test -- tests/configuration-entries.spec.ts
 npm test -- tests/files.spec.ts
 npm test -- tests/users.spec.ts
 npm test -- tests/role-membership.spec.ts

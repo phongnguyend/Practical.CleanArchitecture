@@ -12,6 +12,8 @@ import com.classifiedads.mobile.R
 @Composable
 fun ActionLabel(label: String) {
     val icon = when (label) {
+        "Back to groups" -> R.drawable.action_back
+        "View entries" -> R.drawable.action_view
         "Email" -> R.drawable.action_mail
         "SMS" -> R.drawable.action_notifications
         "Dismiss error" -> R.drawable.action_close
@@ -22,7 +24,7 @@ fun ActionLabel(label: String) {
         "Roles" -> R.drawable.action_roles
         "Admin" -> R.drawable.action_configuration
         "Playgrounds" -> R.drawable.action_configuration
-        "Configuration Entries" -> R.drawable.action_configuration
+        "Configuration Groups" -> R.drawable.action_configuration
         "Audit logs" -> R.drawable.action_history
         "Mobile Push" -> R.drawable.action_notifications
         "Queue message" -> R.drawable.action_notifications
@@ -32,6 +34,7 @@ fun ActionLabel(label: String) {
         "Practical.CleanArchitecture" -> R.drawable.action_link
         "Sign out" -> R.drawable.action_logout
         "Add new" -> R.drawable.action_add
+        "Add group" -> R.drawable.action_add
         "Edit" -> R.drawable.action_edit
         "Delete" -> R.drawable.action_delete
         "View event details" -> R.drawable.action_view

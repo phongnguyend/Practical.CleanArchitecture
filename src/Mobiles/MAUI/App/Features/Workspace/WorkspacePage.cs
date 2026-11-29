@@ -4,7 +4,7 @@ using ClassifiedAds.Mobile.Features.Products;
 using ClassifiedAds.Mobile.Features.Files;
 using ClassifiedAds.Mobile.Features.Users;
 using ClassifiedAds.Mobile.Features.Roles;
-using ClassifiedAds.Mobile.Features.ConfigurationEntries;
+using ClassifiedAds.Mobile.Features.ConfigurationGroups;
 using ClassifiedAds.Mobile.Features.AuditLogs;
 using ClassifiedAds.Mobile.Shared;
 
@@ -138,7 +138,7 @@ public sealed class WorkspacePage : ContentPage
             "files" => Navigate(new FilesView(services)),
             "users" => Navigate(new UsersView(services)),
             "roles" => Navigate(new RolesView(services)),
-            "configurationentries" => Navigate(new ConfigurationEntriesView(services)),
+            "configurationgroups" => Navigate(new ConfigurationEntriesView(services)),
             "auditlogentries" => Navigate(new AuditLogsView(services)),
             _ => ShowPushInbox(),
         };
@@ -230,7 +230,7 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Files", "files", () => Navigate(new FilesView(services))));
         navigation.Add(Ui.Button("Users", "users", () => Navigate(new UsersView(services))));
         navigation.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
-        navigation.Add(Ui.Button("Configuration Entries", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
+        navigation.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         navigation.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
         navigation.Add(Ui.Button("Notifications", "notifications", () =>
         {
@@ -272,7 +272,7 @@ public sealed class WorkspacePage : ContentPage
             FilesView => "Files",
             UsersView => "Users",
             RolesView => "Roles",
-            ConfigurationEntriesView => "Configuration Entries",
+            ConfigurationEntriesView => "Configuration Groups",
             AuditLogsView => "Audit logs",
             ClassifiedAds.Mobile.Features.Admin.AdminView => "Admin",
             _ => "Home"
@@ -310,7 +310,7 @@ public sealed class WorkspacePage : ContentPage
         home.Add(Ui.Button("Files", "files", () => Navigate(new FilesView(services))));
         home.Add(Ui.Button("Users", "users", () => Navigate(new UsersView(services))));
         home.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
-        home.Add(Ui.Button("Configuration Entries", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
+        home.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         home.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
         home.Add(Ui.Button("Notifications", "notifications", () =>
         {
@@ -356,7 +356,7 @@ public sealed class WorkspacePage : ContentPage
             {
                 Build();
             }
-        }));
+        }, danger: true));
         body.Content = new ScrollView
         {
             Content = home

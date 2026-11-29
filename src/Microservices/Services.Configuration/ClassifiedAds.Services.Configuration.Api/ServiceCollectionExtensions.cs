@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.CrossCuttingConcerns.Excel;
+using ClassifiedAds.CrossCuttingConcerns.Excel;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Services.Configuration.ConfigurationOptions;
 using ClassifiedAds.Services.Configuration.Entities;
@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
                 sql.CommandTimeout(appSettings.ConnectionStrings.CommandTimeout);
             }
         }))
+            .AddScoped<IRepository<ConfigurationGroup, Guid>, Repository<ConfigurationGroup, Guid>>()
             .AddScoped<IRepository<ConfigurationEntry, Guid>, Repository<ConfigurationEntry, Guid>>();
 
         services.AddMessageHandlers(Assembly.GetExecutingAssembly());

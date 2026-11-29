@@ -9,8 +9,8 @@ import 'package:classified_ads_mobile/features/files/model.dart';
 import 'package:classified_ads_mobile/features/files/form.dart';
 import 'package:classified_ads_mobile/features/users/model.dart';
 import 'package:classified_ads_mobile/features/users/user_actions.dart';
-import 'package:classified_ads_mobile/features/configurationentries/model.dart';
-import 'package:classified_ads_mobile/features/configurationentries/details.dart';
+import 'package:classified_ads_mobile/features/configurationgroups/model.dart';
+import 'package:classified_ads_mobile/features/configurationgroups/details.dart';
 
 class SignedOutServices extends AppServices {
   @override

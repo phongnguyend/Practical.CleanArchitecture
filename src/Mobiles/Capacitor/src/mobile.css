@@ -91,12 +91,14 @@ h1 {
   font-size: 14px;
   font-weight: 600;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
   text-align: center;
   max-width: 100%;
 }
 .btn > svg {
   flex-shrink: 0;
+  margin: 0;
 }
 .btn-primary {
   --bs-btn-bg: #4f46e5;
@@ -287,6 +289,9 @@ form:has(.form-actions) {
   gap: 8px;
   margin: 0;
   font-size: 20px;
+}
+.page-heading h1 > svg {
+  flex-shrink: 0;
 }
 .page-heading > .btn {
   flex-shrink: 0;

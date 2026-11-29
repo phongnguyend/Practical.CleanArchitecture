@@ -92,7 +92,7 @@ export default function Home() {
         <ActionIcon action="key" />{biometricEnabled() ? "Disable biometric login" : "Enable biometric login"}
       </button>}
       {biometricEnabled() && <button className="btn btn-secondary" onClick={lockSession}><ActionIcon action="key" />Lock app</button>}
-      <button className="btn btn-secondary" onClick={() => setConfirm(true)}>
+      <button className="btn btn-danger" onClick={() => setConfirm(true)}>
         <ActionIcon action="logout" />
         Sign out
       </button>
@@ -119,7 +119,7 @@ export default function Home() {
             Cancel
           </button>
           <button
-            className="btn btn-primary"
+            className="btn btn-danger"
             disabled={busy}
             onClick={() => void authenticate(true)}
           >

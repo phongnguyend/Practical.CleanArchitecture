@@ -43,7 +43,7 @@ export class Data {
   async cleanup() {
     const failures: string[] = [];
     // Discover this test's records even if a create returned an error after committing.
-    for (const resource of this.resources) {
+    for (const resource of [...this.resources].sort((left, right) => Number(left === 'configurationgroups') - Number(right === 'configurationgroups'))) {
       try {
         const rows = await json<RecordModel[]>(await this.api.get(resource));
         for (const row of rows.filter(row => this.owns(row))) await this.remove(resource, row.id);

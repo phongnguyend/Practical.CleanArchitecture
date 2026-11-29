@@ -121,7 +121,7 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
     }
 
     @Test public void resourceListsLoadWithoutApiErrors() throws Exception {
-        for (String title : new String[]{"Products", "Files", "Users", "Roles", "Configuration Entries"}) {
+        for (String title : new String[]{"Products", "Files", "Users", "Roles", "Configuration Groups"}) {
             home();
             click(title);
             ready();

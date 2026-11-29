@@ -1,0 +1,126 @@
+@using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Models
+@using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Services
+@using System.Linq
+@inject ConfigurationGroupService Service
+
+@if (GroupId == Guid.Empty)
+{
+    <div class="card">
+        <div class="card-header"><span><ActionIcon Name="cog" /> Configuration groups</span><div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" @onclick="Load"><ActionIcon Name="reload" /> Refresh</button><button type="button" class="btn btn-primary" @onclick="() => Edit(new ConfigurationGroupModel())"><ActionIcon Name="plus" /> Add group</button></div></div>
+        <div class="card-body"><label for="group-search" class="form-label">Search groups</label><input id="group-search" class="form-control mb-3" @bind="Search" @bind:event="oninput" /><div class="table-responsive"><table class="table"><thead><tr><th>Name</th><th>Actions</th></tr></thead><tbody>
+            @foreach (var group in Groups.Where(group => group.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)))
+            {
+                <tr><td>@group.Name</td><td><div style="display: inline-flex; flex-wrap: nowrap; gap: .5rem;"><button type="button" class="btn btn-outline-primary" @onclick="() => OnSelected.InvokeAsync(group.Id)"><ActionIcon Name="eye" /> View entries</button><button type="button" class="btn btn-primary" @onclick="() => Edit(group)"><ActionIcon Name="pencil" /> Edit</button><button type="button" class="btn btn-danger" @onclick="() => AskDelete(group)"><ActionIcon Name="trash" /> Delete</button></div></td></tr>
+            }
+        </tbody></table></div>@if (Groups.Count == 0) { <p>No configuration groups. Add a group to get started.</p> }</div>
+    </div>
+}
+else
+{
+    <div class="d-flex gap-3 align-items-center mb-3"><button type="button" class="btn btn-outline-secondary" @onclick="() => OnSelected.InvokeAsync(Guid.Empty)"><ActionIcon Name="chevron-left" /> Back to groups</button></div>
+}
+@if (!string.IsNullOrEmpty(Error))
+{
+    <div role="alert" class="alert alert-danger">@Error</div>
+}
+<Dialog IsOpen="@(Editing != null)" Title="@(Editing?.Id == Guid.Empty ? "Add group" : "Rename group")" OnClose="Close">
+    <DialogHeader Title="@(Editing?.Id == Guid.Empty ? "Add group" : "Rename group")" OnClose="Close" />
+    <DialogBody>
+        @if (Editing != null)
+        {
+            <EditForm Model="Editing" OnValidSubmit="Save"><DataAnnotationsValidator /><label for="group-name" class="form-label">Group name</label><InputText id="group-name" class="form-control" @bind-Value="Editing.Name" maxlength="200" /><ValidationMessage For="() => Editing.Name" /><div class="d-flex justify-content-end gap-2 mt-3"><button type="button" class="btn btn-secondary" disabled="@Busy" @onclick="Close">Cancel</button><button type="submit" class="btn btn-primary" disabled="@Busy"><ActionIcon Name="check" /> Save group</button></div></EditForm>
+        }
+    </DialogBody>
+</Dialog>
+<Dialog IsOpen="@(Removing != null)" Title="Delete group" OnClose="Close">
+    <DialogHeader Title="Delete group" OnClose="Close" /><DialogBody>Delete @Removing?.Name? Only empty groups can be deleted.</DialogBody><DialogFooter><button type="button" class="btn btn-secondary" disabled="@Busy" @onclick="Close">Cancel</button><button type="button" class="btn btn-danger" disabled="@Busy" @onclick="Delete"><ActionIcon Name="trash" /> Delete group</button></DialogFooter>
+</Dialog>
+
+@code {
+    [Parameter]
+    public Guid GroupId { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnSelected { get; set; }
+
+    private List<ConfigurationGroupModel> Groups = new();
+    private ConfigurationGroupModel Editing;
+    private ConfigurationGroupModel Removing;
+    private string Search = "";
+    private string Error;
+    private bool Busy;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        try
+        {
+            Groups = await Service.GetGroupsAsync();
+            Error = null;
+        }
+        catch (Exception error)
+        {
+            Error = error.Message;
+        }
+    }
+
+    private void Edit(ConfigurationGroupModel group)
+    {
+        Editing = new ConfigurationGroupModel { Id = group.Id, Name = group.Name };
+        Error = null;
+    }
+
+    private void AskDelete(ConfigurationGroupModel group)
+    {
+        Removing = group;
+        Error = null;
+    }
+
+    private void Close()
+    {
+        if (!Busy)
+        {
+            Editing = null;
+            Removing = null;
+        }
+    }
+
+    private async Task Save()
+    {
+        Busy = true;
+        try
+        {
+            await Service.SaveGroupAsync(Editing);
+            Editing = null;
+            await Load();
+        }
+        catch (Exception error)
+        {
+            Error = error.Message;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task Delete()
+    {
+        Busy = true;
+        try
+        {
+            await Service.DeleteGroupAsync(Removing.Id);
+            Removing = null;
+            await Load();
+        }
+        catch (Exception error)
+        {
+            Error = error.Message;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

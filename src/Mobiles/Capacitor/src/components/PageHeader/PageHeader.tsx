@@ -19,18 +19,22 @@ export default function PageHeader({
           <ActionIcon action={icon} />
           {title}
         </h1>
-        {onRefresh && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void onRefresh()}
-          >
-            <ActionIcon action="refresh" />
-            Refresh
-          </button>
-        )}
       </div>
-      {children && <ActionGroup>{children}</ActionGroup>}
+      {(onRefresh || children) && (
+        <ActionGroup>
+          {onRefresh && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void onRefresh()}
+            >
+              <ActionIcon action="refresh" />
+              <span>Refresh</span>
+            </button>
+          )}
+          {children}
+        </ActionGroup>
+      )}
     </div>
   );
 }

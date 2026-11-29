@@ -43,6 +43,12 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
+    if (/\/configurationgroups\/?$/i.test(url.pathname)) {
+      await route.fulfill({
+        json: [{ id: "00000000-0000-0000-0000-000000000001", name: "Default" }],
+      });
+      return;
+    }
     const body = url.pathname.toLowerCase().includes("/products")
       ? Array.from({ length: 12 }, (_, i) => ({
           id: String(i),
@@ -85,7 +91,7 @@ for (const [route, label] of [
   ["files", "Files"],
   ["users", "Users"],
   ["roles", "Roles"],
-  ["configurationentries", "Configuration Entries"],
+  ["configurationgroups", "Configuration Groups"],
   ["auditlogs", "Audit logs"],
   ["notifications", "Notifications"],
 ]) {
@@ -132,10 +138,13 @@ test("product search, pagination, validation and discard protection", async ({
 });
 for (const [route, validation] of [
   ["roles", "Name is required"],
-  ["configurationentries", "Key is required"],
+  ["configurationgroups", "Key is required"],
 ]) {
   test(`${route} required validation`, async ({ page }) => {
     await page.goto(`/${route}`);
+    if (route === "configurationgroups") {
+      await page.getByRole("button", { name: "View entries", exact: true }).click();
+    }
     await page.getByRole("button", { name: "Add new", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(

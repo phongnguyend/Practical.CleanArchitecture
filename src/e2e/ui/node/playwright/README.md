@@ -105,7 +105,7 @@ These overrides only affect the launched Vue process. The default Vue origin/cli
 | `products.spec.ts` | Required fields, create/details/edit/delete, filtering and empty results, image toggle, cancelled deletion, audit history, CSV import validation, CSV/PDF downloads |
 | `role-membership.spec.ts` | Assign users to roles, verify persistence and assigned roles on user details, cancel/confirm removal |
 | `roles.spec.ts` | Required fields, keyboard modal dismissal and focus restoration, role CRUD/details |
-| `settings.spec.ts` | Required fields, keyboard modal dismissal, configuration CRUD and sensitive-value masking, Excel import validation/upload/reset and export |
+| `configuration-entries.spec.ts` | Required fields, keyboard modal dismissal, configuration CRUD and sensitive-value masking, Excel import validation/upload/reset and export |
 | `files.spec.ts` | Required fields, plain/encrypted upload, metadata editing, exact downloaded-byte comparison, history and deletion |
 | `users.spec.ts` | Required username, user CRUD/details, password/reset-email/confirmation-email dialogs without sending emails or changing passwords |
 | `audit.spec.ts` | Seeded pagination, JSON tree/formatted modes, collapse, clipboard contents, modal dismissal and restored focus |

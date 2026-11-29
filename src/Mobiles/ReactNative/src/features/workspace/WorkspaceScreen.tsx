@@ -26,7 +26,7 @@ import { HomeInfo } from "../../shared/ui/record-ui";
 import { actionIcons } from "../../shared/ui/action-icons";
 import { Button, HomeButton, Sheet, Theme, useStyles } from "../../shared/ui/ui";
 import AuditLogsScreen from "../auditlogs/AuditLogsScreen";
-import ConfigurationEntryScreen from "../configurationentries/ConfigurationEntryScreen";
+import ConfigurationEntryScreen from "../configurationgroups/ConfigurationEntryScreen";
 import StoredFileScreen from "../files/StoredFileScreen";
 import ProductScreen from "../products/ProductScreen";
 import RoleScreen from "../roles/RoleScreen";
@@ -40,7 +40,7 @@ const destinations = [
   ["files", "Files"],
   ["users", "Users"],
   ["roles", "Roles"],
-  ["configurationentries", "Configuration Entries"],
+  ["configurationgroups", "Configuration Groups"],
   ["auditlogentries", "Audit logs"],
   ["notifications", "Notifications"],
   ["admin", "Admin"],
@@ -184,7 +184,7 @@ function Workspace({
         return <UserScreen />;
       case "roles":
         return <RoleScreen />;
-      case "configurationentries":
+      case "configurationgroups":
         return <ConfigurationEntryScreen />;
       case "auditlogentries":
         return <AuditLogsScreen />;
@@ -224,7 +224,7 @@ function Workspace({
               setFeed([]);
               setToast("");
             }} />}
-            <HomeButton disabled={busy} title="Sign out" onPress={() => setSignOut(true)} />
+            <HomeButton danger disabled={busy} title="Sign out" onPress={() => setSignOut(true)} />
           </>
         );
     }

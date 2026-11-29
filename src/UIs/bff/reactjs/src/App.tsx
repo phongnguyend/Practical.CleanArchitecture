@@ -6,7 +6,7 @@ import "./workspace.css";
 import Nav from "./components/Nav/Nav";
 import Notification from "./components/Notification/Notification";
 import Home from "./containers/Home/Home";
-import ListConfigurationEntries from "./containers/Settings/ListConfigurationEntries/ListConfigurationEntries";
+import ListConfigurationEntries from "./containers/ConfigurationGroups/ListConfigurationEntries/ListConfigurationEntries";
 import ListProducts from "./containers/Products/ListProducts/ListProducts";
 import AddProduct from "./containers/Products/AddProduct/AddProduct";
 import ViewProduct from "./containers/Products/ViewProduct/ViewProduct";
@@ -32,7 +32,7 @@ function App() {
             <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />
             <Route path="/admin/playgrounds/sms" element={<Admin view="sms" />} />
         <Route path="/home" element={<Home />} />
-        <Route path="/settings" element={<ListConfigurationEntries />} />
+        <Route path="/configurationgroups" element={<ListConfigurationEntries />} />
         <Route path="/files/upload" element={<UploadFile />} />
         <Route path="/files/edit/:id" element={<EditFile />} />
         <Route path="/files" element={<ListFiles />} />

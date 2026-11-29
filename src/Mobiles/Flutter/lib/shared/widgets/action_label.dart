@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 const _icons = <String, String>{
+  'Back to groups': 'back',
+  'View entries': 'view',
   'Email': 'mail',
   'SMS': 'notifications',
   'Dismiss error': 'close',
@@ -25,13 +27,14 @@ const _icons = <String, String>{
   'Files': 'files',
   'Users': 'users',
   'Roles': 'roles',
-  'Configuration Entries': 'configuration',
+  'Configuration Groups': 'configuration',
   'Audit logs': 'history',
   'Admin': 'configuration',
   'Notifications': 'notifications',
   'Practical.CleanArchitecture': 'link',
   'Sign out': 'logout',
   'Add new': 'add',
+  'Add group': 'add',
   'Edit': 'edit',
   'Delete': 'delete',
   'View': 'view',

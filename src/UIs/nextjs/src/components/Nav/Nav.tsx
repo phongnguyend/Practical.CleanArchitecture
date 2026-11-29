@@ -49,10 +49,10 @@ const Nav = ({ isAuthenticated }: NavProps) => {
         </li>
         <li>
           <Link
-            className={isActive("/settings") ? "nav-link active" : "nav-link"}
-            href="/settings"
+            className={isActive("/configurationgroups") ? "nav-link active" : "nav-link"}
+            href="/configurationgroups"
           >
-            <ActionIcon action="settings" /> Settings
+            <ActionIcon action="settings" /> Configuration Groups
           </Link>
         </li>
         <li>

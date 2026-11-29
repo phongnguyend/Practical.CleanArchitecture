@@ -2,7 +2,7 @@ import { test, expect } from '../support/fixtures.js';
 
 for (const [section, resource, path] of [
   ['Products', 'products', '/products'], ['Files', 'files', '/files'], ['Users', 'users', '/users'],
-  ['Roles', 'roles', '/roles'], ['Settings', 'configurationentries', '/settings'], ['Audit Logs', 'auditlogentries/paged', '/auditlogs'],
+  ['Roles', 'roles', '/roles'], ['Configuration Groups', 'configurationgroups', '/configurationgroups'], ['Audit Logs', 'auditlogentries/paged', '/auditlogs'],
 ]) {
   test(`navigate to ${section} and reload`, async ({ app, page }) => {
     await app.open(section, resource);

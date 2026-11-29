@@ -16,7 +16,7 @@ import '../products/screen.dart';
 import '../files/screen.dart';
 import '../users/screen.dart';
 import '../roles/screen.dart';
-import '../configurationentries/screen.dart';
+import '../configurationgroups/screen.dart';
 import '../auditlogs/screen.dart';
 
 const destinations = {
@@ -25,7 +25,7 @@ const destinations = {
   'files': 'Files',
   'users': 'Users',
   'roles': 'Roles',
-  'configurationentries': 'Configuration Entries',
+  'configurationgroups': 'Configuration Groups',
   'auditlogentries': 'Audit logs',
   'notifications': 'Notifications',
   'admin': 'Admin',
@@ -175,7 +175,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'files' => StoredFileScreen(services: widget.services),
     'users' => UserScreen(services: widget.services),
     'roles' => RoleScreen(services: widget.services),
-    'configurationentries' => ConfigurationEntryScreen(
+    'configurationgroups' => ConfigurationEntryScreen(
       services: widget.services,
     ),
     'auditlogentries' => AuditLogsScreen(services: widget.services),
@@ -242,6 +242,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             }
           },
           label: 'Sign out',
+          danger: true,
         ),
       ],
     ),

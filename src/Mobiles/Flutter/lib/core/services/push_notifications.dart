@@ -16,7 +16,7 @@ const pushSections = {
   'files',
   'users',
   'roles',
-  'configurationentries',
+  'configurationgroups',
   'auditlogentries',
   'notifications',
 };

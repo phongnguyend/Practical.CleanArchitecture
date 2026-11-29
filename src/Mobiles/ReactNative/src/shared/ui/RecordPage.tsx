@@ -39,6 +39,9 @@ export function RecordPage<T extends Entity>({
   toolbar,
   actions,
   createTitle = "Add new",
+  primaryAction,
+  showSummary = true,
+  leading,
 }: {
   title: string;
   repository: Repository<T>;
@@ -53,6 +56,9 @@ export function RecordPage<T extends Entity>({
   toolbar?: React.ComponentType<Actions>;
   actions?: React.ComponentType<{ value: T; actions: Actions }>;
   createTitle?: string;
+  primaryAction?: (value: T, busy: boolean) => React.ReactNode;
+  showSummary?: boolean;
+  leading?: React.ReactNode;
 }) {
   const s = useStyles();
   const [rows, setRows] = useState<T[]>([]),
@@ -147,6 +153,7 @@ export function RecordPage<T extends Entity>({
   );
   return (
     <>
+      {leading}
       <Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>
       <TextInput
         accessibilityLabel="Search current records"
@@ -170,8 +177,9 @@ export function RecordPage<T extends Entity>({
           disabled={busy}
           onPress={() => edit(empty())}
         />
-        {Toolbar && <Toolbar {...controls} />}
+        {!leading && Toolbar && <Toolbar {...controls} />}
       </ActionGroup>
+      {leading && Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
       {busy && <ActivityIndicator />}
       {!filtered.length && !busy && (
         <Text style={s.muted}>No records found.</Text>
@@ -179,15 +187,16 @@ export function RecordPage<T extends Entity>({
       {filtered.slice((page - 1) * 20, page * 20).map((row) => (
         <View key={row.id} style={s.card}>
           <Text style={s.heading}>{label(row)}</Text>
-          <Summary value={row} />
+          {showSummary && <Summary value={row} />}
+          {primaryAction?.(row, busy)}
           <ActionGroup>
-            <Button
+            {!primaryAction && <Button
               title="View"
               disabled={busy}
               onPress={() =>
                 void run(async () => setDetail(await repository.get(row.id)))
               }
-            />
+            />}
             <Button
               title="Edit"
               disabled={busy}

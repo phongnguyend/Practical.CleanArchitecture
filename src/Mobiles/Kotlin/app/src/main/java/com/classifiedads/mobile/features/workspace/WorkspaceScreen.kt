@@ -25,7 +25,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.classifiedads.mobile.features.auditlogs.AuditLogsScreen
-import com.classifiedads.mobile.features.configurationentries.ConfigurationEntryScreen
+import com.classifiedads.mobile.features.configurationgroups.ConfigurationEntryScreen
 import com.classifiedads.mobile.features.files.StoredFileScreen
 import com.classifiedads.mobile.features.products.ProductScreen
 import com.classifiedads.mobile.features.roles.RoleScreen
@@ -42,7 +42,7 @@ val destinations =
         "files" to "Files",
         "users" to "Users",
         "roles" to "Roles",
-        "configurationentries" to "Configuration Entries",
+        "configurationgroups" to "Configuration Groups",
         "auditlogentries" to "Audit logs",
         "notifications" to "Notifications",
         "admin" to "Admin",
@@ -219,7 +219,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 "files" -> StoredFileScreen(model.api)
                                 "users" -> UserScreen(model.api)
                                 "roles" -> RoleScreen(model.api)
-                                "configurationentries" -> ConfigurationEntryScreen(model.api)
+                                "configurationgroups" -> ConfigurationEntryScreen(model.api)
                                 "auditlogentries" -> AuditLogsScreen(model.api)
                                 "admin" -> AdminScreen(model)
                                 "notifications" -> {
@@ -258,7 +258,9 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                             model.message = ""
                                         }
                                     }
-                                    HomeButton("Sign out") { signOut = true }
+                                    HomeButton("Sign out", danger = true) {
+                                        signOut = true
+                                    }
                                 }
                             }
                         }

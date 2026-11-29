@@ -21,7 +21,7 @@ object PushEvents {
     val target = MutableStateFlow<Pair<String, String>?>(null)
     val received = MutableStateFlow(0L)
     val tokenChanged = MutableStateFlow(0L)
-    private val sections = setOf("home", "products", "files", "users", "roles", "configurationentries", "auditlogentries", "notifications")
+    private val sections = setOf("home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications")
 
     fun open(intent: Intent?) {
         val id = intent?.getStringExtra("notificationId") ?: return

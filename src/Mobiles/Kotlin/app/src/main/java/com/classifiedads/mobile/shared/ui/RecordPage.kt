@@ -110,6 +110,9 @@ fun <T : Entity> RecordPage(
     toolbar: @Composable (() -> Unit) -> Unit = {},
     actions: @Composable (T) -> Unit = {},
     createTitle: String = "Add new",
+    primaryAction: (@Composable (T, Boolean) -> Unit)? = null,
+    showSummary: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var rows by remember { mutableStateOf(emptyList<T>()) }
     var loading by remember { mutableStateOf(true) }
@@ -167,6 +170,7 @@ fun <T : Entity> RecordPage(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        leading?.invoke()
         Text(title, style = MaterialTheme.typography.headlineSmall)
         TextInput(
             "Search current records",
@@ -179,7 +183,12 @@ fun <T : Entity> RecordPage(
         ActionGroup {
             OutlinedButton(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { refresh++ }) { ActionLabel("Refresh") }
             Button(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { edit(empty()) }) { ActionLabel(createTitle) }
-            toolbar { refresh++ }
+            if (leading == null) {
+                toolbar { refresh++ }
+            }
+        }
+        if (leading != null) {
+            ActionGroup { toolbar { refresh++ } }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -190,13 +199,18 @@ fun <T : Entity> RecordPage(
             OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(label(value), style = MaterialTheme.typography.titleLarge)
-                    summary(value)
+                    if (showSummary) {
+                        summary(value)
+                    }
+                    primaryAction?.invoke(value, busy)
                     ActionGroup {
-                        OutlinedButton(shape = MaterialTheme.shapes.small,
-                            enabled = !busy,
-                            onClick = { run { detail = repository.get(value.id) } },
-                        ) {
-                            ActionLabel("View")
+                        if (primaryAction == null) {
+                            OutlinedButton(shape = MaterialTheme.shapes.small,
+                                enabled = !busy,
+                                onClick = { run { detail = repository.get(value.id) } },
+                            ) {
+                                ActionLabel("View")
+                            }
                         }
                         OutlinedButton(shape = MaterialTheme.shapes.small,
                             enabled = !busy,

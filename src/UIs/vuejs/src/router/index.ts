@@ -19,9 +19,9 @@ const routes = [
     component: OidcLoginRedirect,
   },
   {
-    path: "/settings",
-    name: "Settings",
-    component: () => import("../views/settings/List.vue"),
+    path: "/configurationgroups",
+    name: "Configuration Groups",
+    component: () => import("../views/configurationgroups/List.vue"),
   },
   {
     path: "/files",

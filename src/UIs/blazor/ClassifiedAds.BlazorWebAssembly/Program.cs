@@ -4,7 +4,7 @@ using ClassifiedAds.Blazor.Modules.AuditLogs.Services;
 using ClassifiedAds.Blazor.Modules.Core.Services;
 using ClassifiedAds.Blazor.Modules.Files.Services;
 using ClassifiedAds.Blazor.Modules.Products.Services;
-using ClassifiedAds.Blazor.Modules.Settings.Services;
+using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Services;
 using ClassifiedAds.Blazor.Modules.Users.Services;
 using ClassifiedAds.BlazorWebAssembly.ConfigurationOptions;
 using ClassifiedAds.BlazorWebAssembly.Services;
@@ -61,7 +61,7 @@ public class Program
             return handler;
         });
 
-        builder.Services.AddHttpClient<ConfigurationEntryService, ConfigurationEntryService>(client =>
+        builder.Services.AddHttpClient<ConfigurationGroupService, ConfigurationGroupService>(client =>
         {
             client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);
             client.Timeout = new TimeSpan(0, 0, 30);

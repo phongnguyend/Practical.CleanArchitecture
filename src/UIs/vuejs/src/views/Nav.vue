@@ -15,7 +15,7 @@
         <router-link class="nav-link" :class="{ active: isActive('/') }" to="/"><ActionIcon action="home" />Home</router-link>
       </li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/settings') }" to="/settings"><ActionIcon action="settings" />Settings</router-link>
+        <router-link class="nav-link" :class="{ active: isActive('/configurationgroups') }" to="/configurationgroups"><ActionIcon action="settings" />Configuration Groups</router-link>
       </li>
       <li>
         <router-link class="nav-link" :class="{ active: isActive('/files') }" to="/files"><ActionIcon action="files" />Files</router-link>
