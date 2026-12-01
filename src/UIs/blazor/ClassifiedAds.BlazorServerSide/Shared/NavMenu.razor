@@ -1,9 +1,21 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 @using ClassifiedAds.Blazor.Modules.Core.Components
 <ApplicationNavigation Title="ClassifiedAds.BlazorServer">
     <Authentication>
         <AuthorizeView>
-            <Authorized><a class="nav-link" href="/logout"><ActionIcon Name="account-logout" /> Logout</a></Authorized>
+            <Authorized><a class="nav-link" href="/logout" @onclick="SignOut" @onclick:preventDefault><ActionIcon Name="account-logout" /> Logout</a></Authorized>
             <NotAuthorized><a class="nav-link" href="/login"><ActionIcon Name="account-login" /> Login</a></NotAuthorized>
         </AuthorizeView>
     </Authentication>
 </ApplicationNavigation>
+
+@inject NavigationManager Navigation
+@code {
+    private async System.Threading.Tasks.Task SignOut()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/web-push.js");
+        await module.InvokeVoidAsync("stopBrowserPush");
+        Navigation.NavigateTo("/logout", forceLoad: true);
+    }
+}

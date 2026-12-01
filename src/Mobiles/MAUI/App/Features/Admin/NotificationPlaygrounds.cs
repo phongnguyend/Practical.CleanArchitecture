@@ -11,7 +11,9 @@ public sealed class NotificationPlaygrounds : ContentView
     private readonly bool email;
     private readonly bool push;
     private string section = "notifications";
-    private string Path => push ? "notifications/playground" : $"notifications/playgrounds/{channel}";
+    private bool WebPush => channel == "webpush";
+
+    private string Path => channel == "mobilepush" ? "notifications/playground" : $"notifications/playgrounds/{channel}";
     private readonly VerticalStackLayout content = Ui.Stack();
     private readonly VerticalStackLayout history = Ui.Stack();
     private readonly Label status = Ui.Text("");
@@ -28,10 +30,10 @@ public sealed class NotificationPlaygrounds : ContentView
         this.services = services;
         this.channel = channel;
         email = channel == "email";
-        push = channel == "mobilepush";
+        push = channel == "mobilepush" || WebPush;
         Content = content;
-        content.Add(Ui.Text(push ? "Mobile Push" : email ? "Email" : "SMS", true));
-        content.Add(Ui.Text(push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
+        content.Add(Ui.Text(WebPush ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS", true));
+        content.Add(Ui.Text(WebPush ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
         content.Add(status);
         if (email)
         {
@@ -72,7 +74,7 @@ public sealed class NotificationPlaygrounds : ContentView
             var picker = new Picker
             {
                 Title = "Destination",
-                ItemsSource = new[] { "notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries" },
+                ItemsSource = new[] { "notifications", "home", "products", "files", "users", "roles", WebPush ? "configurationgroups" : "configurationentries", WebPush ? "auditlogs" : "auditlogentries" },
                 SelectedItem = section,
             };
             picker.SelectedIndexChanged += (_, _) => section = picker.SelectedItem as string ?? "notifications";
@@ -143,7 +145,7 @@ public sealed class NotificationPlaygrounds : ContentView
     {
         var data = await services.Api.Get<JsonElement>(Path);
         var provider = data.GetProperty("provider").GetString();
-        status.Text = $"Provider: {provider}. " + (push ? $"Registered devices: {data.GetProperty("deviceCount")}. " : "") + (provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.");
+        status.Text = $"Provider: {provider}. " + (push ? $"{(WebPush ? "Browser subscriptions" : "Registered devices")}: {data.GetProperty("deviceCount")}. " : "") + (provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.");
         queueButton.IsEnabled = true;
         history.Clear();
         var items = data.GetProperty("items");

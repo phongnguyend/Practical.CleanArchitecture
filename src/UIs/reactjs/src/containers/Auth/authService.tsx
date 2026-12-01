@@ -34,7 +34,8 @@ export const login = (returnUrl?: string) => {
   return userManager.signinRedirect();
 };
 
-export const logout = () => {
+export const logout = async () => {
+  await (await import("../../web-push")).stopBrowserPush();
   return userManager.signoutRedirect();
 };
 

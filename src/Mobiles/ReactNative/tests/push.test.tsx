@@ -1,15 +1,20 @@
 import React from "react";
+import Constants from "expo-constants";
+import * as SecureStore from "expo-secure-store";
+import { sessionUnlocked } from "../src/core/auth/session";
+import { Platform } from "react-native";
 import { beforeEach, expect, jest, test } from "@jest/globals";
 import { render, screen, waitFor } from "@testing-library/react-native";
 import PushInbox from "../src/features/notifications/PushInbox";
 import { api } from "../src/core/network/api";
 import { enablePush, initializePush, pushTarget, syncPush } from "../src/core/notifications/push";
 
-jest.mock("../src/core/network/api", () => ({ api: jest.fn() }));
-jest.mock("../src/core/auth/session", () => ({ sessionUnlocked: () => false }));
+jest.mock("../src/core/network/api", () => ({ api: require("@jest/globals").jest.fn() }));
+jest.mock("../src/core/auth/session", () => ({ sessionUnlocked: require("@jest/globals").jest.fn(() => false) }));
 jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { extra: { push: { android: false, ios: false } } } } }));
-jest.mock("expo-notifications", () => ({ AndroidImportance: { DEFAULT: 3 }, setNotificationChannelAsync: jest.fn() }));
-jest.mock("expo-crypto", () => ({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }));
+jest.mock("expo-notifications", () => ({ AndroidImportance: { DEFAULT: 3 }, setNotificationChannelAsync: require("@jest/globals").jest.fn() }));
+jest.mock("expo-secure-store", () => ({ getItemAsync: require("@jest/globals").jest.fn(), setItemAsync: require("@jest/globals").jest.fn() }));
+jest.mock("@react-native-firebase/messaging", () => ({ getMessaging: () => ({}), getToken: async () => "device-token" }));
 
 beforeEach(() => {
   jest.mocked(api).mockImplementation(async (path) => path === "notifications/status" ? { enabled: false, allowTestMessages: false } : { items: [], total: 0 });
@@ -34,4 +39,26 @@ test("inbox explains disabled configuration and keeps refresh available", async 
   expect(screen.getByText("No saved notifications yet.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Enable notifications" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Refresh inbox" })).toBeEnabled();
+});
+
+test("registration stores the server ID and sends it on the next sync", async () => {
+  const values = new Map<string, string>([["push.enabled", "true"]]);
+  const platform = Platform.OS;
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  Constants.expoConfig!.extra!.push.android = true;
+  jest.mocked(sessionUnlocked).mockReturnValue(true);
+  jest.mocked(SecureStore.getItemAsync).mockImplementation(async key => values.get(key) ?? null);
+  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { values.set(key, value); });
+  jest.mocked(api).mockResolvedValue({ id: "server-id" });
+  try {
+    await syncPush();
+    expect(api).toHaveBeenCalledWith("notifications/devices", "POST", { id: null, app: "ReactNative", platform: "android", token: "device-token" });
+    expect(values.get("push.installation")).toBe("server-id");
+    await syncPush();
+    expect(api).toHaveBeenLastCalledWith("notifications/devices", "POST", { id: "server-id", app: "ReactNative", platform: "android", token: "device-token" });
+  } finally {
+    Constants.expoConfig!.extra!.push.android = false;
+    jest.mocked(sessionUnlocked).mockReturnValue(false);
+    Object.defineProperty(Platform, "OS", { configurable: true, value: platform });
+  }
 });

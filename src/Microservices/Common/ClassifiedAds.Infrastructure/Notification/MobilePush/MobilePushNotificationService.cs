@@ -16,18 +16,18 @@ public interface IMobilePushNotificationService
 public sealed class MobilePushNotificationService : IMobilePushNotificationService
 {
     public static readonly string[] Sections = { "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries", "notifications" };
-    private readonly MobilePushStore db;
-    private readonly MobilePushOptions options;
+    private readonly MobilePushStore _db;
+    private readonly MobilePushOptions _options;
 
     public MobilePushNotificationService(MobilePushStore db, IOptions<MobilePushOptions> options)
     {
-        this.db = db;
-        this.options = options.Value;
+        _db = db;
+        _options = options.Value;
     }
 
     public async Task<Guid?> EnqueueAsync(string userId, string title, string body, string section = "notifications", CancellationToken cancellationToken = default)
     {
-        if (!options.UsedFirebase() && !options.UsedFake())
+        if (!_options.UsedFirebase() && !_options.UsedFake())
         {
             throw new InvalidOperationException("Unsupported mobile push provider.");
         }
@@ -35,15 +35,15 @@ public sealed class MobilePushNotificationService : IMobilePushNotificationServi
         {
             throw new ArgumentException("Invalid push notification.");
         }
-        var message = new MobilePushMessage { Id = Guid.NewGuid(), UserId = userId, Title = title, Body = body, Section = section, CreatedAt = DateTime.UtcNow };
-        var devices = await db.Devices.Where(x => x.UserId == userId).Select(x => x.Id).ToListAsync(cancellationToken);
-        db.Messages.Add(message);
+        var message = new MobilePushMessage { UserId = userId, Title = title, Body = body, Section = section, CreatedAt = DateTime.UtcNow };
+        var devices = await _db.Devices.Where(x => x.UserId == userId).Select(x => x.Id).ToListAsync(cancellationToken);
+        _db.Messages.Add(message);
         foreach (var device in devices)
         {
-            db.Deliveries.Add(new MobilePushDelivery { Id = Guid.NewGuid(), MessageId = message.Id, DeviceId = device, UserId = userId, NextAttemptAt = message.CreatedAt });
+            _db.Deliveries.Add(new MobilePushDelivery { Message = message, DeviceId = device, UserId = userId, NextAttemptAt = message.CreatedAt });
         }
         // Inbox and delivery queue commit together.
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
         return message.Id;
     }
 }

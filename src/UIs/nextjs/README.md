@@ -57,3 +57,7 @@ npm run test:headed -- --project=nextjs
 `E2E_START_SERVERS=1` manages the frontend development server. CRUD tests require `E2E_ALLOW_WRITES=1` against a disposable backend; PDF export also requires the conversion service and `E2E_PDF=1`. See the suite README for reports and the recorded verification results.
 
 The notification-hub scenario is explicitly skipped for Next.js. API fixture setup uses its real cookie-authenticated proxy, including byte-preserving file uploads/downloads.
+
+## Browser notifications
+
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.

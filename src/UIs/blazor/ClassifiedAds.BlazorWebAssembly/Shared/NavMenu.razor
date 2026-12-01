@@ -1,3 +1,5 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 @using ClassifiedAds.Blazor.Modules.Core.Components
 <ApplicationNavigation Title="ClassifiedAds.BlazorWebAssembly">
     <Authentication>
@@ -10,8 +12,10 @@
 @using Microsoft.AspNetCore.Components.WebAssembly.Authentication
 @inject NavigationManager Navigation
 @code {
-    private void SignOut()
+    private async System.Threading.Tasks.Task SignOut()
     {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/web-push.js");
+        await module.InvokeVoidAsync("stopBrowserPush");
         Navigation.NavigateToLogout("authentication/logout");
     }
 }

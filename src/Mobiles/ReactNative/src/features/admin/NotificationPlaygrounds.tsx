@@ -4,13 +4,14 @@ import { api } from "../../core/network/api";
 import { Button, Sheet, useStyles } from "../../shared/ui/ui";
 
 type Queue = { deviceCount?: number; provider: string; items: { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number }[] };
-export default function NotificationPlaygrounds({ channel }: { channel: "mobilepush" | "email" | "sms" }) {
+export default function NotificationPlaygrounds({ channel }: { channel: "mobilepush" | "webpush" | "email" | "sms" }) {
   const s = useStyles();
-  const push = channel === "mobilepush";
+  const webPush = channel === "webpush";
+  const push = channel === "mobilepush" || webPush;
   const [section, setSection] = useState("notifications");
   const [choosing, setChoosing] = useState(false);
   const email = channel === "email";
-  const path = push ? "notifications/playground" : `notifications/playgrounds/${channel}`;
+  const path = channel === "mobilepush" ? "notifications/playground" : `notifications/playgrounds/${channel}`;
   const [from, setFrom] = useState("");
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
@@ -66,9 +67,9 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
     });
   }
   return <View style={s.card}>
-    <Text style={s.heading}>{push ? "Mobile Push" : email ? "Email" : "SMS"}</Text>
-    <Text style={s.text}>{push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${email ? "Email" : "SMS"} worker.`}</Text>
-    {info && <Text style={s.text}>Provider: {info.provider}. {push && `Registered devices: ${info.deviceCount}. `} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</Text>}
+    <Text style={s.heading}>{webPush ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS"}</Text>
+    <Text style={s.text}>{webPush ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${email ? "Email" : "SMS"} worker.`}</Text>
+    {info && <Text style={s.text}>Provider: {info.provider}. {push && `${webPush ? "Browser subscriptions" : "Registered devices"}: ${info.deviceCount}. `} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</Text>}
     {email && <><Text style={s.text}>From</Text><TextInput accessibilityLabel="From" style={s.input} value={from} onChangeText={setFrom} keyboardType="email-address" autoCapitalize="none" maxLength={254} editable={!busy} /></>}
     {!push && <><Text style={s.text}>{email ? "To" : "Phone number"}</Text>
     <TextInput accessibilityLabel={email ? "To" : "Phone number"} style={s.input} value={recipient} onChangeText={setRecipient} keyboardType={email ? "email-address" : "phone-pad"} autoCapitalize="none" maxLength={email ? 254 : 16} editable={!busy} />
@@ -77,7 +78,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
     <Text style={s.text}>Message</Text><TextInput accessibilityLabel="Message" style={[s.input, { minHeight: 120, textAlignVertical: "top" }]} multiline value={body} onChangeText={setBody} maxLength={push ? 500 : email ? 10000 : 1600} editable={!busy} />
     <Text style={s.text}>{body.length}/{push ? 500 : email ? 10000 : 1600} characters</Text>
     {push && <><Text style={s.text}>Destination</Text><Button title={`Destination: ${section}`} icon="View" disabled={busy} onPress={() => setChoosing(true)} />
-      {choosing && <Sheet title="Destination" close={() => setChoosing(false)}>{["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"].map(value => <Button key={value} title={value} icon="View" onPress={() => {
+      {choosing && <Sheet title="Destination" close={() => setChoosing(false)}>{["notifications", "home", "products", "files", "users", "roles", webPush ? "configurationgroups" : "configurationentries", webPush ? "auditlogs" : "auditlogentries"].map(value => <Button key={value} title={value} icon="View" onPress={() => {
         setSection(value);
         setChoosing(false);
       }} />)}</Sheet>}</>}

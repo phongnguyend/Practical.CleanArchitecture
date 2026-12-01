@@ -64,41 +64,43 @@ public sealed class MobilePushNotificationTests
         Assert.NotNull(context.Model.FindEntityType(typeof(MobilePushDevice)));
         Assert.NotNull(context.Model.FindEntityType(typeof(MobilePushMessage)));
         Assert.NotNull(context.Model.FindEntityType(typeof(MobilePushDelivery)));
+        Assert.Equal("newsequentialid()", context.Model.FindEntityType(typeof(MobilePushMessage)).FindProperty(nameof(MobilePushMessage.Id)).GetDefaultValueSql());
+        Assert.Equal("newsequentialid()", context.Model.FindEntityType(typeof(MobilePushDelivery)).FindProperty(nameof(MobilePushDelivery.Id)).GetDefaultValueSql());
     }
 
     [Fact]
     public async Task RegistrationCannotOverwriteAnotherUsersInstallation()
     {
         using var fixture = new StoreFixture();
-        var id = Guid.NewGuid();
-        Assert.Equal(204, Status(await Register(fixture.Store, id, "alice", "token-a")));
-        Assert.Equal(409, Status(await Register(fixture.Store, id, "bob", "token-b")));
+        Assert.Equal(200, Status(await Register(fixture.Store, "alice", "token-a")));
+        var id = (await fixture.Store.Devices.SingleAsync()).Id;
+        Assert.Equal(409, Status(await Register(fixture.Store, "bob", "token-b", id)));
         Assert.Equal("alice", (await fixture.Store.Devices.SingleAsync()).UserId);
     }
 
     [Fact]
-    public async Task ReusedTokenStopsPreviousAccountDelivery()
+    public async Task ReusedTokenCannotTakeOverAnotherAccount()
     {
         using var fixture = new StoreFixture();
-        var old = Guid.NewGuid();
-        await Register(fixture.Store, old, "alice", "shared-token");
-        await new MobilePushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Private", "Old account");
-        await Register(fixture.Store, Guid.NewGuid(), "bob", "shared-token");
-        var sender = new RecordingSender();
-        await MobilePushDeliveryWorker.DeliverAsync(fixture.Store, sender, CancellationToken.None);
-        Assert.Empty(sender.Recipients);
-        Assert.Equal("bob", (await fixture.Store.Devices.AsNoTracking().SingleAsync()).UserId);
+        await Register(fixture.Store, "alice", "shared-token");
+        Assert.Equal(409, Status(await Register(fixture.Store, "bob", "shared-token")));
+        Assert.Equal("alice", (await fixture.Store.Devices.AsNoTracking().SingleAsync()).UserId);
     }
 
     [Fact]
     public async Task InboxAndDeliveryQueueAreScopedToRecipient()
     {
         using var fixture = new StoreFixture();
-        await Register(fixture.Store, Guid.NewGuid(), "alice", "token-a");
-        await Register(fixture.Store, Guid.NewGuid(), "bob", "token-b");
+        await Register(fixture.Store, "alice", "token-a");
+        await Register(fixture.Store, "bob", "token-b");
         var id = await new MobilePushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Update", "Details", "products");
         Assert.Equal(id, (await fixture.Store.Messages.SingleAsync()).Id);
         Assert.Equal("alice", (await fixture.Store.Deliveries.SingleAsync()).UserId);
+        Assert.NotNull(id);
+        Assert.NotEqual(Guid.Empty, id.Value);
+        var delivery = await fixture.Store.Deliveries.AsNoTracking().SingleAsync();
+        Assert.NotEqual(Guid.Empty, delivery.Id);
+        Assert.Equal(id.Value, delivery.MessageId);
         var sender = new RecordingSender();
         await MobilePushDeliveryWorker.DeliverAsync(fixture.Store, sender, CancellationToken.None);
         Assert.Equal(new[] { "alice" }, sender.Recipients);
@@ -111,7 +113,7 @@ public sealed class MobilePushNotificationTests
     public async Task TransientFailureIsRetriedWithoutRecordingSensitiveExceptionText()
     {
         using var fixture = new StoreFixture();
-        await Register(fixture.Store, Guid.NewGuid(), "alice", "token-a");
+        await Register(fixture.Store, "alice", "token-a");
         await new MobilePushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Update", "Details");
         await MobilePushDeliveryWorker.DeliverAsync(fixture.Store, new RecordingSender { Fail = true }, CancellationToken.None);
         var delivery = await fixture.Store.Deliveries.AsNoTracking().SingleAsync();
@@ -169,9 +171,36 @@ public sealed class MobilePushNotificationTests
         Assert.Empty(await fixture.Store.Messages.ToListAsync());
     }
 
+    [Fact]
+    public async Task RegistrationReturnsDatabaseIdAndRetriesRecoverIt()
+    {
+        using var fixture = new StoreFixture();
+        var result = await Register(fixture.Store, "alice", "retry-token");
+        var saved = await fixture.Store.Devices.AsNoTracking().SingleAsync();
+        Assert.NotEqual(Guid.Empty, saved.Id);
+        var response = System.Text.Json.JsonSerializer.SerializeToElement(((IValueHttpResult)result).Value);
+        Assert.Equal(saved.Id, response.GetProperty("id").GetGuid());
+        var retry = await Register(fixture.Store, "alice", "retry-token");
+        var repeated = System.Text.Json.JsonSerializer.SerializeToElement(((IValueHttpResult)retry).Value);
+        Assert.Equal(saved.Id, repeated.GetProperty("id").GetGuid());
+        Assert.Single(await fixture.Store.Devices.ToListAsync());
+    }
+
+    [Fact]
+    public async Task TokenRotationReusesOnlyTheAuthenticatedUsersRecord()
+    {
+        using var fixture = new StoreFixture();
+        await Register(fixture.Store, "alice", "old-token");
+        var id = (await fixture.Store.Devices.SingleAsync()).Id;
+        Assert.Equal(200, Status(await Register(fixture.Store, "alice", "new-token", id)));
+        var device = await fixture.Store.Devices.AsNoTracking().SingleAsync();
+        Assert.Equal(id, device.Id);
+        Assert.Equal("new-token", device.Token);
+    }
+
     private static int? Status(IResult result) => ((IStatusCodeHttpResult)result).StatusCode;
 
-    private static Task<IResult> Register(MobilePushStore store, Guid id, string user, string token) => MobilePushEndpoints.Register(id, new MobilePushDeviceRegistration("Kotlin", "android", token), new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", user) }, "test")), store, Enabled, CancellationToken.None);
+    private static Task<IResult> Register(MobilePushStore store, string user, string token, Guid? id = null) => MobilePushEndpoints.Register(new MobilePushDeviceRegistration("Kotlin", "android", token, id), new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", user) }, "test")), store, Enabled, CancellationToken.None);
 
     private sealed class RecordingSender : IMobilePushSender
     {
@@ -193,23 +222,23 @@ public sealed class MobilePushNotificationTests
 
     private sealed class StoreFixture : IDisposable
     {
-        private readonly SqliteConnection connection = new("Data Source=:memory:");
-        private readonly NotificationTestContext context;
+        private readonly SqliteConnection _connection = new("Data Source=:memory:");
+        private readonly NotificationTestContext _context;
 
         public StoreFixture()
         {
-            connection.Open();
-            context = new NotificationTestContext(new DbContextOptionsBuilder<AdsDbContext>().UseSqlite(connection).Options);
-            context.Database.EnsureCreated();
-            Store = new MobilePushStore(context);
+            _connection.Open();
+            _context = new NotificationTestContext(new DbContextOptionsBuilder<AdsDbContext>().UseSqlite(_connection).Options);
+            _context.Database.EnsureCreated();
+            Store = new MobilePushStore(_context);
         }
 
         public MobilePushStore Store { get; }
 
         public void Dispose()
         {
-            context.Dispose();
-            connection.Dispose();
+            _context.Dispose();
+            _connection.Dispose();
         }
     }
 
@@ -226,6 +255,11 @@ public sealed class MobilePushNotificationTests
             builder.ApplyConfiguration<MobilePushDevice>(configuration);
             builder.ApplyConfiguration<MobilePushMessage>(configuration);
             builder.ApplyConfiguration<MobilePushDelivery>(configuration);
+
+            // SQLite generates IDs in the database too; SQL Server uses newsequentialid().
+            builder.Entity<MobilePushDevice>().Property(x => x.Id).HasDefaultValueSql("(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))");
+            builder.Entity<MobilePushMessage>().Property(x => x.Id).HasDefaultValueSql("(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))");
+            builder.Entity<MobilePushDelivery>().Property(x => x.Id).HasDefaultValueSql("(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))");
         }
     }
 }

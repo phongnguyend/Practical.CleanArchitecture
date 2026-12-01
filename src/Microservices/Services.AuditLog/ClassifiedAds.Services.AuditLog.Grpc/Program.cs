@@ -1,5 +1,6 @@
-﻿using ClassifiedAds.Infrastructure.Logging;
+using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Services.AuditLog;
 using ClassifiedAds.Services.AuditLog.ConfigurationOptions;
 using ClassifiedAds.Services.Identity.Grpc.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

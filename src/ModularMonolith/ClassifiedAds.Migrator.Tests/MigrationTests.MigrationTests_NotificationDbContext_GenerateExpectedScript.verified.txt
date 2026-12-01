@@ -168,3 +168,120 @@ VALUES (N'20261125123939_AddMobilePushNotifications', N'10.0.10');
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+CREATE TABLE [WebPushDeliveries] (
+    [Id] uniqueidentifier NOT NULL,
+    [MessageId] uniqueidentifier NOT NULL,
+    [SubscriptionId] uniqueidentifier NOT NULL,
+    [UserId] nvarchar(200) NULL,
+    [Attempts] int NOT NULL,
+    [NextAttemptAt] datetime2 NOT NULL,
+    [CompletedAt] datetime2 NULL,
+    [LastError] nvarchar(100) NULL,
+    CONSTRAINT [PK_WebPushDeliveries] PRIMARY KEY ([Id])
+);
+
+CREATE TABLE [WebPushMessages] (
+    [Id] uniqueidentifier NOT NULL,
+    [UserId] nvarchar(200) NULL,
+    [Title] nvarchar(100) NULL,
+    [Body] nvarchar(500) NULL,
+    [Section] nvarchar(40) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [ReadAt] datetime2 NULL,
+    CONSTRAINT [PK_WebPushMessages] PRIMARY KEY ([Id])
+);
+
+CREATE TABLE [WebPushSubscriptions] (
+    [Id] uniqueidentifier NOT NULL,
+    [UserId] nvarchar(200) NULL,
+    [P256dh] nvarchar(128) NULL,
+    [Auth] nvarchar(64) NULL,
+    [Endpoint] nvarchar(2048) NULL,
+    [EndpointHash] nvarchar(64) NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_WebPushSubscriptions] PRIMARY KEY ([Id])
+);
+
+CREATE INDEX [IX_WebPushDeliveries_CompletedAt_NextAttemptAt] ON [WebPushDeliveries] ([CompletedAt], [NextAttemptAt]);
+
+CREATE UNIQUE INDEX [IX_WebPushDeliveries_MessageId_SubscriptionId] ON [WebPushDeliveries] ([MessageId], [SubscriptionId]);
+
+CREATE INDEX [IX_WebPushMessages_UserId_CreatedAt] ON [WebPushMessages] ([UserId], [CreatedAt]);
+
+CREATE UNIQUE INDEX [IX_WebPushSubscriptions_EndpointHash] ON [WebPushSubscriptions] ([EndpointHash]) WHERE [EndpointHash] IS NOT NULL;
+
+CREATE INDEX [IX_WebPushSubscriptions_UserId] ON [WebPushSubscriptions] ([UserId]);
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261201084942_AddWebPushNotifications', N'10.0.10');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+DECLARE @var nvarchar(max);
+SELECT @var = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WebPushMessages]') AND [c].[name] = N'Id');
+IF @var IS NOT NULL EXEC(N'ALTER TABLE [WebPushMessages] DROP CONSTRAINT ' + @var + ';');
+ALTER TABLE [WebPushMessages] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+DECLARE @var1 nvarchar(max);
+SELECT @var1 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WebPushDeliveries]') AND [c].[name] = N'Id');
+IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [WebPushDeliveries] DROP CONSTRAINT ' + @var1 + ';');
+ALTER TABLE [WebPushDeliveries] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+DECLARE @var2 nvarchar(max);
+SELECT @var2 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PushMessages]') AND [c].[name] = N'Id');
+IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [PushMessages] DROP CONSTRAINT ' + @var2 + ';');
+ALTER TABLE [PushMessages] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+DECLARE @var3 nvarchar(max);
+SELECT @var3 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PushDeliveries]') AND [c].[name] = N'Id');
+IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [PushDeliveries] DROP CONSTRAINT ' + @var3 + ';');
+ALTER TABLE [PushDeliveries] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+ALTER TABLE [PushDeliveries] ADD CONSTRAINT [FK_PushDeliveries_PushMessages_MessageId] FOREIGN KEY ([MessageId]) REFERENCES [PushMessages] ([Id]) ON DELETE CASCADE;
+
+ALTER TABLE [WebPushDeliveries] ADD CONSTRAINT [FK_WebPushDeliveries_WebPushMessages_MessageId] FOREIGN KEY ([MessageId]) REFERENCES [WebPushMessages] ([Id]) ON DELETE CASCADE;
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261201103238_UseDatabaseGeneratedPushIds', N'10.0.10');
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+DECLARE @var4 nvarchar(max);
+SELECT @var4 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WebPushSubscriptions]') AND [c].[name] = N'Id');
+IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [WebPushSubscriptions] DROP CONSTRAINT ' + @var4 + ';');
+ALTER TABLE [WebPushSubscriptions] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+DECLARE @var5 nvarchar(max);
+SELECT @var5 = QUOTENAME([d].[name])
+FROM [sys].[default_constraints] [d]
+INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PushDevices]') AND [c].[name] = N'Id');
+IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [PushDevices] DROP CONSTRAINT ' + @var5 + ';');
+ALTER TABLE [PushDevices] ADD DEFAULT (newsequentialid()) FOR [Id];
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20261201104537_UseDatabaseGeneratedPushRegistrationIds', N'10.0.10');
+
+COMMIT;
+GO
+

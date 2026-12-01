@@ -70,3 +70,7 @@ sonar-scanner.bat -D"sonar.organization=phongnguyend" -D"sonar.projectKey=UIs_Re
 For a self-hosted SonarQube server, change the host/project settings and omit `sonar.organization`. See the [SonarScanner CLI documentation](https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner).
 
 The retained project key is shared with standalone React. Use a separate Sonar project key if both applications need independent analysis histories.
+
+## Browser notifications
+
+See [Web Push setup and testing](../../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.

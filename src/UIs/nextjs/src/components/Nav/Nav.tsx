@@ -30,7 +30,11 @@ const Nav = ({ isAuthenticated }: NavProps) => {
         </Link>
         <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
           {!isAuthenticated ? <Link className="nav-link" href="/login"><ActionIcon action="login" /> Login</Link> : null}
-          {isAuthenticated ? <Link className="nav-link" href="/logout"><ActionIcon action="logout" /> Logout</Link> : null}
+          {isAuthenticated ? <Link className="nav-link" href="/logout" onClick={async event => {
+            event.preventDefault();
+            await (await import("../../web-push")).stopBrowserPush();
+            window.location.assign("/logout");
+          }}><ActionIcon action="logout" /> Logout</Link> : null}
           <ThemeSwitcher />
         </div>
       </div>

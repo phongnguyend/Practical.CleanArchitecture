@@ -16,12 +16,15 @@ interface QueueItem { pending?: number; completed?: number; failed?: number; id:
 export class NotificationPlaygroundsComponent implements OnChanges {
   @Input() channel = "email";
   section = "notifications";
-  readonly destinations = ["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"];
+  readonly mobileDestinations = ["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"];
+  get destinations(): string[] {
+    return this.channel === "webpush" ? ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs"] : this.mobileDestinations;
+  }
   get push(): boolean {
-    return this.channel === "mobilepush";
+    return this.channel === "mobilepush" || this.channel === "webpush";
   }
   get name(): string {
-    return this.push ? "Mobile Push" : this.email ? "Email" : "SMS";
+    return this.channel === "webpush" ? "Web Push" : this.push ? "Mobile Push" : this.email ? "Email" : "SMS";
   }
   from = "";
   recipient = "";
@@ -36,12 +39,16 @@ export class NotificationPlaygroundsComponent implements OnChanges {
     return this.channel === "email";
   }
   get url(): string {
-    return environment.ResourceServer.Endpoint + "notifications/" + (this.push ? "playground" : "playgrounds/" + this.channel);
+    return environment.ResourceServer.Endpoint + "notifications/" + (this.channel === "mobilepush" ? "playground" : "playgrounds/" + this.channel);
   }
   ngOnChanges(): void {
     this.from = this.recipient = this.subject = this.body = "";
     this.success.set("");
+    this.section = this.channel === "webpush" ? "home" : "notifications";
     void this.refresh();
+    if (this.channel === "webpush") {
+      void this.loadBrowser();
+    }
   }
   async refresh(): Promise<void> {
     try {
@@ -49,6 +56,45 @@ export class NotificationPlaygroundsComponent implements OnChanges {
       this.error.set("");
     } catch {
       this.error.set("Unable to load the queue. Please try again.");
+    }
+  }
+  browserStatus = signal("");
+  browserKey = signal("");
+  async loadBrowser(): Promise<void> {
+    try {
+      const status = await firstValueFrom(this.http.get<{ enabled: boolean; publicKey: string }>(environment.ResourceServer.Endpoint + "notifications/webpush/status"));
+      const browser = await import("../../web-push");
+      this.browserKey.set(status.enabled && browser.supported() && Notification.permission !== "denied" ? status.publicKey : "");
+      this.browserStatus.set(status.enabled ? await browser.prepare() : "Browser push delivery is disabled. Configure the VAPID provider to enable it.");
+    } catch {
+      this.browserStatus.set("Unable to load browser notification settings.");
+    }
+  }
+  async changeBrowser(enable: boolean): Promise<void> {
+    this.busy.set(true);
+    try {
+      const browser = await import("../../web-push");
+      const url = environment.ResourceServer.Endpoint + "notifications/webpush/subscriptions";
+      if (enable) {
+        const subscription = await browser.subscribe(this.browserKey());
+        try {
+          const response = await firstValueFrom(this.http.post<{ id: string }>(url, subscription));
+          browser.saveRegistration(response.id);
+        } catch (error) {
+          await browser.stopBrowserPush();
+          throw error;
+        }
+      } else {
+        const id = await browser.stopBrowserPush();
+        if (id) {
+          await firstValueFrom(this.http.delete(url + "/" + id));
+        }
+      }
+      await this.loadBrowser();
+    } catch {
+      this.browserStatus.set("Could not update browser notifications. Check browser permissions and try again.");
+    } finally {
+      this.busy.set(false);
     }
   }
   async queue(): Promise<void> {

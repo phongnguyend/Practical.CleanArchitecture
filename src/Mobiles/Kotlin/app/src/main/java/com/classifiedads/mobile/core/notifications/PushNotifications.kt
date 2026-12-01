@@ -11,7 +11,6 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -73,10 +72,13 @@ class PushNotifications(context: Context, private val session: Session, private 
         if (epoch != generation || !session.signedIn) {
             return
         }
-        val id = preferences.getString("installation", null) ?: UUID.randomUUID().toString().also {
-            preferences.edit().putString("installation", it).apply()
+        val id = preferences.getString("installation", null)
+        val body = org.json.JSONObject().put("app", "Kotlin").put("platform", "android").put("token", token)
+        if (id != null) {
+            body.put("id", id)
         }
-        api.json("notifications/devices/$id", "PUT", org.json.JSONObject().put("app", "Kotlin").put("platform", "android").put("token", token))
+        val registration = api.json("notifications/devices", "POST", body) as org.json.JSONObject
+        preferences.edit().putString("installation", registration.getString("id")).apply()
     }
 
     suspend fun enable() {

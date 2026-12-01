@@ -84,3 +84,7 @@ swa deploy ./dist/angular/browser --app-name angular --env production
 ```
 
 Replace the app name with your Azure resource name. Register the deployed UI's callback/logout URLs with Identity Server and allow its origin in API CORS. Re-create or copy the fallback configuration after each build that clears the output directory. See [Microsoft's SWA CLI deployment guide](https://learn.microsoft.com/en-us/azure/static-web-apps/static-web-apps-cli-deploy).
+
+## Browser notifications
+
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.

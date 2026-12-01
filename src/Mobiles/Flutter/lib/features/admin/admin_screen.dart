@@ -80,6 +80,13 @@ class _AdminScreenState extends State<AdminScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               tab('mobilepush', 'Mobile Push', Icons.notifications_outlined),
+              tab('webpush', 'Web Push', Icons.language),
+            ],
+          ),
+        if (page != 'admin')
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               tab('email', 'Email', Icons.mail_outline),
               tab('sms', 'SMS', Icons.sms_outlined),
             ],

@@ -1,3 +1,4 @@
+using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using Microsoft.Extensions.Options;
 using ClassifiedAds.Modules.Notification.Entities;
@@ -16,6 +17,8 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.WebAPI.Endpoints;
+
+public sealed record QueueWebPushRequest(string Title, string Body, string Section);
 
 public sealed record QueueMobilePushRequest(string Title, string Body, string Section);
 
@@ -55,6 +58,49 @@ public static class NotificationPlaygroundEndpoints
             return Results.Ok(new { provider = options.Value.Provider, deviceCount, items });
         });
         var group = app.MapGroup("/api/notifications/playgrounds").RequireAuthorization().RequireRateLimiting("PushNotifications").WithTags("Notification playgrounds");
+        group.MapPost("/webpush", async (QueueWebPushRequest request, ClaimsPrincipal user, IWebPushNotificationService notifications, CancellationToken ct) =>
+        {
+            var subject = UserId(user);
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return Results.Forbid();
+            }
+
+            try
+            {
+                var id = await notifications.EnqueueAsync(subject, request.Title?.Trim(), request.Body?.Trim(), request.Section, ct);
+                return Results.Accepted(value: new { id });
+            }
+            catch (ArgumentException)
+            {
+                return Results.BadRequest(new { message = "Enter a title, message, and supported destination." });
+            }
+        });
+        group.MapGet("/webpush", async (ClaimsPrincipal user, WebPushStore db, IOptions<WebPushOptions> options, CancellationToken ct) =>
+        {
+            var subject = UserId(user);
+            if (string.IsNullOrEmpty(subject))
+            {
+                return Results.Forbid();
+            }
+
+            var deviceCount = await db.Subscriptions.CountAsync(x => x.UserId == subject, ct);
+            var items = await db.Messages.AsNoTracking().Where(x => x.UserId == subject)
+                .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Take(20)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.Title,
+                    x.Body,
+                    x.Section,
+                    x.CreatedAt,
+                    Deliveries = db.Deliveries.Count(d => d.MessageId == x.Id),
+                    Completed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError == null),
+                    Failed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError != null),
+                    Pending = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt == null),
+                }).ToListAsync(ct);
+            return Results.Ok(new { provider = options.Value.Provider, deviceCount, items });
+        });
         group.MapPost("/email", QueueEmail);
         group.MapPost("/sms", QueueSms);
         group.MapGet("/email", async (ClaimsPrincipal user, NotificationDbContext db, IConfiguration configuration, CancellationToken ct) =>
@@ -97,7 +143,7 @@ public static class NotificationPlaygroundEndpoints
         var body = request.Body?.Trim();
         if (string.IsNullOrWhiteSpace(title) || title.Length > 100 || string.IsNullOrWhiteSpace(body) || body.Length > 500 || !MobilePushNotificationService.Sections.Contains(request.Section, StringComparer.Ordinal))
         {
-            return Results.BadRequest(new { message = "Enter a title (1–100 characters), message (1–500 characters), and a supported destination." });
+            return Results.BadRequest(new { message = "Enter a title (1Ã¢â‚¬â€œ100 characters), message (1Ã¢â‚¬â€œ500 characters), and a supported destination." });
         }
 
         // Recipient comes only from the authenticated principal, never from request data.

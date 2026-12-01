@@ -18,7 +18,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import NotificationPlaygrounds from './NotificationPlaygrounds.vue'
 import ActionIcon from '../../components/ActionIcon.vue'
-const channels = [{ value: 'mobilepush', path: 'mobile-push', label: 'Mobile Push' }, { value: 'email', path: 'email', label: 'Email' }, { value: 'sms', path: 'sms', label: 'SMS' }]
+const channels = [{ value: 'webpush', path: 'web-push', label: 'Web Push' }, { value: 'mobilepush', path: 'mobile-push', label: 'Mobile Push' }, { value: 'email', path: 'email', label: 'Email' }, { value: 'sms', path: 'sms', label: 'SMS' }]
 const route = useRoute()
-const view = computed(() => route.path.endsWith('mobile-push') ? 'mobilepush' : route.path.endsWith('/email') ? 'email' : route.path.endsWith('/sms') ? 'sms' : route.path.endsWith('playgrounds') ? 'playgrounds' : 'admin')
+const view = computed(() => route.path.endsWith('web-push') ? 'webpush' : route.path.endsWith('mobile-push') ? 'mobilepush' : route.path.endsWith('/email') ? 'email' : route.path.endsWith('/sms') ? 'sms' : route.path.endsWith('playgrounds') ? 'playgrounds' : 'admin')
 </script>

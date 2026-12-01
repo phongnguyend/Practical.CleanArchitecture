@@ -23,14 +23,15 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
   bool busy = false;
   String error = '', message = '', section = 'notifications';
   Map<String, dynamic>? info;
-  bool get push => widget.channel == 'mobilepush';
+  bool get webPush => widget.channel == 'webpush';
+  bool get push => widget.channel == 'mobilepush' || webPush;
   bool get email => widget.channel == 'email';
-  String get name => push
+  String get name => webPush ? 'Web Push' : push
       ? 'Mobile Push'
       : email
       ? 'Email'
       : 'SMS';
-  String get path => push
+  String get path => widget.channel == 'mobilepush'
       ? 'notifications/playground'
       : 'notifications/playgrounds/${widget.channel}';
   int get bodyLimit => push
@@ -127,13 +128,13 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
     children: [
       Text(name, style: Theme.of(context).textTheme.titleLarge),
       Text(
-        push
+        webPush ? 'Queue a notification for your own subscribed browsers.' : push
             ? 'Queue a notification for your own registered devices.'
             : 'Queue a message for delivery by the existing $name worker.',
       ),
       if (info != null)
         Text(
-          'Provider: ${info!["provider"]}. ${push ? "Registered devices: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
+          'Provider: ${info!["provider"]}. ${push ? "${webPush ? 'Browser subscriptions' : 'Registered devices'}: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
         ),
       if (email)
         TextField(
@@ -185,8 +186,8 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
               'files',
               'users',
               'roles',
-              'configurationentries',
-              'auditlogentries',
+              webPush ? 'configurationgroups' : 'configurationentries',
+              webPush ? 'auditlogs' : 'auditlogentries',
             ])
               DropdownMenuItem(value: value, child: Text(value)),
           ],

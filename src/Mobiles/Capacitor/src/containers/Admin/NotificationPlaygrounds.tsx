@@ -9,12 +9,13 @@ addAuthInterceptors(client);
 type Item = { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; createdAt: string; status: string; attempts: number };
 type Queue = { deviceCount?: number; provider: string; items: Item[] };
 
-export default function NotificationPlaygrounds({ channel }: { channel: "mobilepush" | "email" | "sms" }) {
-  const push = channel === "mobilepush";
-  const path = push ? "playground" : `playgrounds/${channel}`;
+export default function NotificationPlaygrounds({ channel }: { channel: "mobilepush" | "webpush" | "email" | "sms" }) {
+  const webPush = channel === "webpush";
+  const push = channel === "mobilepush" || webPush;
+  const path = channel === "mobilepush" ? "playground" : `playgrounds/${channel}`;
   const [section, setSection] = useState("notifications");
   const email = channel === "email";
-  const name = push ? "Mobile Push" : email ? "Email" : "SMS";
+  const name = webPush ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS";
   const [from, setFrom] = useState("");
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
@@ -73,8 +74,8 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
     }
   }
   return <div>
-    <h1>{name}</h1><p>{push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
-    {info && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {push && <>Registered devices: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
+    <h1>{name}</h1><p>{webPush ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
+    {info && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {push && <>{webPush ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
     {error && <p role="alert" className="alert alert-danger">{error}</p>}
     {success && <p role="status" className="alert alert-success">{success}</p>}
     <form noValidate onSubmit={queue} className="d-grid gap-3" style={{ maxWidth: 720 }}>
@@ -82,8 +83,8 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
       {!push && <div><label htmlFor="message-recipient" className="form-label">{email ? "To" : "Phone number"}</label><input id="message-recipient" type={email ? "email" : "tel"} className="form-control" maxLength={email ? 254 : 16} value={recipient} onChange={event => setRecipient(event.target.value)} disabled={busy} required />{!email && <small>International format, for example +15551234567.</small>}</div>}
       {(email || push) && <div><label htmlFor="message-subject" className="form-label">{push ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={push ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
       <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={5} maxLength={push ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{push ? 500 : email ? 10000 : 1600} characters</small></div>
-      {push && <div><label htmlFor="message-destination" className="form-label">Destination</label><select id="message-destination" className="form-select" value={section} onChange={event => setSection(event.target.value)} disabled={busy}>{["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"].map(value => <option key={value} value={value}>{value}</option>)}</select></div>}
-      <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "Queueing…" : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
+      {push && <div><label htmlFor="message-destination" className="form-label">Destination</label><select id="message-destination" className="form-select" value={section} onChange={event => setSection(event.target.value)} disabled={busy}>{["notifications", "home", "products", "files", "users", "roles", webPush ? "configurationgroups" : "configurationentries", webPush ? "auditlogs" : "auditlogentries"].map(value => <option key={value} value={value}>{value}</option>)}</select></div>}
+      <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
     </form>
     <h2 className="mt-4">Recent messages</h2>
     {info?.items.length === 0 && <p>No queued messages yet.</p>}

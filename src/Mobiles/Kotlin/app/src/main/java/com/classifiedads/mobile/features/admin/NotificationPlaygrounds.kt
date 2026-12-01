@@ -13,11 +13,12 @@ import org.json.JSONObject
 
 @Composable
 fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
-    val push = channel == "mobilepush"
+    val webPush = channel == "webpush"
+    val push = channel == "mobilepush" || webPush
     var section by remember { mutableStateOf("notifications") }
     var choosing by remember { mutableStateOf(false) }
     val email = channel == "email"
-    val path = if (push) "notifications/playground" else "notifications/playgrounds/$channel"
+    val path = if (channel == "mobilepush") "notifications/playground" else "notifications/playgrounds/$channel"
     var from by remember { mutableStateOf("") }
     var recipient by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
@@ -31,13 +32,13 @@ fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
         model.run { refresh() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(if (push) "Mobile Push" else if (email) "Email" else "SMS", style = MaterialTheme.typography.titleLarge)
+        Text(if (webPush) "Web Push" else if (push) "Mobile Push" else if (email) "Email" else "SMS", style = MaterialTheme.typography.titleLarge)
 
-        Text(if (push) "Queue a notification for your own registered devices." else "Queue a message for delivery by the existing ${if (email) "Email" else "SMS"} worker.")
+        Text(if (webPush) "Queue a notification for your own subscribed browsers." else if (push) "Queue a notification for your own registered devices." else "Queue a message for delivery by the existing ${if (email) "Email" else "SMS"} worker.")
         info?.let { data ->
             Text("Provider: ${data.getString("provider")}. " + if (data.getString("provider") == "Fake") "Delivery is simulated; no message is sent." else "Queued messages may be delivered to the specified recipient.")
             if (push) {
-                Text("Registered devices: ${data.getInt("deviceCount")}")
+                Text("${if (webPush) "Browser subscriptions" else "Registered devices"}: ${data.getInt("deviceCount")}")
             }
         }
         if (email) {
@@ -60,7 +61,7 @@ fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
                     ActionLabel("Destination: $section")
                 }
                 DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
-                    for (value in listOf("notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries")) {
+                    for (value in listOf("notifications", "home", "products", "files", "users", "roles", if (webPush) "configurationgroups" else "configurationentries", if (webPush) "auditlogs" else "auditlogentries")) {
                         DropdownMenuItem(text = { Text(value) }, onClick = {
                             section = value
                             choosing = false

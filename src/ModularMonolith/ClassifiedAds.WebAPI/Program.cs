@@ -1,12 +1,21 @@
-using ClassifiedAds.Modules.Notification.Persistence;
-using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using ClassifiedAds.Contracts.Identity.Services;
+using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Infrastructure.Notification.MobilePush;
+using ClassifiedAds.Infrastructure.Notification.WebPush;
+using ClassifiedAds.Infrastructure.Pdf;
 using ClassifiedAds.Infrastructure.Web.ExceptionHandlers;
+using ClassifiedAds.Modules.AuditLog;
+using ClassifiedAds.Modules.Configuration;
+using ClassifiedAds.Modules.Identity;
 using ClassifiedAds.Modules.Identity.Persistence;
 using ClassifiedAds.Modules.Identity.Services;
+using ClassifiedAds.Modules.Notification;
 using ClassifiedAds.Modules.Notification.Hubs;
+using ClassifiedAds.Modules.Notification.Persistence;
+using ClassifiedAds.Modules.Product;
+using ClassifiedAds.Modules.Storage;
 using ClassifiedAds.WebAPI;
 using ClassifiedAds.WebAPI.ConfigurationOptions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -29,6 +38,7 @@ var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var configuration = builder.Configuration;
 services.AddMobilePushNotifications<NotificationDbContext>(configuration.GetSection("Modules:Notification:MobilePush"));
+services.AddWebPushNotifications<NotificationDbContext>(configuration.GetSection("Modules:Notification:WebPush"));
 
 builder.WebHost.UseClassifiedAdsLogger(configuration =>
 {

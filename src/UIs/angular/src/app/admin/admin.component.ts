@@ -11,6 +11,7 @@ import { NotificationPlaygroundsComponent } from "./notification-playgrounds.com
 })
 export class AdminComponent {
   readonly channels = [
+    { value: "webpush", path: "web-push", label: "Web Push" },
     { value: "mobilepush", path: "mobile-push", label: "Mobile Push" },
     { value: "email", path: "email", label: "Email" },
     { value: "sms", path: "sms", label: "SMS" },

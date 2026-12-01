@@ -81,3 +81,7 @@ SHA tag; `master` also updates `latest`. Publish artifacts are separate for each
 
 Workflows: `.net-build-ui-blazor.yml`, `docker-build-ui-blazor.yml`, and
 `scan-dependencies-ui-blazor.yml` under `.github/workflows`.
+
+## Browser notifications
+
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and the Web Push playground. Both Blazor hosts use the same browser notification component. Delivery defaults to `Fake`.

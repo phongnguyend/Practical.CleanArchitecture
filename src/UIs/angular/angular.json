@@ -23,6 +23,7 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
+              "src/web-push",
               "src/assets",
               "src/api"
             ],

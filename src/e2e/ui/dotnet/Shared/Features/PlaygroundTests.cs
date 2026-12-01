@@ -10,13 +10,13 @@ public sealed class PlaygroundTests : TestBase
     {
         var admin = "//nav[@aria-label='Admin sections']";
         var channels = "//nav[@aria-label='Playground channels']";
-        foreach (var label in new[] { "Mobile Push", "Email", "SMS" })
+        foreach (var label in new[] { "Web Push", "Mobile Push", "Email", "SMS" })
         {
             await s.Playground(label);
             await s.Browser.Wait(async () => (await s.Browser.Evaluate($"{UiBrowser.Element(Selectors.Action("Playgrounds", admin))}.classList.contains('active')"))!.GetValue<bool>(), "Playgrounds subtab is not active");
             await s.Browser.Attribute(Selectors.Action(label, channels), "aria-current", "page");
             await Checks.Count(s, channels + "//a[contains(concat(' ',@class,' '),' active ')]", 1);
-            await Checks.Count(s, channels + "//a", 3);
+            await Checks.Count(s, channels + "//a", 4);
         }
 
         await s.Browser.Reload();

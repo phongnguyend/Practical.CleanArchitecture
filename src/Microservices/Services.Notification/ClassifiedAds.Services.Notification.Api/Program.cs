@@ -1,11 +1,13 @@
-using ClassifiedAds.Services.Notification.Persistence;
-using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Infrastructure.Notification.MobilePush;
+using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Web.ExceptionHandlers;
+using ClassifiedAds.Services.Notification;
 using ClassifiedAds.Services.Notification.ConfigurationOptions;
 using ClassifiedAds.Services.Notification.HostedServices;
 using ClassifiedAds.Services.Notification.Hubs;
+using ClassifiedAds.Services.Notification.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -26,6 +28,7 @@ var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var configuration = builder.Configuration;
 services.AddMobilePushNotifications<NotificationDbContext>(configuration.GetSection("Notification:MobilePush"));
+services.AddWebPushNotifications<NotificationDbContext>(configuration.GetSection("Notification:WebPush"));
 
 builder.WebHost.UseClassifiedAdsLogger(configuration =>
 {
@@ -213,6 +216,7 @@ app.UseRateLimiter();
 app.MapHub<NotificationHub>("/hubs/notification").RequireCors("SignalRHubs");
 
 MobilePushEndpoints.Map(app);
+        WebPushEndpoints.Map(app);
 ClassifiedAds.Services.Notification.Api.Endpoints.NotificationPlaygroundEndpoints.Map(app);
 
 app.Run();

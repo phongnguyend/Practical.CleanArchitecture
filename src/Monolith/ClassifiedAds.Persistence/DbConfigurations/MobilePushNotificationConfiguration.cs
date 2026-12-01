@@ -10,6 +10,7 @@ public sealed class MobilePushNotificationConfiguration : IEntityTypeConfigurati
     {
         devices.ToTable("PushDevices");
         devices.HasKey(x => x.Id);
+        devices.Property(x => x.Id).HasDefaultValueSql("newsequentialid()");
         devices.Property(x => x.UserId).HasMaxLength(200);
         devices.Property(x => x.App).HasMaxLength(30);
         devices.Property(x => x.Platform).HasMaxLength(10);
@@ -23,6 +24,7 @@ public sealed class MobilePushNotificationConfiguration : IEntityTypeConfigurati
     {
         messages.ToTable("PushMessages");
         messages.HasKey(x => x.Id);
+        messages.Property(x => x.Id).HasDefaultValueSql("newsequentialid()");
         messages.Property(x => x.UserId).HasMaxLength(200);
         messages.Property(x => x.Title).HasMaxLength(100);
         messages.Property(x => x.Body).HasMaxLength(500);
@@ -34,6 +36,8 @@ public sealed class MobilePushNotificationConfiguration : IEntityTypeConfigurati
     {
         deliveries.ToTable("PushDeliveries");
         deliveries.HasKey(x => x.Id);
+        deliveries.Property(x => x.Id).HasDefaultValueSql("newsequentialid()");
+        deliveries.HasOne(x => x.Message).WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
         deliveries.Property(x => x.UserId).HasMaxLength(200);
         deliveries.Property(x => x.LastError).HasMaxLength(100);
         deliveries.HasIndex(x => new { x.CompletedAt, x.NextAttemptAt });

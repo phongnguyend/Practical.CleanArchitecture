@@ -42,6 +42,8 @@ public sealed class MobilePushDelivery
 
     public Guid MessageId { get; set; }
 
+    public MobilePushMessage Message { get; set; }
+
     public Guid DeviceId { get; set; }
 
     public string UserId { get; set; } = "";

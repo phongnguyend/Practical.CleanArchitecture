@@ -32,6 +32,7 @@ function App() {
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/playgrounds" element={<Admin view="playgrounds" />} />
             <Route path="/admin/playgrounds/mobile-push" element={<Admin view="mobilepush" />} />
+            <Route path="/admin/playgrounds/web-push" element={<Admin view="webpush" />} />
             <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />
             <Route path="/admin/playgrounds/sms" element={<Admin view="sms" />} />
         <Route path="/home" element={<Home />} />

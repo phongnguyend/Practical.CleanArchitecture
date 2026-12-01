@@ -18,9 +18,11 @@ fun AdminScreen(model: WorkspaceViewModel) {
             PlaygroundTab("Playgrounds", page != "admin", Modifier.weight(1f)) { page = "playgrounds" }
         }
         if (page != "admin") {
-            Row(Modifier.fillMaxWidth()) {
-                for ((channel, label) in listOf("mobilepush" to "Mobile Push", "email" to "Email", "sms" to "SMS")) {
-                    PlaygroundTab(label, page == channel, Modifier.weight(1f)) { page = channel }
+            for (channels in listOf("mobilepush" to "Mobile Push", "webpush" to "Web Push", "email" to "Email", "sms" to "SMS").chunked(2)) {
+                Row(Modifier.fillMaxWidth()) {
+                    for ((channel, label) in channels) {
+                        PlaygroundTab(label, page == channel, Modifier.weight(1f)) { page = channel }
+                    }
                 }
             }
         }

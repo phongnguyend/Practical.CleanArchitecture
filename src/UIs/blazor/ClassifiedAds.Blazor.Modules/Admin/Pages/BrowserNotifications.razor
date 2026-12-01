@@ -1,0 +1,113 @@
+@using System
+@using System.Text.Json
+@using System.Threading.Tasks
+@using Microsoft.JSInterop
+@using ClassifiedAds.Blazor.Modules.Admin.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NotificationPlaygroundService Service
+
+<section aria-label="Browser notifications" class="border-bottom pb-3 mb-3">
+    <h2 class="h5">Browser notifications</h2>
+    <p role="status">@Status</p>
+    <div class="d-flex flex-wrap gap-2">
+        <button id="enable-browser-notifications" type="button" class="btn btn-primary" disabled="@(!Enabled)"><ActionIcon Name="bell" /> Enable notifications</button>
+        <button type="button" class="btn btn-outline-danger" @onclick="Disable"><ActionIcon Name="trash" /> Disable notifications</button>
+    </div>
+</section>
+
+@code {
+    private string Status = "Loading browser notification settings...";
+    private bool Enabled;
+    private IJSObjectReference Module;
+    private DotNetObjectReference<BrowserNotifications> Reference;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            Module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/web-push.js");
+            var status = await Service.BrowserStatusAsync();
+            var configured = status.GetProperty("enabled").GetBoolean();
+            Enabled = configured && await Module.InvokeAsync<bool>("supported");
+            Status = configured ? await Module.InvokeAsync<string>("prepare") : "Browser push delivery is disabled. Configure the VAPID provider to enable it.";
+            Reference = DotNetObjectReference.Create(this);
+            await Module.InvokeVoidAsync("bindEnable", "enable-browser-notifications", status.GetProperty("publicKey").GetString(), Reference);
+        }
+        catch (Exception)
+        {
+            Status = "Unable to load browser notification settings.";
+        }
+
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task Register(JsonElement subscription)
+    {
+        try
+        {
+            var registration = await Service.RegisterBrowserAsync(subscription);
+            await Module.InvokeVoidAsync("saveRegistration", registration.GetProperty("id").GetString());
+            Status = "Browser notifications are enabled on this device.";
+        }
+        catch (Exception)
+        {
+            await Module.InvokeVoidAsync("stopBrowserPush");
+            Status = "Could not save the browser subscription. Please try again.";
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task PermissionFailed()
+    {
+        Status = "Could not enable notifications. Check this site's browser permissions and try again.";
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Disable()
+    {
+        try
+        {
+            if (Module == null)
+            {
+                return;
+            }
+
+            var id = await Module.InvokeAsync<string>("stopBrowserPush");
+            if (!string.IsNullOrEmpty(id))
+            {
+                await Service.RemoveBrowserAsync(id);
+            }
+
+            Status = "Browser notifications are not enabled on this device.";
+        }
+        catch (Exception)
+        {
+            Status = "Could not disable notifications. Please try again.";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Reference?.Dispose();
+        if (Module != null)
+        {
+            try
+            {
+                await Module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Browser connection has closed.
+            }
+        }
+    }
+}

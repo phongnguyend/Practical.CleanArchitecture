@@ -8,13 +8,17 @@
 <section class="card"><div class="card-body">
     <AdminTabs View="@Channel" />
     <h1>@Name</h1>
-    <p>@(Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
+    @if (Channel == "web-push")
+    {
+        <BrowserNotifications />
+    }
+    <p>@(Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
     @if (Loaded)
     {
         <div role="status" class="alert alert-info">Provider: <strong>@Provider</strong>. @(Provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.")
             @if (Push)
             {
-                <span>Registered devices: @Queue.GetProperty("deviceCount").GetInt32().</span>
+                <span>@(Channel == "web-push" ? "Browser subscriptions" : "Registered devices"): @Queue.GetProperty("deviceCount").GetInt32().</span>
             }
         </div>
     }
@@ -82,17 +86,19 @@
     [Parameter]
     public string Channel { get; set; } = "mobile-push";
 
-    private bool Push => Channel == "mobile-push";
+    private bool Push => Channel == "mobile-push" || Channel == "web-push";
 
     private bool Email => Channel == "email";
 
-    private string Name => Push ? "Mobile Push" : Email ? "Email" : "SMS";
+    private string Name => Channel == "web-push" ? "Web Push" : Push ? "Mobile Push" : Email ? "Email" : "SMS";
 
     private int MaxLength => Push ? 500 : Email ? 10000 : 1600;
 
     private string Provider => Queue.GetProperty("provider").GetString();
 
-    private static readonly string[] Destinations = { "notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries" };
+    private static readonly string[] MobileDestinations = { "notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries" };
+    private string[] Destinations => Channel == "web-push" ? new[] { "home", "products", "files", "users", "roles", "configurationgroups", "auditlogs" } : MobileDestinations;
+
     private JsonElement Queue;
     private bool Loaded;
     private bool Busy;
@@ -106,6 +112,7 @@
 
     protected override async System.Threading.Tasks.Task OnParametersSetAsync()
     {
+        Destination = Channel == "web-push" ? "home" : "notifications";
         Loaded = false;
         From = Recipient = Subject = Body = Error = Success = "";
         await Refresh();
@@ -113,7 +120,7 @@
 
     private async System.Threading.Tasks.Task Refresh()
     {
-        if (Channel != "email" && Channel != "sms" && Channel != "mobile-push")
+        if (Channel != "email" && Channel != "sms" && Channel != "mobile-push" && Channel != "web-push")
         {
             Error = "Unknown notification playground.";
             return;

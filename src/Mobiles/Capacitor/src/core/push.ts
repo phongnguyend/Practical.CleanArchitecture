@@ -35,12 +35,9 @@ async function register(token: string) {
   if (!isAuthenticated() || await secureStore.getItem(enabledKey) !== "true") {
     return;
   }
-  let id = await secureStore.getItem(installationKey);
-  if (!id) {
-    id = crypto.randomUUID();
-    await secureStore.setItem(installationKey, id);
-  }
-  await pushApi(`devices/${id}`, "PUT", { app: "Capacitor", platform: Capacitor.getPlatform(), token });
+  const id = await secureStore.getItem(installationKey);
+  const registration = await pushApi("devices", "POST", { id, app: "Capacitor", platform: Capacitor.getPlatform(), token });
+  await secureStore.setItem(installationKey, registration.id);
 }
 export async function initializePush() {
   if (!pushConfigured() || initialized) {

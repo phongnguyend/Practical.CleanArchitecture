@@ -17,12 +17,12 @@ public interface IMobilePushSender
 
 public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
 {
-    private readonly Lazy<FirebaseApp> app;
+    private readonly Lazy<FirebaseApp> _app;
 
     public FirebaseMobilePushSender(IOptions<MobilePushOptions> options)
     {
         // ADC: workload identity or GOOGLE_APPLICATION_CREDENTIALS on the server only.
-        app = new Lazy<FirebaseApp>(() => FirebaseApp.Create(new AppOptions
+        _app = new Lazy<FirebaseApp>(() => FirebaseApp.Create(new AppOptions
         {
             ProjectId = options.Value.Firebase.ProjectId,
             Credential = GoogleCredential.GetApplicationDefault(),
@@ -31,7 +31,7 @@ public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
 
     public Task SendAsync(MobilePushDevice device, MobilePushMessage message, CancellationToken cancellationToken)
     {
-        return FirebaseMessaging.GetMessaging(app.Value).SendAsync(new Message
+        return FirebaseMessaging.GetMessaging(_app.Value).SendAsync(new Message
         {
             Token = device.Token,
             // Generic lock-screen text; private inbox content is fetched after authentication/unlock.
@@ -44,9 +44,9 @@ public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
 
     public void Dispose()
     {
-        if (app.IsValueCreated)
+        if (_app.IsValueCreated)
         {
-            app.Value.Delete();
+            _app.Value.Delete();
         }
     }
 }

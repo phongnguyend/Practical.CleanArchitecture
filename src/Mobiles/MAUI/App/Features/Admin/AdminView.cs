@@ -33,14 +33,16 @@ public sealed class AdminView : ContentView
         {
             var tabs = new Grid
             {
+                RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto), new(GridLength.Auto) },
                 ColumnDefinitions = new ColumnDefinitionCollection
                 {
-                    new(GridLength.Star), new(GridLength.Star), new(GridLength.Star)
+                    new(GridLength.Star), new(GridLength.Star)
                 }
             };
             tabs.Add(Tab("Mobile Push", "notifications", "mobilepush", page == "mobilepush"), 0);
-            tabs.Add(Tab("Email", "mail", "email", page == "email"), 1);
-            tabs.Add(Tab("SMS", "notifications", "sms", page == "sms"), 2);
+            tabs.Add(Tab("Web Push", "notifications", "webpush", page == "webpush"), 1, 0);
+            tabs.Add(Tab("Email", "mail", "email", page == "email"), 0, 1);
+            tabs.Add(Tab("SMS", "notifications", "sms", page == "sms"), 1, 1);
             content.Add(tabs);
         }
 

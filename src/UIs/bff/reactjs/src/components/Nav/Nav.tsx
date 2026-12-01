@@ -18,7 +18,12 @@ const Nav = () => {
         </a>
         <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
           {!isAuthenticated() ? <a className="nav-link" href="/login"><ActionIcon action="login" /> Login</a> : null}
-          {isAuthenticated() ? <a className="nav-link" onClick={logout} href="/logout"><ActionIcon action="logout" /> Logout</a> : null}
+          {isAuthenticated() ? <a className="nav-link" onClick={async event => {
+            event.preventDefault();
+            await (await import("../../web-push")).stopBrowserPush();
+            logout();
+            window.location.assign("/logout");
+          }} href="/logout"><ActionIcon action="logout" /> Logout</a> : null}
           <ThemeSwitcher />
         </div>
       </div>

@@ -28,19 +28,21 @@ test.each(["email", "sms"] as const)("%s playground validates fields and queues 
   expect(screen.getByText("Message queued successfully.")).toBeTruthy();
 });
 
-test("playground validates fields and queues trimmed content for the current account", async () => {
+test.each(["Mobile Push", "Web Push"])("%s validates fields and queues trimmed content for the current account", async (label) => {
+  jest.mocked(api).mockClear();
+  const path = label === "Web Push" ? "notifications/playgrounds/webpush" : "notifications/playground";
   jest.mocked(api).mockImplementation(async (_path, method) => method === "POST" ? { id: "queued-id" } : { provider: "Fake", deviceCount: 0, items: [] });
   await render(<AdminScreen />);
   await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
-  await fireEvent.press(screen.getByRole("tab", { name: "Mobile Push" }));
+  await fireEvent.press(screen.getByRole("tab", { name: label }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
   await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
   expect(screen.getByText("Title and message are required.")).toBeTruthy();
-  expect(api).not.toHaveBeenCalledWith("notifications/playground", "POST", expect.anything());
+  expect(api).not.toHaveBeenCalledWith(path, "POST", expect.anything());
   await fireEvent.changeText(screen.getByLabelText("Title"), " Update ");
   await fireEvent.changeText(screen.getByLabelText("Message"), " Details ");
   await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
-  await waitFor(() => expect(api).toHaveBeenCalledWith("notifications/playground", "POST", {
+  await waitFor(() => expect(api).toHaveBeenCalledWith(path, "POST", {
     title: "Update", body: "Details", section: "notifications",
   }));
   expect(screen.getByText("Message queued successfully.")).toBeTruthy();
@@ -51,11 +53,11 @@ test("nested tabs remain available and identify the selected channel", async () 
   jest.mocked(api).mockImplementation(async () => ({ provider: "Fake", items: [] }));
   await render(<AdminScreen />);
   await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
-  for (const label of ["Mobile Push", "Email", "SMS"]) {
+  for (const label of ["Mobile Push", "Web Push", "Email", "SMS"]) {
     await fireEvent.press(screen.getByRole("tab", { name: label }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
     expect(screen.getByRole("tab", { name: "Playgrounds", selected: true })).toBeTruthy();
     expect(screen.getByRole("tab", { name: label, selected: true })).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
   }
 });

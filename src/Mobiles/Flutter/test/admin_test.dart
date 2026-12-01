@@ -6,6 +6,7 @@ import 'package:classified_ads_mobile/features/admin/notification_playgrounds.da
 
 class PlaygroundServices extends AppServices {
   Map<String, dynamic>? queued;
+  String? queuedPath;
 
   @override
   Future<dynamic> api(
@@ -15,6 +16,7 @@ class PlaygroundServices extends AppServices {
   }) async {
     if (method == 'POST') {
       queued = body;
+      queuedPath = path;
       return {'id': 'queued-id'};
     }
     return {'provider': 'Fake', 'deviceCount': 0, 'items': []};
@@ -36,10 +38,10 @@ void main() {
     );
     await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
     await tester.pumpAndSettle();
-    for (final channel in ['Mobile Push', 'Email', 'SMS']) {
+    for (final channel in ['Mobile Push', 'Web Push', 'Email', 'SMS']) {
       await tester.tap(find.widgetWithText(InkWell, channel));
       await tester.pumpAndSettle();
-      for (final label in ['Playgrounds', 'Mobile Push', 'Email', 'SMS']) {
+      for (final label in ['Playgrounds', 'Mobile Push', 'Web Push', 'Email', 'SMS']) {
         expect(find.widgetWithText(InkWell, label), findsOneWidget);
       }
       expect(find.text('Queue message'), findsOneWidget);
@@ -88,8 +90,9 @@ void main() {
       expect(find.text('Message queued successfully.'), findsOneWidget);
     });
   }
+  for (final channel in ['Mobile Push', 'Web Push']) {
   testWidgets(
-    'playground validates and queues a message for the current account',
+    '$channel validates and queues a message for the current account',
     (tester) async {
       final services = PlaygroundServices();
       await tester.pumpWidget(
@@ -101,7 +104,7 @@ void main() {
       );
       await tester.tap(find.text('Playgrounds'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mobile Push'));
+      await tester.tap(find.text(channel));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Queue message'));
       await tester.tap(find.text('Queue message'));
@@ -113,6 +116,7 @@ void main() {
       await tester.ensureVisible(find.text('Queue message'));
       await tester.tap(find.text('Queue message'));
       await tester.pumpAndSettle();
+      expect(services.queuedPath, channel == 'Web Push' ? 'notifications/playgrounds/webpush' : 'notifications/playground');
       expect(services.queued, {
         'title': 'Update',
         'body': 'Details',
@@ -121,4 +125,5 @@ void main() {
       expect(find.text('Message queued successfully.'), findsOneWidget);
     },
   );
+  }
 }

@@ -8,6 +8,7 @@ const routes = [
   { path: "/admin/playgrounds/email", component: () => import("../views/admin/Admin.vue") },
   { path: "/admin/playgrounds/sms", component: () => import("../views/admin/Admin.vue") },
   { path: "/admin/playgrounds/mobile-push", component: () => import("../views/admin/Admin.vue") },
+  { path: "/admin/playgrounds/web-push", component: () => import("../views/admin/Admin.vue") },
   {
     path: "/",
     name: "Home",

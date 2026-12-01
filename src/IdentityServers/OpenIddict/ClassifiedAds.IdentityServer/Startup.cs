@@ -1,6 +1,8 @@
-﻿using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.ConfigurationOptions;
 using ClassifiedAds.IdentityServer.HostedServices;
+using ClassifiedAds.Infrastructure.Caching;
+using ClassifiedAds.Infrastructure.Identity;
 using ClassifiedAds.Infrastructure.Monitoring;
 using ClassifiedAds.Persistence;
 using Microsoft.AspNetCore.Builder;

@@ -8,20 +8,20 @@ namespace ClassifiedAds.Infrastructure.Notification.MobilePush;
 
 public sealed class MobilePushStore
 {
-    private readonly DbContext context;
+    private readonly DbContext _context;
 
     public MobilePushStore(DbContext context)
     {
-        this.context = context;
+        _context = context;
     }
 
-    public DbSet<MobilePushDevice> Devices => context.Set<MobilePushDevice>();
+    public DbSet<MobilePushDevice> Devices => _context.Set<MobilePushDevice>();
 
-    public DbSet<MobilePushMessage> Messages => context.Set<MobilePushMessage>();
+    public DbSet<MobilePushMessage> Messages => _context.Set<MobilePushMessage>();
 
-    public DbSet<MobilePushDelivery> Deliveries => context.Set<MobilePushDelivery>();
+    public DbSet<MobilePushDelivery> Deliveries => _context.Set<MobilePushDelivery>();
 
-    public DatabaseFacade Database => context.Database;
+    public DatabaseFacade Database => _context.Database;
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => _context.SaveChangesAsync(cancellationToken);
 }

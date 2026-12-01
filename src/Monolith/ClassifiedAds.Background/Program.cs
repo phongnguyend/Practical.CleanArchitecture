@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.Application.FeatureToggles;
+using ClassifiedAds.Application.FeatureToggles;
 using ClassifiedAds.Application.FileEntries.MessageBusEvents;
 using ClassifiedAds.Application.Products.MessageBusEvents;
 using ClassifiedAds.Background.ConfigurationOptions;
@@ -17,6 +17,8 @@ using ClassifiedAds.Infrastructure.IdentityProviders.Auth0;
 using ClassifiedAds.Infrastructure.IdentityProviders.Azure;
 using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Infrastructure.Notification;
+using ClassifiedAds.Infrastructure.Notification.InApp;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;

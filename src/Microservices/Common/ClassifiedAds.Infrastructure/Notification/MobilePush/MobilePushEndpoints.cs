@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace ClassifiedAds.Infrastructure.Notification.MobilePush;
 
-public sealed record MobilePushDeviceRegistration(string App, string Platform, string Token);
+public sealed record MobilePushDeviceRegistration(string App, string Platform, string Token, Guid? Id = null);
 
 public static class MobilePushEndpoints
 {
@@ -25,7 +25,7 @@ public static class MobilePushEndpoints
     {
         var group = endpoints.MapGroup("/api/notifications").RequireAuthorization().RequireRateLimiting("PushNotifications").WithTags("Notifications");
         group.MapGet("/status", (IOptions<MobilePushOptions> options) => Results.Ok(new { enabled = options.Value.UsedFirebase(), allowTestMessages = options.Value.UsedFirebase() && options.Value.AllowTestMessages }));
-        group.MapPut("/devices/{id:guid}", Register);
+        group.MapPost("/devices", Register);
         group.MapDelete("/devices/{id:guid}", async (Guid id, ClaimsPrincipal user, MobilePushStore db, IOptions<MobilePushOptions> options, CancellationToken ct) =>
         {
             if (!options.Value.UsedFirebase())
@@ -79,7 +79,7 @@ public static class MobilePushEndpoints
         });
     }
 
-    public static async Task<IResult> Register(Guid id, MobilePushDeviceRegistration request, ClaimsPrincipal user, MobilePushStore db, IOptions<MobilePushOptions> options, CancellationToken ct)
+    public static async Task<IResult> Register(MobilePushDeviceRegistration request, ClaimsPrincipal user, MobilePushStore db, IOptions<MobilePushOptions> options, CancellationToken ct)
     {
         if (!options.Value.UsedFirebase())
         {
@@ -91,35 +91,43 @@ public static class MobilePushEndpoints
             return Results.Forbid();
         }
         var apps = new[] { "Kotlin", "Flutter", "ReactNative", "MAUI", "Capacitor" };
-        if (id == Guid.Empty || !apps.Contains(request.App, StringComparer.Ordinal) || (request.Platform != "android" && request.Platform != "ios")
+        if (!apps.Contains(request.App, StringComparer.Ordinal) || (request.Platform != "android" && request.Platform != "ios")
             || string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 2048 || request.Token.Any(char.IsWhiteSpace))
         {
             return Results.BadRequest(new { message = "Invalid device registration." });
         }
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var device = await db.Devices.SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (device != null && device.UserId != subject)
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
+        var existing = await db.Devices.SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
+        var previous = request.Id.HasValue ? await db.Devices.SingleOrDefaultAsync(x => x.Id == request.Id.Value, ct) : null;
+        if ((existing != null && existing.UserId != subject) || (previous != null && previous.UserId != subject))
         {
-            return Results.Conflict(new { message = "Use a new installation registration for this account." });
+            return Results.Conflict(new { message = "This device registration belongs to another account." });
         }
+
+        var device = existing ?? previous;
         if (device == null && await db.Devices.CountAsync(x => x.UserId == subject, ct) >= 20)
         {
             return Results.Problem("Device limit reached.", statusCode: StatusCodes.Status409Conflict);
         }
-        // A rotated/reused token must not continue receiving a previous account's notifications.
-        await db.Devices.Where(x => x.Token == request.Token && x.Id != id).ExecuteDeleteAsync(ct);
+
+        if (existing != null && previous != null && existing.Id != previous.Id)
+        {
+            await db.Devices.Where(x => x.Id == previous.Id && x.UserId == subject).ExecuteDeleteAsync(ct);
+        }
+
         if (device == null)
         {
-            device = new MobilePushDevice { Id = id, UserId = subject };
+            device = new MobilePushDevice { UserId = subject };
             db.Devices.Add(device);
         }
         device.App = request.App;
         device.Platform = request.Platform;
         device.Token = request.Token;
-        device.TokenHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Token)));
+        device.TokenHash = hash;
         device.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return Results.NoContent();
+        return Results.Ok(new { id = device.Id });
     }
 }

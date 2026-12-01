@@ -1,7 +1,10 @@
+import { Capacitor } from "@capacitor/core";
+import { isAuthenticated } from "../../src/containers/Auth/authService";
+import { secureStore } from "../../src/core/auth/secure-store";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false, getPlatform: () => "web" } }));
+vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: vi.fn(() => false), getPlatform: vi.fn(() => "web") } }));
 vi.mock("@capacitor-firebase/messaging", () => ({ FirebaseMessaging: { getToken: vi.fn(), requestPermissions: vi.fn(), addListener: vi.fn() } }));
-vi.mock("../../src/containers/Auth/authService", () => ({ isAuthenticated: () => false, getAccessToken: vi.fn() }));
+vi.mock("../../src/containers/Auth/authService", () => ({ isAuthenticated: vi.fn(() => false), getAccessToken: vi.fn() }));
 vi.mock("../../src/core/auth/secure-store", () => ({ secureStore: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() } }));
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { consumePush, enablePush, initializePush, pushTarget, syncPush } from "../../src/core/push";
@@ -25,4 +28,31 @@ describe("mobile push", () => {
     expect(pushTarget({ notificationId, section: "https://example.com" })?.section).toBe("notifications");
     expect(pushTarget({ notificationId, section: "products" })?.section).toBe("products");
   });
+});
+
+it("stores the server-generated registration ID and reuses it for token updates", async () => {
+  const values = new Map<string, string>([["push.enabled", "true"]]);
+  vi.stubEnv("VITE_PUSH_NOTIFICATIONS_ENABLED", "true");
+  vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+  vi.mocked(Capacitor.getPlatform).mockReturnValue("android");
+  vi.mocked(isAuthenticated).mockReturnValue(true);
+  vi.mocked(secureStore.getItem).mockImplementation(async key => values.get(key) ?? null);
+  vi.mocked(secureStore.setItem).mockImplementation(async (key, value) => { values.set(key, value); });
+  vi.mocked(FirebaseMessaging.getToken).mockResolvedValue({ token: "device-token" });
+  const fetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ id: "server-id" }), { status: 200 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await syncPush();
+    expect(values.get("push.installation")).toBe("server-id");
+    expect(fetch.mock.calls[0][0]).toMatch(/notifications\/devices$/);
+    expect(fetch.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(fetch.mock.calls[0][1].body).id).toBeNull();
+    await syncPush();
+    expect(JSON.parse(fetch.mock.calls[1][1].body).id).toBe("server-id");
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    vi.mocked(isAuthenticated).mockReturnValue(false);
+  }
 });

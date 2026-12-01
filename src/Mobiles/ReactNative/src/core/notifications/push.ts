@@ -1,5 +1,4 @@
 import Constants from "expo-constants";
-import { randomUUID } from "expo-crypto";
 import { AndroidImportance, setNotificationChannelAsync } from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { PermissionsAndroid, Platform } from "react-native";
@@ -27,19 +26,13 @@ function sdk() {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require("@react-native-firebase/messaging") as typeof import("@react-native-firebase/messaging");
 }
-async function installation() {
-  let id = await SecureStore.getItemAsync(installationKey);
-  if (!id) {
-    id = randomUUID();
-    await SecureStore.setItemAsync(installationKey, id);
-  }
-  return id;
-}
 async function register(token: string) {
   if (!sessionUnlocked() || await SecureStore.getItemAsync(enabledKey) !== "true") {
     return;
   }
-  await api(`notifications/devices/${await installation()}`, "PUT", { app: "ReactNative", platform: Platform.OS, token });
+  const id = await SecureStore.getItemAsync(installationKey);
+  const registration = await api("notifications/devices", "POST", { id, app: "ReactNative", platform: Platform.OS, token });
+  await SecureStore.setItemAsync(installationKey, registration.id);
 }
 export async function initializePush(onOpened: () => void, onReceived: () => void) {
   opened = onOpened;

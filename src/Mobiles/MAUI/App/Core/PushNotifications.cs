@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using ClassifiedAds.Mobile.Core.Notifications;
 #if FIREBASE_MESSAGING
@@ -73,14 +74,12 @@ public sealed class PushNotifications(AppServices services)
             return;
         }
 
-        var id = Preferences.Get("push.installation", "");
-        if (string.IsNullOrEmpty(id))
-        {
-            id = Guid.NewGuid().ToString();
-            Preferences.Set("push.installation", id);
-        }
-
-        await services.Api.Write($"notifications/devices/{id}", HttpMethod.Put, new { app = "MAUI", platform = DeviceInfo.Platform == DevicePlatform.iOS ? "ios" : "android", token });
+        var savedId = Preferences.Get("push.installation", "");
+        Guid? id = Guid.TryParse(savedId, out var parsedId) ? parsedId : null;
+        using var response = await services.Api.Send("notifications/devices", HttpMethod.Post,
+            JsonContent.Create(new { id, app = "MAUI", platform = DeviceInfo.Platform == DevicePlatform.iOS ? "ios" : "android", token }));
+        using var registration = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Preferences.Set("push.installation", registration.RootElement.GetProperty("id").GetString()!);
     }
 
     public async Task Sync()

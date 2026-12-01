@@ -35,6 +35,7 @@ export const routes: Routes = [
   { path: "admin/playgrounds/email", component: AdminComponent, data: { view: "email" } },
   { path: "admin/playgrounds/sms", component: AdminComponent, data: { view: "sms" } },
   { path: "admin/playgrounds/mobile-push", component: AdminComponent, data: { view: "mobilepush" } },
+  { path: "admin/playgrounds/web-push", component: AdminComponent, data: { view: "webpush" } },
   { path: "welcome", component: WelcomeComponent },
   { path: "oidc-login-redirect", component: OidcLoginRedirect },
 

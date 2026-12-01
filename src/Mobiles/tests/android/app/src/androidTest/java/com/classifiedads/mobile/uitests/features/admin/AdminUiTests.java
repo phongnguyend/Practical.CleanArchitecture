@@ -57,11 +57,12 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     @Test
     public void playgroundTabsAllowDirectChannelSwitching() {
         openPlaygrounds();
-        for (String channel : new String[] { "Mobile Push", "Email", "SMS" }) {
+        for (String channel : new String[] { "Mobile Push", "Web Push", "Email", "SMS" }) {
             click(channel);
-            awaitLabel(channel.equals("Mobile Push") ? "Title" : channel.equals("Email") ? "From" : "Phone number");
+            awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
             assertNotNull("Parent Playgrounds tab remains available", find("Playgrounds"));
             assertNotNull("Mobile Push tab remains available", find("Mobile Push"));
+            assertNotNull("Web Push tab remains available", find("Web Push"));
             assertNotNull("Email tab remains available", find("Email"));
             assertNotNull("SMS tab remains available", find("SMS"));
         }
@@ -109,8 +110,17 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
 
     @Test
     public void mobilePushPlaygroundNavigationAndValidation() {
+        pushPlayground("Mobile Push");
+    }
+
+    @Test
+    public void webPushPlaygroundNavigationAndValidation() {
+        pushPlayground("Web Push");
+    }
+
+    private void pushPlayground(String channel) {
         openPlaygrounds();
-        click("Mobile Push");
+        click(channel);
         awaitLabel("Title");
         scrollToText("Queue message");
         waitFor("Queue message is ready", () -> button("Queue message").isEnabled());
@@ -122,6 +132,6 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         waitFor("Queue refresh completes", () -> button("Refresh queue").isEnabled());
         scrollToText("Recent messages");
         assertTrue("Queue history is available", contains("Recent messages"));
-        capture("mobile-push-playground");
+        capture(channel.toLowerCase().replace(" ", "-") + "-playground");
     }
 }

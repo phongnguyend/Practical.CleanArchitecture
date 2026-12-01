@@ -35,7 +35,8 @@ class AuthService {
     return this._userManager.signinRedirect();
   };
 
-  logout = () => {
+  logout = async () => {
+    await (await import("../web-push")).stopBrowserPush();
     return this._userManager.signoutRedirect();
   };
 

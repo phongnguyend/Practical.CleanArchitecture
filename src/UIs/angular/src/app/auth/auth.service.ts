@@ -41,7 +41,8 @@ export class AuthService {
     return this._userManager.signinRedirect();
   }
 
-  logout(): Promise<any> {
+  async logout(): Promise<any> {
+    await (await import("../../web-push")).stopBrowserPush();
     return this._userManager.signoutRedirect();
   }
 

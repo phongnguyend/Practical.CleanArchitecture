@@ -12,13 +12,13 @@ namespace ClassifiedAds.Infrastructure.Notification.MobilePush;
 
 public sealed class MobilePushDeliveryWorker : BackgroundService
 {
-    private readonly IServiceScopeFactory scopes;
-    private readonly ILogger<MobilePushDeliveryWorker> logger;
+    private readonly IServiceScopeFactory _scopes;
+    private readonly ILogger<MobilePushDeliveryWorker> _logger;
 
     public MobilePushDeliveryWorker(IServiceScopeFactory scopes, ILogger<MobilePushDeliveryWorker> logger)
     {
-        this.scopes = scopes;
-        this.logger = logger;
+        _scopes = scopes;
+        _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -27,13 +27,13 @@ public sealed class MobilePushDeliveryWorker : BackgroundService
         {
             try
             {
-                using var scope = scopes.CreateScope();
+                using var scope = _scopes.CreateScope();
                 await DeliverAsync(scope.ServiceProvider.GetRequiredService<MobilePushStore>(), scope.ServiceProvider.GetRequiredService<IMobilePushSender>(), stoppingToken);
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
                 // Never log tokens, payloads, credentials, or provider exception messages.
-                logger.LogWarning("Push delivery cycle failed ({ErrorType}).", error.GetType().Name);
+                _logger.LogWarning("Push delivery cycle failed ({ErrorType}).", error.GetType().Name);
             }
             await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
         }

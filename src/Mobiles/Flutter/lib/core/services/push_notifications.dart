@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -71,26 +70,18 @@ class PushNotifications {
         await _storage.read(key: 'push.enabled') != 'true') {
       return;
     }
-    var id = await _storage.read(key: 'push.installation');
-    if (id == null) {
-      final random = Random.secure();
-      final bytes = List.generate(16, (_) => random.nextInt(256));
-      bytes[6] = (bytes[6] & 15) | 64;
-      bytes[8] = (bytes[8] & 63) | 128;
-      final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      id =
-          '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
-      await _storage.write(key: 'push.installation', value: id);
-    }
-    await services.api(
-      'notifications/devices/$id',
-      method: 'PUT',
+    final id = await _storage.read(key: 'push.installation');
+    final registration = await services.api(
+      'notifications/devices',
+      method: 'POST',
       body: {
+        'id': id,
         'app': 'Flutter',
         'platform': Platform.isIOS ? 'ios' : 'android',
         'token': token,
       },
     );
+    await _storage.write(key: 'push.installation', value: registration['id'] as String);
   }
 
   Future<void> sync() async {
