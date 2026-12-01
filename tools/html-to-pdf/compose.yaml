@@ -1,0 +1,28 @@
+name: html-to-pdf
+
+services:
+  proxy:
+    image: ghcr.io/phongnguyend/html-to-pdf-proxy:latest
+    platform: linux/amd64
+    pull_policy: always
+    init: true
+    depends_on:
+      - playwright-api
+    environment:
+      ReverseProxy__Clusters__playwright-cluster__Destinations__destination1__Address: http://playwright-api:8080/
+    ports:
+      - "8130:8080"
+
+  playwright-api:
+    image: ghcr.io/phongnguyend/html-to-pdf-playwright-api:latest
+    platform: linux/amd64
+    pull_policy: always
+    init: true
+    ipc: host
+    ports:
+      - "8132:8080"
+
+networks:
+  default:
+    name: phongnguyend
+    external: true
