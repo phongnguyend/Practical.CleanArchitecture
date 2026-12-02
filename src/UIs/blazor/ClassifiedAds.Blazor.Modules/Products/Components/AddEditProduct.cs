@@ -3,7 +3,6 @@ using ClassifiedAds.Blazor.Modules.Products.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
 using System;
 using System.Threading.Tasks;
 
@@ -23,19 +22,8 @@ public partial class AddEditProduct
     [Inject]
     public ILogger<AddEditProduct> Logger { get; set; }
 
-    [Inject]
-    public IJSRuntime JSRuntime { get; set; }
-
     [Parameter]
     public ProductModel Product { get; set; }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await JSRuntime.InvokeVoidAsync("interop.focusElementById", "productName");
-        }
-    }
 
     protected async Task HandleValidSubmit()
     {
