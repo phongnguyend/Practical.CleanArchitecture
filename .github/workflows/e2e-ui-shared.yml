@@ -1,0 +1,190 @@
+name: E2E UI - Shared
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Shared Playwright project name
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      MessageBusConsumers__WebhookConsumer__Enabled: 'false'
+      MessageBusConsumers__FileEmbeddingConsumer__Enabled: 'false'
+      MessageBusConsumers__ProductEmbeddingConsumer__Enabled: 'false'
+      Storage__Provider: Local
+      E2E_APPS: ${{ inputs.app }}
+      E2E_START_SERVERS: '1'
+      E2E_ALLOW_WRITES: '1'
+      E2E_PDF: '1'
+      E2E_IGNORE_HTTPS_ERRORS: '1'
+      E2E_WORKERS: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Select .NET 10 SDK for repository-root commands
+        run: |
+          cp src/ModularMonolith/global.json global.json
+          dotnet --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            src/e2e/ui/node/playwright/package-lock.json
+            src/UIs/**/package-lock.json
+
+      - name: Prepare HTTPS and test directories
+        shell: bash
+        run: |
+          mkdir -p artifacts "$RUNNER_TEMP/classifiedads/files" "$RUNNER_TEMP/classifiedads/temp" "$RUNNER_TEMP/downloads"
+          echo "Storage__Local__Path=$RUNNER_TEMP/classifiedads/files" >> "$GITHUB_ENV"
+          echo "Storage__TempFolderPath=$RUNNER_TEMP/classifiedads/temp" >> "$GITHUB_ENV"
+          echo "Modules__Storage__Local__Path=$RUNNER_TEMP/classifiedads/files" >> "$GITHUB_ENV"
+          dotnet dev-certs https --export-path "$RUNNER_TEMP/localhost.crt" --format PEM
+          sudo cp "$RUNNER_TEMP/localhost.crt" /usr/local/share/ca-certificates/classifiedads-e2e.crt
+          sudo update-ca-certificates
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/localhost.crt" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          path = Path('src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json')
+          settings = json.loads(path.read_text(encoding='utf-8-sig'))
+          settings['DownloadsFolder'] = os.path.join(os.environ['RUNNER_TEMP'], 'downloads')
+          path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
+          identity_path = Path('src/IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/appsettings.json')
+          identity_settings = json.loads(identity_path.read_text(encoding='utf-8-sig'))
+          identity_settings['ConnectionStrings']['ClassifiedAds'] = identity_settings['ConnectionStrings']['ClassifiedAds'].replace('Database=ClassifiedAds;', 'Database=ClassifiedAds.ModularMonolith.Identity;')
+          identity_path.write_text(json.dumps(identity_settings, indent=2), encoding='utf-8')
+          PY
+
+      - name: Start infrastructure
+        run: |
+          docker network create phongnguyend
+          docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml up -d
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml up -d
+          docker compose -p e2e-pdf -f tools/html-to-pdf/compose.yaml up -d
+          bash src/e2e/api/scripts/wait-tools.sh
+
+      - name: Generate database migrations
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet restore src/ModularMonolith/ClassifiedAds.Migrator
+          for module in AuditLog Configuration Identity Notification Product Storage; do
+            dotnet ef migrations add E2EInitial --context "${module}DbContext" --project src/ModularMonolith/ClassifiedAds.Migrator --output-dir "Migrations/${module}Db"
+          done
+          dotnet restore src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
+          dotnet ef migrations add E2EInitial --context OpenIddictDbContext --project src/IdentityServers/OpenIddict/ClassifiedAds.Migrator --output-dir Migrations
+
+      - name: Build backend services
+        run: |
+          dotnet build src/ModularMonolith/ClassifiedAds.AspireAppHost
+          dotnet build src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
+          dotnet build src/IdentityServers/OpenIddict/ClassifiedAds.IdentityServer
+
+      - name: Install UI and browser test dependencies
+        run: |
+          case "$E2E_APPS" in
+            angular|reactjs|vuejs|nextjs)
+              npm ci --prefix "src/UIs/$E2E_APPS"
+              ;;
+            bff-reactjs)
+              npm ci --prefix src/UIs/bff/reactjs
+              dotnet build src/UIs/bff/ReverseProxy.Yarp
+              ;;
+            blazor-server)
+              dotnet build src/UIs/blazor/ClassifiedAds.BlazorServerSide
+              ;;
+            blazor-wasm)
+              dotnet build src/UIs/blazor/ClassifiedAds.BlazorWebAssembly
+              ;;
+            *)
+              echo "Unsupported UI project: $E2E_APPS" >&2
+              exit 1
+              ;;
+          esac
+          cd src/e2e/ui/node/playwright
+          npm ci
+          npm run typecheck
+          npx playwright install --with-deps chromium
+
+      - name: Start Aspire and wait for migrations and services
+        timeout-minutes: 15
+        run: |
+          nohup dotnet run --no-build --project src/ModularMonolith/ClassifiedAds.AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
+          echo $! > artifacts/apphost.pid
+          python3 src/e2e/api/scripts/wait-api.py
+
+      - name: Prepare UI authentication
+        run: python3 src/e2e/ui/scripts/prepare-ci-auth.py
+
+      - name: Start BFF host
+        if: inputs.app == 'bff-reactjs'
+        run: |
+          nohup dotnet run --no-build --project src/UIs/bff/ReverseProxy.Yarp --launch-profile https > artifacts/bff.log 2>&1 &
+          echo $! > artifacts/bff.pid
+          # This local endpoint does not depend on the Vite server, which Playwright starts.
+          for attempt in {1..60}; do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 https://localhost:44348/userinfor || true)"
+            if [ "$status" = '401' ]; then
+              exit 0
+            fi
+            if ! kill -0 "$(cat artifacts/bff.pid)" 2>/dev/null; then
+              echo "BFF host exited. See artifacts/bff.log."
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Timed out waiting for BFF."
+          exit 1
+
+      - name: Run shared Playwright UI tests
+        working-directory: src/e2e/ui/node/playwright
+        run: npm test -- --project="$E2E_APPS"
+
+      - name: Collect infrastructure logs
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml logs --no-color > artifacts/mssql.log 2>&1
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml logs --no-color > artifacts/rabbitmq.log 2>&1
+          docker compose -p e2e-pdf -f tools/html-to-pdf/compose.yaml logs --no-color > artifacts/html-to-pdf.log 2>&1
+
+      - name: Upload reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-${{ inputs.app }}-e2e
+          retention-days: 7
+          path: |
+            artifacts/
+            src/e2e/ui/node/playwright/playwright-report/
+            src/e2e/ui/node/playwright/test-results/
+
+      - name: Stop services
+        if: always()
+        run: |
+          if [ -f artifacts/bff.pid ]; then
+            kill "$(cat artifacts/bff.pid)" || true
+          fi
+          if [ -f artifacts/apphost.pid ]; then
+            kill "$(cat artifacts/apphost.pid)" || true
+          fi
+          docker compose -p e2e-pdf -f tools/html-to-pdf/compose.yaml down --volumes --remove-orphans
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml down --volumes --remove-orphans
+          docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml down --volumes --remove-orphans
+          docker network rm phongnguyend || true

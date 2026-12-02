@@ -56,7 +56,7 @@ for (const encrypted of [false, true]) {
     await app.action('Upload File').click();
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByLabel('Description', { exact: true }).fill('Playwright upload');
-    await page.locator('input[type="file"]').setInputFiles({ name: `${name}.bin`, mimeType: 'application/octet-stream', buffer: content });
+    await page.locator('input[type="file"]').first().setInputFiles({ name: `${name}.bin`, mimeType: 'application/octet-stream', buffer: content });
     await page.getByLabel('Encrypted', { exact: true }).setChecked(encrypted);
     const row = owned.track('files', await app.save('files', 'POST'));
     await expect(page).toHaveURL(new RegExp(`/files/edit/${row.id}$`));

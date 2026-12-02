@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, writes, json, successful } from '../support/fixtures.js';
+import type { User } from '../support/models.js';
 
 test('role membership assignment, removal and user roles are consistent @writes', async ({ api, data }) => {
   writes();
-  const user = await data.create('users', { userName: `${data.prefix}-member`, email: `${data.prefix}@example.invalid` });
+  const user = await data.create<User>('users', { userName: `${data.prefix}-member`, email: `${data.prefix}@example.invalid` });
   const role = await data.create('roles', { name: `${data.prefix}-role` });
   const other = await data.create('roles', { name: `${data.prefix}-other` });
   expect(await json(await api.get(`roles/${role.id}/users`))).toEqual([]);

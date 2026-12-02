@@ -7,6 +7,6 @@
     </DialogBody>
     <DialogFooter>
         <button type="submit" @onclick="@HandleValidSubmit" class="btn btn-primary"><ActionIcon Name="check" /> @YesText</button>
-        <a class="btn btn-outline-primary" @onclick="@Close"><ActionIcon Name="x" /> @NoText</a>
+        <button type="button" class="btn btn-outline-primary" @onclick="@Close"><ActionIcon Name="x" /> @NoText</button>
     </DialogFooter>
 </Dialog>

@@ -1,0 +1,43 @@
+name: E2E UI - reactjs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/UIs/reactjs/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-reactjs.yml'
+  pull_request:
+    paths:
+      - 'src/UIs/reactjs/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-reactjs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ui-reactjs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    uses: ./.github/workflows/e2e-ui-shared.yml
+    with:
+      app: reactjs

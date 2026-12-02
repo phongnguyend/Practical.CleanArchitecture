@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.Blazor.Modules.Products.Pages;
@@ -53,6 +55,16 @@ public partial class List
     public ProductModel DeletingProduct { get; private set; }
 
     protected string SearchText { get; set; }
+
+    protected string FilterText { get; set; } = string.Empty;
+
+    protected bool ShowImages { get; set; }
+
+    protected IEnumerable<ProductModel> FilteredProducts => (Products ?? Enumerable.Empty<ProductModel>())
+        .Where(product => string.IsNullOrWhiteSpace(FilterText)
+            || (product.Name?.Contains(FilterText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)
+            || (product.Code?.Contains(FilterText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)
+            || (product.Description?.Contains(FilterText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
 
     public bool ShowSimilarityScore { get; set; }
 

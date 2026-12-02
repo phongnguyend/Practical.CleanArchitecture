@@ -24,6 +24,9 @@
 		Product List
 
 		<div class="d-flex flex-wrap justify-content-end" style="gap: 0.5rem;">
+            <button type="button" class="btn btn-secondary" aria-pressed="@ShowImages.ToString().ToLowerInvariant()" @onclick="(() => ShowImages = !ShowImages)">
+                <ActionIcon Name="image" /> @(ShowImages ? "Hide Image" : "Show Image")
+            </button>
             <button type="button" class="btn btn-primary" @onclick="OpenImport"><ActionIcon Name="data-transfer-upload" /> Import Csv</button>
 			<button type="button" class="btn btn-secondary" @onclick="ExportAsPdf">
 				<ActionIcon Name="data-transfer-download" /> Export as Pdf
@@ -41,6 +44,8 @@
 		</div>
 	</div>
 	<div class="card-body">
+		<label for="productFilter" class="form-label">Filter records</label>
+		<input id="productFilter" aria-label="Filter records" class="form-control" type="search" placeholder="Filter by name, code or description" @bind="FilterText" @bind:event="oninput" />
 		<div class="table-responsive">
 
 			@if (Products == null)
@@ -52,6 +57,10 @@
 				<table class="table">
 					<thead>
 						<tr>
+							@if (ShowImages)
+							{
+								<th>Image</th>
+							}
 							<th>Name</th>
 							<th>Code</th>
 							<th>Description</th>
@@ -63,9 +72,13 @@
 						</tr>
 					</thead>
 					<tbody>
-						@foreach (var product in Products)
+						@foreach (var product in FilteredProducts)
 						{
 							<tr @key="product.Id">
+								@if (ShowImages)
+								{
+									<td><img src="/images/logo.png" alt="@product.Name" width="50" height="50" style="object-fit: contain;" /></td>
+								}
 								<td><a href="@($"/products/{product.Id}")">@product.Name</a></td>
 								<td>@product.Code</td>
 								<td>@product.Description</td>
