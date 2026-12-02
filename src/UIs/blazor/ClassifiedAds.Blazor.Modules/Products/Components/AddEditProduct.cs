@@ -39,7 +39,7 @@ public partial class AddEditProduct
 
     protected async Task HandleValidSubmit()
     {
-        await (Product.Id == Guid.Empty ? ProductService.CreateProductAsync(Product) : ProductService.UpdateProductAsync(Product.Id, Product));
-        NavManager.NavigateTo("/products");
+        var savedProduct = await (Product.Id == Guid.Empty ? ProductService.CreateProductAsync(Product) : ProductService.UpdateProductAsync(Product.Id, Product));
+        NavManager.NavigateTo($"/products/{savedProduct.Id}");
     }
 }

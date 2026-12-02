@@ -1,13 +1,21 @@
+import type { APIRequestContext } from '@playwright/test';
 import { test, expect, writes } from '../support/fixtures.js';
+
+async function waitForCentralAuditEvents(api: APIRequestContext, ids: string[]) {
+  // Product history is committed before the outbox forwards it to central audit storage.
+  await expect.poll(async () => {
+    const response = await api.get('auditlogentries/paged?page=1&pageSize=100');
+    expect(response.ok()).toBeTruthy();
+    const result = await response.json() as { items: { objectId: string }[] };
+    const published = new Set(result.items.map(item => item.objectId.toLowerCase()));
+    return ids.filter(id => !published.has(id.toLowerCase()));
+  }, { timeout: 30_000, message: 'Fixture events must appear in the central Audit Logs endpoint' }).toEqual([]);
+}
 
 test.beforeEach(async ({ owned, api }) => {
   writes();
   const product = await owned.create('products', { name: `${owned.prefix}-audit`, code: 'PWAUDIT', description: 'Audit fixture' });
-  await expect.poll(async () => {
-    const response = await api.get(`products/${product.id}/auditlogs`);
-    expect(response.ok()).toBeTruthy();
-    return (await response.json()).length;
-  }, { timeout: 30_000, message: 'Audit fixture must be published before opening the page' }).toBeGreaterThan(0);
+  await waitForCentralAuditEvents(api, [product.id]);
 });
 
 test('audit action badges use consistent colors in light and dark appearance @writes', async ({ app, page }) => {
@@ -64,14 +72,7 @@ test('audit pagination displays the selected page @writes', async ({ app, page, 
     const product = await owned.create('products', { name: `${owned.prefix}-page-${i}`, code: `PWP${i}`, description: 'Pagination fixture' });
     ids.push(product.id);
   }
-  await expect.poll(async () => {
-    const responses = await Promise.all(ids.map(id => api.get(`products/${id}/auditlogs`)));
-    const events = await Promise.all(responses.map(async response => {
-      expect(response.ok()).toBeTruthy();
-      return (await response.json()).length;
-    }));
-    return events.every(count => count > 0);
-  }, { timeout: 30_000, message: 'All pagination fixtures must have audit events' }).toBe(true);
+  await waitForCentralAuditEvents(api, ids);
   await app.open('Audit Logs', 'auditlogentries/paged');
   for (const number of [2, 1]) {
     const response = await api.get(`auditlogentries/paged?page=${number}&pageSize=5`);

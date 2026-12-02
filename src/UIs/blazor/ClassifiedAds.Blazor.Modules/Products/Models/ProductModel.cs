@@ -13,7 +13,6 @@ public class ProductModel
     public string Code { get; set; }
 
     [Required]
-    [MaxLength(10)]
     public string Name { get; set; }
 
     public string Description { get; set; }
