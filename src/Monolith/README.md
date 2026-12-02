@@ -4,7 +4,7 @@ Identity Server runs in a [separate Docker Compose stack](../IdentityServers/REA
 ![alt text](/docs/imgs/code-solution-structure.png)
 
 The Blazor hosts and shared modules live in [../UIs/blazor](../UIs/blazor/README.md).
-They remain part of this solution and are launched by the Aspire app host.
+Start the Blazor hosts separately using their own launch profiles; they are not launched by Aspire.
 
 # Add & Run Database Migration
 
