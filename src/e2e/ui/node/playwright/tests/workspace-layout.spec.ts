@@ -32,6 +32,11 @@ for (const width of [1440, 390]) {
       const channels = page.getByRole('navigation', { name: 'Playground channels', exact: true });
       await channels.getByRole('link', { name: 'Email', exact: true }).click();
       const primaryTab = app.nav.getByRole('link', { name: 'Admin', exact: true });
+      await expect(primaryTab).toHaveClass(/active/);
+      // Capture the final active color, not an intermediate CSS transition frame.
+      await expect.poll(() => primaryTab.evaluate(element =>
+        element.getAnimations().every(animation => animation.playState === 'finished' || animation.playState === 'idle')
+      ), { message: 'Active tab transitions must finish before comparing colors' }).toBe(true);
       const activeColor = await primaryTab.evaluate(element => getComputedStyle(element).backgroundColor);
       for (const tab of [primaryTab, sections.getByRole('link', { name: 'Playgrounds', exact: true }), channels.getByRole('link', { name: 'Email', exact: true })]) {
         await expect(tab).toHaveCSS('border-radius', '8px');

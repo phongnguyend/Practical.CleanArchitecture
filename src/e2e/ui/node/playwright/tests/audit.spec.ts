@@ -1,6 +1,16 @@
 import { test, expect, writes } from '../support/fixtures.js';
 
-test('audit action badges use consistent colors in light and dark appearance', async ({ app, page }) => {
+test.beforeEach(async ({ owned, api }) => {
+  writes();
+  const product = await owned.create('products', { name: `${owned.prefix}-audit`, code: 'PWAUDIT', description: 'Audit fixture' });
+  await expect.poll(async () => {
+    const response = await api.get(`products/${product.id}/auditlogs`);
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()).length;
+  }, { timeout: 30_000, message: 'Audit fixture must be published before opening the page' }).toBeGreaterThan(0);
+});
+
+test('audit action badges use consistent colors in light and dark appearance @writes', async ({ app, page }) => {
   await app.open('Audit Logs', 'auditlogentries/paged');
   const badges = page.locator('table tbody tr td:nth-child(3) [data-action]');
   await expect(badges.first(), 'Requires at least one existing audit event').toBeVisible();
@@ -27,9 +37,8 @@ test('audit action badges use consistent colors in light and dark appearance', a
   }
 });
 
-test('audit JSON viewer formats, copies and closes with focus restored @writes', async ({ app, page, owned }) => {
+test('audit JSON viewer formats, copies and closes with focus restored @writes', async ({ app, page }) => {
   writes();
-  await owned.create('products', { name: `${owned.prefix}-audit`, code: 'PWAUDIT', description: 'Audit fixture' });
   await app.open('Audit Logs', 'auditlogentries/paged');
   const trigger = page.getByRole('button', { name: 'View JSON', exact: true }).first();
   await trigger.click();
@@ -48,21 +57,34 @@ test('audit JSON viewer formats, copies and closes with focus restored @writes',
   await expect(trigger).toBeFocused();
 });
 
-test('audit pagination requests the selected page @writes', async ({ app, page, owned }) => {
+test('audit pagination displays the selected page @writes', async ({ app, page, owned, api }) => {
   writes();
-  // Each create leaves an audit event; seed enough for the common five-item page.
-  for (let i = 0; i < 6; i++) await owned.create('products', { name: `${owned.prefix}-page-${i}`, code: `PWP${i}`, description: 'Pagination fixture' });
+  const ids: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const product = await owned.create('products', { name: `${owned.prefix}-page-${i}`, code: `PWP${i}`, description: 'Pagination fixture' });
+    ids.push(product.id);
+  }
+  await expect.poll(async () => {
+    const responses = await Promise.all(ids.map(id => api.get(`products/${id}/auditlogs`)));
+    const events = await Promise.all(responses.map(async response => {
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()).length;
+    }));
+    return events.every(count => count > 0);
+  }, { timeout: 30_000, message: 'All pagination fixtures must have audit events' }).toBe(true);
   await app.open('Audit Logs', 'auditlogentries/paged');
-  const response = page.waitForResponse(r => /auditlogentries\/paged/i.test(r.url()) && new URL(r.url()).searchParams.get('page') === '2');
-  await page.locator('.pagination').first().getByText('2', { exact: true }).click();
-  expect((await response).ok()).toBeTruthy();
-  await expect(page.locator('.pagination').first().locator('.active')).toContainText('2');
-  const back = page.waitForResponse(r => /auditlogentries\/paged/i.test(r.url()) && new URL(r.url()).searchParams.get('page') === '1');
-  await page.locator('.pagination').first().getByText('1', { exact: true }).click();
-  expect((await back).ok()).toBeTruthy();
+  for (const number of [2, 1]) {
+    const response = await api.get(`auditlogentries/paged?page=${number}&pageSize=5`);
+    expect(response.ok()).toBeTruthy();
+    const expected = await response.json() as { items: { log: string }[] };
+    expect(expected.items.length).toBeGreaterThan(0);
+    await page.locator('.pagination').first().getByText(String(number), { exact: true }).click();
+    await expect(page.locator('.pagination').first().locator('.active')).toContainText(String(number));
+    await expect(page.locator('table tbody .audit-data-preview')).toHaveText(expected.items.map(item => item.log));
+  }
 });
 
-test('audit controls stay aligned and JSON actions remain usable', async ({ app, page }) => {
+test('audit controls stay aligned and JSON actions remain usable @writes', async ({ app, page }) => {
   await app.open('Audit Logs', 'auditlogentries/paged');
   const pagination = page.locator('.pagination').first();
   await expect(pagination).toBeVisible();
