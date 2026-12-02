@@ -48,6 +48,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Select .NET 10 SDK for repository-root commands
+        run: |
+          cp src/ModularMonolith/global.json global.json
+          dotnet --version
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -90,9 +94,11 @@ jobs:
       - name: Generate database migrations
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet restore src/ModularMonolith/ClassifiedAds.Migrator
           for module in AuditLog Configuration Identity Notification Product Storage; do
             dotnet ef migrations add E2EInitial --context "${module}DbContext" --project src/ModularMonolith/ClassifiedAds.Migrator --output-dir "Migrations/${module}Db"
           done
+          dotnet restore src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
           dotnet ef migrations add E2EInitial --context OpenIddictDbContext --project src/IdentityServers/OpenIddict/ClassifiedAds.Migrator --output-dir Migrations
 
       - name: Build services and API tests

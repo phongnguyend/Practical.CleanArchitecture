@@ -48,6 +48,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Select .NET 10 SDK for repository-root commands
+        run: |
+          cp src/Microservices/global.json global.json
+          dotnet --version
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -90,8 +94,10 @@ jobs:
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.10
           for service in AuditLog Configuration Identity Notification Product Storage; do
+            dotnet restore "src/Microservices/Services.${service}/ClassifiedAds.Services.${service}.Api"
             dotnet ef migrations add E2EInitial --context "${service}DbContext" --project "src/Microservices/Services.${service}/ClassifiedAds.Services.${service}.Api" --output-dir "Migrations/${service}Db"
           done
+          dotnet restore src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
           dotnet ef migrations add E2EInitial --context OpenIddictDbContext --project src/IdentityServers/OpenIddict/ClassifiedAds.Migrator --output-dir Migrations
 
       - name: Build services and API tests
