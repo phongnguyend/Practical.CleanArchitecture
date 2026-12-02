@@ -116,7 +116,7 @@ jobs:
       - name: Start Aspire and wait for migrations and services
         timeout-minutes: 15
         run: |
-          nohup dotnet run --no-build --project src/Microservices/AspireAppHost --launch-profile http > artifacts/apphost.log 2>&1 &
+          nohup dotnet run --no-build --project src/Microservices/AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
           echo $! > artifacts/apphost.pid
           python3 src/e2e/api/scripts/wait-api.py
 
