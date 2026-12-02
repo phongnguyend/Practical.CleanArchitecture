@@ -2,7 +2,7 @@ name: html-to-pdf
 
 services:
   proxy:
-    image: ghcr.io/phongnguyend/html-to-pdf-proxy:latest
+    image: ghcr.io/phongnguyend/documentkit/html-to-pdf-proxy:latest
     platform: linux/amd64
     pull_policy: always
     init: true
@@ -14,7 +14,7 @@ services:
       - "8130:8080"
 
   playwright-api:
-    image: ghcr.io/phongnguyend/html-to-pdf-playwright-api:latest
+    image: ghcr.io/phongnguyend/documentkit/html-to-pdf-playwright-api:latest
     platform: linux/amd64
     pull_policy: always
     init: true

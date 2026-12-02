@@ -1,0 +1,43 @@
+name: E2E UI - nextjs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/UIs/nextjs/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-nextjs.yml'
+  pull_request:
+    paths:
+      - 'src/UIs/nextjs/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-nextjs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ui-nextjs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    uses: ./.github/workflows/e2e-ui-shared.yml
+    with:
+      app: nextjs

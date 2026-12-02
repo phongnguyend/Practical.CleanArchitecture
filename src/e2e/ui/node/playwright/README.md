@@ -2,6 +2,16 @@
 
 One TypeScript suite runs against the **Angular**, **React**, **Vue**, **Next.js**, and **BFF React** applications using Playwright projects named `angular`, `reactjs`, `vuejs`, `nextjs`, and `bff-reactjs`. Test bodies and page objects contain no framework-specific branches. Tests use the real UI, Identity Server, API, database and storage; API requests are used for isolated fixture setup and guarded cleanup, not response mocking.
 
+## GitHub Actions
+
+There are separate `E2E UI` workflows for `angular`, `reactjs`, `vuejs`, `nextjs`, `bff-reactjs`, `blazor-server`, and `blazor-wasm`. Run a project's workflow manually from Actions, or let its path-filtered push/pull-request trigger run it.
+
+All seven call [e2e-ui-shared.yml](../../../../../.github/workflows/e2e-ui-shared.yml). Each runs on a separate Ubuntu runner with a fresh ModularMonolith backend, SQL Server, RabbitMQ, and HTML-to-PDF. The workflow generates migrations, starts the full Aspire AppHost, and waits for authenticated API readiness before browser tests. Separate runners allow the projects to run in parallel without their registered localhost ports conflicting.
+
+Playwright starts the selected UI and runs the complete shared suite in headless Chromium, including browser sign-in, write scenarios, and PDF exports. BFF React also starts its YARP host. Blazor hosts are built before testing and receive a short-lived API token for fixture creation and cleanup; browser authentication still uses Identity Server. Credentials come from the disposable seeded development account and are masked in Actions logs. No repository secrets are required.
+
+The `ui-<project>-e2e` artifact contains the HTML/JUnit reports, failure screenshots/videos/traces, and infrastructure/AppHost logs. Authentication-state files are excluded. Reports are retained for seven days, and services are torn down even when tests fail.
+
 ## Run locally
 
 Requirements: Node.js 22.13+ (or a supported newer Node version), the selected UI projects' npm dependencies, and a running backend and Identity Server configured for these clients. Use a disposable development account with product, file, user, role, configuration and audit permissions.

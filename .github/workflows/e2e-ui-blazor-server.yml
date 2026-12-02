@@ -1,0 +1,43 @@
+name: E2E UI - blazor-server
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/UIs/blazor/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-blazor-server.yml'
+  pull_request:
+    paths:
+      - 'src/UIs/blazor/**'
+      - 'src/ModularMonolith/**'
+      - 'src/IdentityServers/OpenIddict/**'
+      - 'src/e2e/ui/**'
+      - 'src/e2e/api/scripts/**'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - 'tools/rabbitmq/**'
+      - 'tools/html-to-pdf/**'
+      - '.github/workflows/e2e-ui-shared.yml'
+      - '.github/workflows/e2e-ui-blazor-server.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ui-blazor-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    uses: ./.github/workflows/e2e-ui-shared.yml
+    with:
+      app: blazor-server
