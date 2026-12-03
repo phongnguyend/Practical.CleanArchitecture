@@ -7,13 +7,19 @@ The two Blazor hosts share pages and components through `ClassifiedAds.Blazor.Mo
 - `ClassifiedAds.Blazor.Modules`: shared navigation, feature pages, dialogs, and notification playgrounds.
 
 The projects reference application, domain, and infrastructure libraries under
-`src/Monolith`. They have a separate solution and CI workflows. The Monolith Aspire app host
-launches them as external .NET processes for local development.
+`src/Monolith`. They have a separate solution and CI workflows. Start the Blazor
+hosts separately from the backend Aspire app host for local development.
 Project names, authentication client IDs, and callback URLs are unchanged.
 
 ## Build and run
 
-Use the .NET 10 SDK selected by `global.json`. From this directory:
+Use the .NET 11 SDK selected by `global.json`.
+
+Direct package references also pin patched versions of WebUtilities, PKCS,
+and SignalR MessagePack where upstream dependencies otherwise
+resolve vulnerable older versions.
+
+From this directory:
 
 ```powershell
 dotnet build ClassifiedAds.Blazor.slnx
