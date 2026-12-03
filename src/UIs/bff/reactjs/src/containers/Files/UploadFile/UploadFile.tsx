@@ -67,7 +67,9 @@ const UploadFile = () => {
 
   const checkFieldValidity = (name, value) => {
     const control = state.controls[name];
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -90,7 +92,7 @@ const UploadFile = () => {
   };
 
   const handleFileInput = (event) => {
-    var formFile = event.target.files.item(0);
+    const formFile = event.target.files.item(0);
     setState({ ...state, formFile: formFile, hasFile: !!formFile });
     setFile({
       ...file,
@@ -102,7 +104,7 @@ const UploadFile = () => {
     event.preventDefault();
     setState({ ...state, submitted: true });
     let isValid = true;
-    for (let fieldName in state.controls) {
+    for (const fieldName in state.controls) {
       isValid = checkFieldValidity(fieldName, file[fieldName]) && isValid;
     }
 
@@ -115,7 +117,7 @@ const UploadFile = () => {
         formData.append("encrypted", file.encrypted.toString());
         const response = await axios.post("", formData);
         setFile(response.data);
-        setState(current => ({ ...current, saved: true }));
+        setState((current) => ({ ...current, saved: true }));
       } catch (error) {
         console.log(error);
       }
@@ -124,7 +126,10 @@ const UploadFile = () => {
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="upload" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="upload" />
+        {state.title}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -140,13 +145,17 @@ const UploadFile = () => {
                 name="name"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["name"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["name"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={file?.name}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {state.controls["name"].error.required ? <span>Enter a name</span> : null}
+                {state.controls["name"].error.required ? (
+                  <span>Enter a name</span>
+                ) : null}
                 {state.controls["name"].error.minLength ? (
                   <span>The name must be longer than 3 characters.</span>
                 ) : null}
@@ -163,7 +172,9 @@ const UploadFile = () => {
                 name="description"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["description"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["description"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={file?.description}
                 onChange={(event) => fieldChanged(event)}
@@ -183,7 +194,15 @@ const UploadFile = () => {
               File
             </label>
             <div className="col-sm-10">
-              <FilePicker id="formFile" name="formFile" label="File to upload" hint="Any file type" file={state.formFile} invalid={state.submitted && !state.hasFile} onChange={handleFileInput} />
+              <FilePicker
+                id="formFile"
+                name="formFile"
+                label="File to upload"
+                hint="Any file type"
+                file={state.formFile}
+                invalid={state.submitted && !state.hasFile}
+                onChange={handleFileInput}
+              />
             </div>
           </div>
           <div className="mb-3 row">
@@ -201,22 +220,35 @@ const UploadFile = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="description" className="col-sm-2 col-form-label"></label>
+            <label
+              htmlFor="description"
+              className="col-sm-2 col-form-label"
+            ></label>
             <div className="col-sm-10">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>
       </div>
       <div className="card-footer">
-        <NavLink className="btn btn-outline-secondary" to="/files" style={{ width: "80px" }}>
+        <NavLink
+          className="btn btn-outline-secondary"
+          to="/files"
+          style={{ width: "80px" }}
+        >
           <ChevronLeft size={16} aria-hidden="true" /> Back
         </NavLink>
       </div>
     </div>
   );
 
-  return state.submitted && state.saved ? <Navigate to={"/files/edit/" + file.id} /> : form;
+  return state.submitted && state.saved ? (
+    <Navigate to={"/files/edit/" + file.id} />
+  ) : (
+    form
+  );
 };
 
 export default UploadFile;

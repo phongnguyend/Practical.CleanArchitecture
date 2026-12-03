@@ -57,50 +57,53 @@
 </template>
 
 <script setup lang="ts">
-import AuditAction from '../../components/AuditAction.vue'
+defineOptions({ name: "AppAuditlogsList" });
+import AuditAction from "../../components/AuditAction.vue";
 
-import { ref, onMounted } from 'vue'
-import axios from './axios'
-import type { IAuditLogEntry } from './AuditLog'
-import Pagination from '../../components/Pagination.vue'
-import CopyToClipboard from '../../components/CopyToClipboard.vue'
-import JsonViewer from '../../components/JsonViewer/JsonViewer.vue'
+import { ref, onMounted } from "vue";
+import axios from "./axios";
+import type { IAuditLogEntry } from "./AuditLog";
+import Pagination from "../../components/Pagination.vue";
+import CopyToClipboard from "../../components/CopyToClipboard.vue";
+import JsonViewer from "../../components/JsonViewer/JsonViewer.vue";
 
 // Register the component
-const appPagination = Pagination
+const appPagination = Pagination;
 
-const pageTitle = 'Audit Logs'
-const auditLogs = ref<IAuditLogEntry[]>([])
-const totalItems = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(5)
-const errorMessage = ref('')
+const pageTitle = "Audit Logs";
+const auditLogs = ref<IAuditLogEntry[]>([]);
+const totalItems = ref(0);
+const currentPage = ref(1);
+const pageSize = ref(5);
+const errorMessage = ref("");
 
 const loadAuditLogs = async (page: number) => {
   try {
-    const response = await axios.get(`paged?page=${page}&pageSize=${pageSize.value}`)
-    auditLogs.value = response.data.items
-    totalItems.value = response.data.totalItems
+    const response = await axios.get(
+      `paged?page=${page}&pageSize=${pageSize.value}`,
+    );
+    auditLogs.value = response.data.items;
+    totalItems.value = response.data.totalItems;
   } catch (error) {
-    errorMessage.value = 'Failed to load audit logs'
-    console.error(error)
+    errorMessage.value = "Failed to load audit logs";
+    console.error(error);
   }
-}
+};
 
 const pagedSelected = (page: number) => {
-  currentPage.value = page
-  loadAuditLogs(page)
-}
+  currentPage.value = page;
+  loadAuditLogs(page);
+};
 
 const formatedDateTime = (value: string): string => {
-  if (!value) return value
-  const date = new Date(value)
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`
-}
+  if (!value) return value;
+  const date = new Date(value);
+  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
+};
 
 onMounted(() => {
-  loadAuditLogs(currentPage.value)
-})
+  loadAuditLogs(currentPage.value);
+});
 </script>
 
 <style scoped>

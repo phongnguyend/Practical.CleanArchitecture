@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
@@ -55,7 +56,7 @@ export class AddEditUserComponent implements OnInit {
   constructor(
     private userService: UserService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
@@ -90,7 +91,7 @@ export class AddEditUserComponent implements OnInit {
             this.isDirty = false;
             this.router.navigate(["/users", id]);
           },
-          (error) => this.onHttpError(error)
+          (error) => this.onHttpError(error),
         );
       } else {
         this.userService.addUser(this.user).subscribe(
@@ -99,7 +100,7 @@ export class AddEditUserComponent implements OnInit {
             this.isDirty = false;
             this.router.navigate(["/users", result.id]);
           },
-          (error) => this.onHttpError(error)
+          (error) => this.onHttpError(error),
         );
       }
     } else {
@@ -108,7 +109,7 @@ export class AddEditUserComponent implements OnInit {
     }
   }
 
-  onHttpError(errorResponse: any) {
+  onHttpError(errorResponse: HttpErrorResponse) {
     console.log("error: ", errorResponse);
     this.postError = true;
     this.postErrorMessage = errorResponse.error.errorMessage;

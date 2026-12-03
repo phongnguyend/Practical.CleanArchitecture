@@ -1,3 +1,4 @@
+import type { RootState } from "../../../store/types";
 import { useState, useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { NavLink, useParams, useNavigate } from "react-router-dom";
@@ -56,13 +57,14 @@ const ViewUser = () => {
     savedPassword,
     sentPasswordResetEmail,
     sentEmailAddressConfirmationEmail,
-  } = useSelector((state: any) => state.user);
+  } = useSelector((state: RootState) => state.user);
   const dispatch = useDispatch();
-  const fetchUser = (id) => dispatch(actions.fetchUser(id));
   const setPasswordInit = () => dispatch(actions.setPasswordInit());
   const setPassword = (password) => dispatch(actions.setPassword(password));
-  const sendPasswordResetEmailInit = () => dispatch(actions.sendPasswordResetEmailInit());
-  const sendPasswordResetEmail = (id) => dispatch(actions.sendPasswordResetEmail(id));
+  const sendPasswordResetEmailInit = () =>
+    dispatch(actions.sendPasswordResetEmailInit());
+  const sendPasswordResetEmail = (id) =>
+    dispatch(actions.sendPasswordResetEmail(id));
   const sendEmailAddressConfirmationEmailInit = () =>
     dispatch(actions.sendEmailAddressConfirmationEmailInit());
   const sendEmailAddressConfirmationEmail = (id) =>
@@ -70,16 +72,9 @@ const ViewUser = () => {
 
   useEffect(() => {
     if (id) {
-      fetchUser(id);
-      setState({
-        ...state,
-        setPasswordModel: {
-          ...state.setPasswordModel,
-          id: id,
-        },
-      });
+      dispatch(actions.fetchUser(id));
     }
-  }, []);
+  }, [dispatch, id]);
 
   const back = () => {
     navigate("/users");
@@ -91,6 +86,7 @@ const ViewUser = () => {
       showSetPasswordModal: true,
       setPasswordModel: {
         ...state.setPasswordModel,
+        id: id || "",
         password: "",
         confirmPassword: "",
       },
@@ -131,7 +127,7 @@ const ViewUser = () => {
   };
 
   const fieldChanged = (event) => {
-    let value = event.target.value;
+    const value = event.target.value;
     const setPasswordModel = {
       ...state.setPasswordModel,
       [event.target.name]: value,
@@ -145,7 +141,9 @@ const ViewUser = () => {
   const checkFieldValidity = (name, value) => {
     const control = state.controls[name];
 
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -170,11 +168,15 @@ const ViewUser = () => {
     setState({ ...state, submitted: true });
 
     let isValid = true;
-    for (let fieldName in state.controls) {
-      isValid = checkFieldValidity(fieldName, state.setPasswordModel[fieldName]) && isValid;
+    for (const fieldName in state.controls) {
+      isValid =
+        checkFieldValidity(fieldName, state.setPasswordModel[fieldName]) &&
+        isValid;
     }
 
-    isValid = isValid && state.setPasswordModel.password == state.setPasswordModel.confirmPassword;
+    isValid =
+      isValid &&
+      state.setPasswordModel.password == state.setPasswordModel.confirmPassword;
 
     if (isValid) {
       setPassword(state.setPasswordModel);
@@ -182,13 +184,21 @@ const ViewUser = () => {
   };
 
   const passwordErrors = postError?.response?.data
-    ? postError?.response?.data?.map((error) => <li key={error.code}>{error.description}</li>)
+    ? postError?.response?.data?.map((error) => (
+        <li key={error.code}>{error.description}</li>
+      ))
     : null;
 
   const setPasswordModal = (
-    <Modal show={state.showSetPasswordModal && !savedPassword} onHide={cancelSetPassword}>
+    <Modal
+      show={state.showSetPasswordModal && !savedPassword}
+      onHide={cancelSetPassword}
+    >
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="key" />Set Password</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="key" />
+          Set Password
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         {passwordErrors ? (
@@ -197,7 +207,9 @@ const ViewUser = () => {
           </div>
         ) : null}
         {postError && !passwordErrors ? (
-          <div className="row alert alert-danger">{postError?.response?.status}</div>
+          <div className="row alert alert-danger">
+            {postError?.response?.status}
+          </div>
         ) : null}
         <form id="viewuser-modal-form-1" onSubmit={confirmSetPassword}>
           <div className="mb-3 row">
@@ -217,18 +229,25 @@ const ViewUser = () => {
                 name="password"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["password"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["password"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={state.setPasswordModel?.password}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {state.controls["password"].error.required ? <span>Enter a password</span> : null}
+                {state.controls["password"].error.required ? (
+                  <span>Enter a password</span>
+                ) : null}
               </span>
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="confirmPassword" className="col-sm-4 col-form-label">
+            <label
+              htmlFor="confirmPassword"
+              className="col-sm-4 col-form-label"
+            >
               Confirm Password
             </label>
             <div className="col-sm-8">
@@ -239,22 +258,36 @@ const ViewUser = () => {
                 className={
                   "form-control " +
                   (state.submitted &&
-                  state.setPasswordModel?.password != state.setPasswordModel?.confirmPassword
+                  state.setPasswordModel?.password !=
+                    state.setPasswordModel?.confirmPassword
                     ? "is-invalid"
                     : "")
                 }
                 value={state.setPasswordModel?.confirmPassword}
                 onChange={(event) => fieldChanged(event)}
               />
-              <span className="invalid-feedback">Confirm Password does not match</span>
+              <span className="invalid-feedback">
+                Confirm Password does not match
+              </span>
             </div>
           </div>
-
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="btn btn-secondary" onClick={cancelSetPassword}>Cancel</button>
-        <button type="submit" form="viewuser-modal-form-1" className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={cancelSetPassword}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="viewuser-modal-form-1"
+          className="btn btn-primary"
+        >
+          <ActionIcon action="save" /> Save
+        </button>
       </Modal.Footer>
     </Modal>
   );
@@ -265,7 +298,10 @@ const ViewUser = () => {
       onHide={cancelSendPasswordResetEmail}
     >
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="mail" />Send Password Reset Email</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="mail" />
+          Send Password Reset Email
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to send reset password email
@@ -275,7 +311,10 @@ const ViewUser = () => {
         <Button variant="secondary" onClick={cancelSendPasswordResetEmail}>
           <ActionIcon action="cancel" /> No
         </Button>
-        <Button variant="primary" onClick={() => sendPasswordResetEmail(user.id)}>
+        <Button
+          variant="primary"
+          onClick={() => sendPasswordResetEmail(user.id)}
+        >
           <ActionIcon action="mail" /> Yes
         </Button>
       </Modal.Footer>
@@ -284,21 +323,33 @@ const ViewUser = () => {
 
   const sendEmailAddressConfirmationEmailModal = (
     <Modal
-      show={state.showSendEmailAddressConfirmationEmailModal && !sentEmailAddressConfirmationEmail}
+      show={
+        state.showSendEmailAddressConfirmationEmailModal &&
+        !sentEmailAddressConfirmationEmail
+      }
       onHide={cancelSendEmailAddressConfirmationEmail}
     >
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="mail" />Send Email Address Confirmation Email</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="mail" />
+          Send Email Address Confirmation Email
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to send email address confirmation email
         <strong> {user?.userName}</strong>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={cancelSendEmailAddressConfirmationEmail}>
+        <Button
+          variant="secondary"
+          onClick={cancelSendEmailAddressConfirmationEmail}
+        >
           <ActionIcon action="cancel" /> No
         </Button>
-        <Button variant="primary" onClick={() => sendEmailAddressConfirmationEmail(user.id)}>
+        <Button
+          variant="primary"
+          onClick={() => sendEmailAddressConfirmationEmail(user.id)}
+        >
           <ActionIcon action="mail" /> Yes
         </Button>
       </Modal.Footer>
@@ -307,7 +358,10 @@ const ViewUser = () => {
 
   const page = user ? (
     <div className="card">
-      <div className="card-header"><ActionIcon action="users" />{"User Detail: " + user.userName}</div>
+      <div className="card-header">
+        <ActionIcon action="users" />
+        {"User Detail: " + user.userName}
+      </div>
 
       <div className="card-body">
         <div className="row">
@@ -322,7 +376,9 @@ const ViewUser = () => {
             </div>
             <div className="row">
               <div className="col-md-4">Email Confirmed:</div>
-              <div className="col-md-8">{user.emailConfirmed ? "true" : "false"}</div>
+              <div className="col-md-8">
+                {user.emailConfirmed ? "true" : "false"}
+              </div>
             </div>
             <div className="row">
               <div className="col-md-4">Phone Number:</div>
@@ -330,15 +386,21 @@ const ViewUser = () => {
             </div>
             <div className="row">
               <div className="col-md-4">Phone Number Confirmed:</div>
-              <div className="col-md-8">{user.phoneNumberConfirmed ? "true" : "false"}</div>
+              <div className="col-md-8">
+                {user.phoneNumberConfirmed ? "true" : "false"}
+              </div>
             </div>
             <div className="row">
               <div className="col-md-4">Two Factor Enabled:</div>
-              <div className="col-md-8">{user.twoFactorEnabled ? "true" : "false"}</div>
+              <div className="col-md-8">
+                {user.twoFactorEnabled ? "true" : "false"}
+              </div>
             </div>
             <div className="row">
               <div className="col-md-4">Lockout Enabled:</div>
-              <div className="col-md-8">{user.lockoutEnabled ? "true" : "false"}</div>
+              <div className="col-md-8">
+                {user.lockoutEnabled ? "true" : "false"}
+              </div>
             </div>
             <div className="row">
               <div className="col-md-4">Access Failed Count:</div>
@@ -363,7 +425,11 @@ const ViewUser = () => {
       </div>
 
       <div className="card-footer">
-        <button className="btn btn-outline-secondary" onClick={back} style={{ width: "80px" }}>
+        <button
+          className="btn btn-outline-secondary"
+          onClick={back}
+          style={{ width: "80px" }}
+        >
           <ChevronLeft size={16} aria-hidden="true" /> Back
         </button>
         &nbsp;
@@ -371,7 +437,11 @@ const ViewUser = () => {
           <ActionIcon action="edit" /> Edit
         </NavLink>
         &nbsp;
-        <button type="button" className="btn btn-secondary" onClick={() => showSetPasswordModal()}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => showSetPasswordModal()}
+        >
           <ActionIcon action="key" /> Set Password
         </button>
         &nbsp;

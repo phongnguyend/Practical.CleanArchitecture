@@ -1,5 +1,9 @@
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { UserManager, WebStorageStateStore, UserManagerSettings, User } from "oidc-client-ts";
+import {
+  UserManager,
+  WebStorageStateStore,
+  UserManagerSettings,
+} from "oidc-client-ts";
 import { ActivatedRoute } from "@angular/router";
 
 import { environment } from "../../environments/environment";
@@ -13,7 +17,7 @@ export class OidcLoginRedirect implements OnInit {
   constructor(private route: ActivatedRoute) {}
 
   ngOnInit(): void {
-    var config = {
+    const config = {
       authority: environment.OpenIdConnect.Authority,
       client_id: environment.OpenIdConnect.ClientId,
       redirect_uri: `${environment.CurrentUrl}oidc-login-redirect`,
@@ -21,10 +25,14 @@ export class OidcLoginRedirect implements OnInit {
       response_mode: "query",
     } as UserManagerSettings;
 
-    var mgr = new UserManager(config);
+    const mgr = new UserManager(config);
     mgr.signinRedirectCallback().then(
-      (user: User) => {
-        window.history.replaceState({}, window.document.title, window.location.origin);
+      () => {
+        window.history.replaceState(
+          {},
+          window.document.title,
+          window.location.origin,
+        );
         let returnUrl = localStorage.getItem("returnUrl");
         if (returnUrl) {
           localStorage.removeItem("returnUrl");
@@ -35,7 +43,7 @@ export class OidcLoginRedirect implements OnInit {
       },
       (error) => {
         console.error(error);
-      }
+      },
     );
   }
 }

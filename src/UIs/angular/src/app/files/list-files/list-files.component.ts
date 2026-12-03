@@ -1,6 +1,11 @@
 import { AuditActionComponent } from "../../shared/audit-action.component";
 import { ModalRef, ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { IFile } from "../file";
@@ -14,17 +19,23 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./list-files.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AuditActionComponent, CommonModule, RouterModule, ModalModule, ActionIconComponent],
+  imports: [
+    AuditActionComponent,
+    CommonModule,
+    RouterModule,
+    ModalModule,
+    ActionIconComponent,
+  ],
 })
 export class ListFilesComponent implements OnInit {
   files: IFile[] = [];
   selectedFile: IFile = null;
-  modalRef: ModalRef<any>;
+  modalRef: ModalRef<unknown>;
   errorMessage;
   auditLogs: IAuditLogEntry[];
   constructor(
     private fileService: FileService,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit(): void {
@@ -50,7 +61,7 @@ export class ListFilesComponent implements OnInit {
     });
   }
 
-  deleteFile(template: TemplateRef<any>, file: IFile) {
+  deleteFile(template: TemplateRef<unknown>, file: IFile) {
     this.selectedFile = file;
     this.modalRef = this.dialog.open(template, { width: "400px" });
   }
@@ -70,7 +81,7 @@ export class ListFilesComponent implements OnInit {
     this.modalRef.close();
   }
 
-  viewAuditLogs(template: TemplateRef<any>, file: IFile) {
+  viewAuditLogs(template: TemplateRef<unknown>, file: IFile) {
     this.fileService.getAuditLogs(file.id).subscribe({
       next: (logs) => {
         this.auditLogs = logs;

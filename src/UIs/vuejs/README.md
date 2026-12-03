@@ -34,7 +34,7 @@ The API and hub addresses are also defined in these environment files. Match UI 
 | `npm run build` | Vite production bundle in `dist/` |
 | `npm run type-check` | Separate `vue-tsc --build` check |
 | `npm run preview` | Local preview of the built bundle |
-| `npm run lint` | ESLint with `--fix`; may change files |
+| `npm run lint` | ESLint checks with zero warnings allowed; use `npm run lint:fix` to apply automatic fixes |
 | `npm run format` | Prettier rewrite of `src/` |
 
 `build` does not run the separate type check. Static hosting must fall back to `index.html` for application routes. There is no npm unit-test script.
@@ -96,3 +96,5 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 ## Browser notifications
 
 See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+
+The Vue type checker uses the TypeScript 6 compiler API; TypeScript remains on 6.0.3 for compatibility with `vue-tsc`.

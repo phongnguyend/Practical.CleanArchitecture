@@ -7,7 +7,7 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
+  useSyncExternalStore,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
@@ -23,19 +23,28 @@ interface ModalProps {
   children: ReactNode;
 }
 
+const subscribe = () => () => {};
+
 function Modal({ show, onHide, size, children }: ModalProps) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const layer = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onHide);
-  close.current = onHide;
+  useEffect(() => {
+    close.current = onHide;
+  }, [onHide]);
   useEffect(() => {
     if (mounted && show && layer.current && panel.current) {
       return mountModal(layer.current, panel.current, () => close.current());
     }
   }, [show, mounted]);
-  if (!mounted || !show) return null;
+  if (!mounted || !show) {
+    return null;
+  }
   return createPortal(
     <CloseContext.Provider value={onHide}>
       <div className="app-modal-layer" ref={layer}>
@@ -49,7 +58,11 @@ function Modal({ show, onHide, size, children }: ModalProps) {
           {children}
           {!hasFooter(children) && (
             <Footer>
-              <button type="button" className="btn btn-secondary" onClick={onHide}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onHide}
+              >
                 Close
               </button>
             </Footer>
@@ -57,7 +70,7 @@ function Modal({ show, onHide, size, children }: ModalProps) {
         </section>
       </div>
     </CloseContext.Provider>,
-    document.body
+    document.body,
   );
 }
 
@@ -72,15 +85,29 @@ function Header({
     <header className={`app-modal-header ${className}`} {...props}>
       {children}
       {closeButton && (
-        <button type="button" className="app-modal-close" onClick={close} aria-label="Close dialog">
+        <button
+          type="button"
+          className="app-modal-close"
+          onClick={close}
+          aria-label="Close dialog"
+        >
           &#215;
         </button>
       )}
     </header>
   );
 }
-function Title({ className = "", ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={`app-modal-title ${className}`} data-modal-title="" {...props} />;
+function Title({
+  className = "",
+  ...props
+}: HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h2
+      className={`app-modal-title ${className}`}
+      data-modal-title=""
+      {...props}
+    />
+  );
 }
 function Body({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={`app-modal-body ${className}`} {...props} />;
@@ -93,8 +120,9 @@ function hasFooter(children: ReactNode): boolean {
   return Children.toArray(children).some(
     (child) =>
       isValidElement<{ children?: ReactNode }>(child) &&
-      (child.type === Footer || hasFooter(child.props.children))
+      (child.type === Footer || hasFooter(child.props.children)),
   );
 }
 
-export default Object.assign(Modal, { Header, Title, Body, Footer });
+const CompoundModal = Object.assign(Modal, { Header, Title, Body, Footer });
+export default CompoundModal;

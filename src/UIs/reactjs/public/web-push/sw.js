@@ -1,7 +1,7 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 self.addEventListener("push", event => {
-  let message = {};
+  let message;
   try {
     message = event.data?.json() || {};
   } catch {

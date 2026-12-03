@@ -7,7 +7,11 @@ import axios from "./axios";
 import { RoleMembers } from "./Membership";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
-interface Role { id: string; name: string; normalizedName?: string }
+interface Role {
+  id: string;
+  name: string;
+  normalizedName?: string;
+}
 
 export default function Roles({ mode }: { mode: "list" | "view" }) {
   const { id } = useParams();
@@ -20,29 +24,63 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [editName, setEditName] = useState("");
 
-  const load = useCallback(async () => {
-    try {
-      setError("");
-      if (mode === "list") setRoles((await axios.get<Role[]>("")).data);
-      else if (id) setRole((await axios.get<Role>(id)).data);
-    } catch (err) {
-      setError("Unable to load roles. Please try again.");
-    }
-  }, [id, mode]);
+  const load = useCallback(
+    (signal?: AbortSignal) => {
+      const request =
+        mode === "list"
+          ? axios.get<Role[]>("", { signal }).then(({ data }) => {
+              if (!signal?.aborted) {
+                setRoles(data);
+              }
+            })
+          : axios.get<Role>(id!, { signal }).then(({ data }) => {
+              if (!signal?.aborted) {
+                setRole(data);
+              }
+            });
+      return request
+        .then(() => {
+          if (!signal?.aborted) {
+            setError("");
+          }
+        })
+        .catch(() => {
+          if (!signal?.aborted) {
+            setError("Unable to load roles. Please try again.");
+          }
+        });
+    },
+    [id, mode],
+  );
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => {
+      controller.abort();
+    };
+  }, [load]);
 
   const saveEdit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!editingRole || !editName.trim()) { setError("Enter a role name."); return; }
+    if (!editingRole || !editName.trim()) {
+      setError("Enter a role name.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      await axios.put<Role>(editingRole.id, { ...editingRole, name: editName.trim() });
+      await axios.put<Role>(editingRole.id, {
+        ...editingRole,
+        name: editName.trim(),
+      });
       setEditingRole(null);
       await load();
-    } catch (err) { setError("Unable to save the role. Please try again."); }
-    finally { setSaving(false); }
+    } catch {
+      setError("Unable to save the role. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openEdit = (item: Role) => {
@@ -52,16 +90,28 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   };
 
   const remove = async (item: Role) => {
-    if (!await confirmModal(`Delete role ${item.name}?`, { title: "Delete Role", confirmText: "Delete" })) return;
+    if (
+      !(await confirmModal(`Delete role ${item.name}?`, {
+        title: "Delete Role",
+        confirmText: "Delete",
+      }))
+    ) {
+      return;
+    }
     try {
       await axios.delete(item.id);
       await load();
-    } catch (err) { setError("Unable to delete the role. Please try again."); }
+    } catch {
+      setError("Unable to delete the role. Please try again.");
+    }
   };
 
   const add = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!newName.trim()) { setError("Enter a role name."); return; }
+    if (!newName.trim()) {
+      setError("Enter a role name.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -69,54 +119,196 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
       setShowAddModal(false);
       setNewName("");
       await load();
-    } catch (err) { setError("Unable to add the role. Please try again."); }
-    finally { setSaving(false); }
+    } catch {
+      setError("Unable to add the role. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  return <div className="card mt-2">
-    <div className="card-header"><ActionIcon action="roles" />{mode === "list" ? "Roles" : "Role Details"}
-      {mode === "list" && <button className="btn btn-primary float-end" type="button" onClick={() => { setError(""); setNewName(""); setShowAddModal(true); }}><ActionIcon action="add" />Add Role</button>}
+  return (
+    <div className="card mt-2">
+      <div className="card-header">
+        <ActionIcon action="roles" />
+        {mode === "list" ? "Roles" : "Role Details"}
+        {mode === "list" && (
+          <button
+            className="btn btn-primary float-end"
+            type="button"
+            onClick={() => {
+              setError("");
+              setNewName("");
+              setShowAddModal(true);
+            }}
+          >
+            <ActionIcon action="add" />
+            Add Role
+          </button>
+        )}
+      </div>
+      <div className="card-body">
+        {error && !showAddModal && !editingRole && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
+        {mode === "list" && (
+          <div className="table-responsive">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {roles.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <Link to={`/roles/${item.id}`}>
+                        <ActionIcon action="view" />
+                        {item.name}
+                      </Link>
+                    </td>
+                    <td>
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        onClick={() => openEdit(item)}
+                      >
+                        <ActionIcon action="edit" />
+                        Edit
+                      </button>{" "}
+                      <button
+                        className="btn btn-danger"
+                        type="button"
+                        onClick={() => void remove(item)}
+                      >
+                        <ActionIcon action="delete" />
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {mode === "view" && (
+          <>
+            <dl>
+              <dt>Name</dt>
+              <dd>{role.name}</dd>
+              <dt>Normalized Name</dt>
+              <dd>{role.normalizedName}</dd>
+            </dl>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={!role.id}
+              onClick={() => openEdit(role)}
+            >
+              <ActionIcon action="edit" />
+              Edit
+            </button>
+          </>
+        )}
+        {mode === "view" && role.id && (
+          <RoleMembers key={role.id} roleId={role.id} />
+        )}
+      </div>
+      {mode !== "list" && (
+        <div className="card-footer">
+          <Link className="btn btn-outline-secondary" to="/roles">
+            <ActionIcon action="back" />
+            Back
+          </Link>
+        </div>
+      )}
+      <Modal show={showAddModal} onHide={() => setShowAddModal(false)}>
+        <form onSubmit={add}>
+          <Modal.Header closeButton>
+            <Modal.Title>
+              <ActionIcon action="add" />
+              Add Role
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {error && (
+              <div className="alert alert-danger" role="alert">
+                {error}
+              </div>
+            )}
+            <label className="form-label" htmlFor="newRoleName">
+              Name
+            </label>
+            <input
+              className="form-control"
+              id="newRoleName"
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              required
+              data-modal-autofocus=""
+            />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setShowAddModal(false)}
+            >
+              <ActionIcon action="cancel" />
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={saving}>
+              <ActionIcon action="save" />
+              {saving ? "Saving..." : "Save"}
+            </Button>
+          </Modal.Footer>
+        </form>
+      </Modal>
+      <Modal show={!!editingRole} onHide={() => setEditingRole(null)}>
+        <form onSubmit={saveEdit}>
+          <Modal.Header closeButton>
+            <Modal.Title>
+              <ActionIcon action="edit" />
+              Edit Role
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {error && (
+              <div className="alert alert-danger" role="alert">
+                {error}
+              </div>
+            )}
+            <label className="form-label" htmlFor="editRoleName">
+              Name
+            </label>
+            <input
+              className="form-control"
+              id="editRoleName"
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              required
+              data-modal-autofocus=""
+            />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setEditingRole(null)}
+            >
+              <ActionIcon action="cancel" />
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={saving}>
+              <ActionIcon action="save" />
+              {saving ? "Saving..." : "Save"}
+            </Button>
+          </Modal.Footer>
+        </form>
+      </Modal>
     </div>
-    <div className="card-body">
-      {error && !showAddModal && !editingRole && <div className="alert alert-danger" role="alert">{error}</div>}
-      {mode === "list" && <div className="table-responsive"><table className="table"><thead><tr><th>Name</th><th>Actions</th></tr></thead><tbody>
-        {roles.map(item => <tr key={item.id}><td><Link to={`/roles/${item.id}`}><ActionIcon action="view" />{item.name}</Link></td><td>
-          <button className="btn btn-primary" type="button" onClick={() => openEdit(item)}><ActionIcon action="edit" />Edit</button>{" "}
-          <button className="btn btn-danger" type="button" onClick={() => void remove(item)}><ActionIcon action="delete" />Delete</button>
-        </td></tr>)}
-      </tbody></table></div>}
-      {mode === "view" && <><dl><dt>Name</dt><dd>{role.name}</dd><dt>Normalized Name</dt><dd>{role.normalizedName}</dd></dl>
-        <button className="btn btn-primary" type="button" disabled={!role.id} onClick={() => openEdit(role)}><ActionIcon action="edit" />Edit</button></>}
-    {mode === "view" && role.id && <RoleMembers key={role.id} roleId={role.id} />}
-    </div>
-    {mode !== "list" && <div className="card-footer"><Link className="btn btn-outline-secondary" to="/roles"><ActionIcon action="back" />Back</Link></div>}
-    <Modal show={showAddModal} onHide={() => setShowAddModal(false)}>
-      <form onSubmit={add}>
-        <Modal.Header closeButton><Modal.Title><ActionIcon action="add" />Add Role</Modal.Title></Modal.Header>
-        <Modal.Body>
-          {error && <div className="alert alert-danger" role="alert">{error}</div>}
-          <label className="form-label" htmlFor="newRoleName">Name</label>
-          <input className="form-control" id="newRoleName" value={newName} onChange={event => setNewName(event.target.value)} required data-modal-autofocus="" />
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" type="button" onClick={() => setShowAddModal(false)}><ActionIcon action="cancel" />Cancel</Button>
-          <Button variant="primary" type="submit" disabled={saving}><ActionIcon action="save" />{saving ? "Saving..." : "Save"}</Button>
-        </Modal.Footer>
-      </form>
-    </Modal>
-    <Modal show={!!editingRole} onHide={() => setEditingRole(null)}>
-      <form onSubmit={saveEdit}>
-        <Modal.Header closeButton><Modal.Title><ActionIcon action="edit" />Edit Role</Modal.Title></Modal.Header>
-        <Modal.Body>
-          {error && <div className="alert alert-danger" role="alert">{error}</div>}
-          <label className="form-label" htmlFor="editRoleName">Name</label>
-          <input className="form-control" id="editRoleName" value={editName} onChange={event => setEditName(event.target.value)} required data-modal-autofocus="" />
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" type="button" onClick={() => setEditingRole(null)}><ActionIcon action="cancel" />Cancel</Button>
-          <Button variant="primary" type="submit" disabled={saving}><ActionIcon action="save" />{saving ? "Saving..." : "Save"}</Button>
-        </Modal.Footer>
-      </form>
-    </Modal>
-  </div>;
+  );
 }

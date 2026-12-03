@@ -1,5 +1,10 @@
 <div class="card">
-  <div class="card-header"><app-action-icon action="users" />{{ formMode == "edit" ? "Edit" : "Add" }} User</div>
+  <div class="card-header">
+    <app-action-icon action="users" />{{
+      formMode === "edit" ? "Edit" : "Add"
+    }}
+    User
+  </div>
   <div class="card-body">
     <div class="row" [hidden]="!postError" class="alert alert-danger">
       {{ postErrorMessage }}
@@ -38,7 +43,9 @@
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="emailConfirmed" class="col-sm-3 col-form-label">Email Confirmed</label>
+        <label for="emailConfirmed" class="col-sm-3 col-form-label"
+          >Email Confirmed</label
+        >
         <div class="col-sm-9">
           <input
             type="checkbox"
@@ -52,7 +59,9 @@
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="phoneNumber" class="col-sm-3 col-form-label">Phone Number</label>
+        <label for="phoneNumber" class="col-sm-3 col-form-label"
+          >Phone Number</label
+        >
         <div class="col-sm-9">
           <input
             id="phoneNumber"
@@ -79,12 +88,16 @@
             [(ngModel)]="user.phoneNumberConfirmed"
             #phoneNumberConfirmedField="ngModel"
             (blur)="onBlur(phoneNumberConfirmedField)"
-            [class.is-invalid]="form.submitted && phoneNumberConfirmedField.invalid"
+            [class.is-invalid]="
+              form.submitted && phoneNumberConfirmedField.invalid
+            "
           />
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="twoFactorEnabled" class="col-sm-3 col-form-label">Two Factor Enabled</label>
+        <label for="twoFactorEnabled" class="col-sm-3 col-form-label"
+          >Two Factor Enabled</label
+        >
         <div class="col-sm-9">
           <input
             type="checkbox"
@@ -98,7 +111,9 @@
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="lockoutEnabled" class="col-sm-3 col-form-label">Lockout Enabled</label>
+        <label for="lockoutEnabled" class="col-sm-3 col-form-label"
+          >Lockout Enabled</label
+        >
         <div class="col-sm-9">
           <input
             type="checkbox"
@@ -112,7 +127,9 @@
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="accessFailedCount" class="col-sm-3 col-form-label">Access Failed Count</label>
+        <label for="accessFailedCount" class="col-sm-3 col-form-label"
+          >Access Failed Count</label
+        >
         <div class="col-sm-9">
           <input
             type="number"
@@ -122,12 +139,16 @@
             [(ngModel)]="user.accessFailedCount"
             #accessFailedCountField="ngModel"
             (blur)="onBlur(accessFailedCountField)"
-            [class.is-invalid]="form.submitted && accessFailedCountField.invalid"
+            [class.is-invalid]="
+              form.submitted && accessFailedCountField.invalid
+            "
           />
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="lockoutEnd" class="col-sm-3 col-form-label">Lockout End</label>
+        <label for="lockoutEnd" class="col-sm-3 col-form-label"
+          >Lockout End</label
+        >
         <div class="col-sm-9">
           <mat-form-field appearance="outline" class="w-100">
             <mat-label>Date</mat-label>
@@ -137,7 +158,10 @@
               name="lockoutEndDate"
               [(ngModel)]="user.lockoutEnd"
             />
-            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker-toggle
+              matIconSuffix
+              [for]="picker"
+            ></mat-datepicker-toggle>
             <mat-datepicker #picker></mat-datepicker>
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-100">
@@ -148,7 +172,10 @@
               name="lockoutEndTime"
               [(ngModel)]="user.lockoutEnd"
             />
-            <mat-timepicker-toggle matIconSuffix [for]="timepicker"></mat-timepicker-toggle>
+            <mat-timepicker-toggle
+              matIconSuffix
+              [for]="timepicker"
+            ></mat-timepicker-toggle>
             <mat-timepicker #timepicker></mat-timepicker>
           </mat-form-field>
         </div>
@@ -156,13 +183,19 @@
       <div class="mb-3 row">
         <label class="col-sm-3 col-form-label"></label>
         <div class="col-sm-9">
-          <button class="btn btn-primary"><app-action-icon action="save" />Save</button>
+          <button class="btn btn-primary">
+            <app-action-icon action="save" />Save
+          </button>
         </div>
       </div>
     </form>
   </div>
   <div class="card-footer">
-    <a class="btn btn-outline-secondary" [routerLink]="['/users']" style="width: 80px">
+    <a
+      class="btn btn-outline-secondary"
+      [routerLink]="['/users']"
+      style="width: 80px"
+    >
       <ng-icon name="lucideChevronLeft" size="16" /> Back
     </a>
   </div>

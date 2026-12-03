@@ -1,3 +1,6 @@
+import type { RootState } from "../../../store/types";
+import type { Dispatch } from "redux";
+import type { ConfigurationEntry } from "../../../store/models";
 import React, { useState, useEffect } from "react";
 import { connect } from "react-redux";
 import { Button } from "react-bootstrap";
@@ -11,7 +14,11 @@ import FilePicker from "../../../components/FilePicker/FilePicker";
 import { checkValidity } from "../../../shared/utility";
 import axios from "../axios";
 
-const ListConfigurationEntries = (props: any) => {
+const ListConfigurationEntries = (
+  props: ReturnType<typeof mapStateToProps> &
+    ReturnType<typeof mapDispatchToProps> & { errorMessage?: string },
+) => {
+  const { fetchConfigurationEntries } = props;
   const [groupId, setGroupId] = useState("");
   const [selectedGroupName, setSelectedGroupName] = useState("");
   const getDefaultConfigurationEntry = () => ({
@@ -28,8 +35,11 @@ const ListConfigurationEntries = (props: any) => {
   const [addUpdateFormSubmitted, setAddUpdateFormSubmitted] = useState(false);
   const [importExcelModalOpen, setImportExcelModalOpen] = useState(false);
   const [importingFile, setImportingFile] = useState<File | null>(null);
-  const [importExcelFormSubmitted, setImportExcelFormSubmitted] = useState(false);
-  const [selectingEntry, setSelectingEntry] = useState(getDefaultConfigurationEntry());
+  const [importExcelFormSubmitted, setImportExcelFormSubmitted] =
+    useState(false);
+  const [selectingEntry, setSelectingEntry] = useState(
+    getDefaultConfigurationEntry(),
+  );
   const [controls, setControls] = useState({
     key: {
       validation: {
@@ -54,7 +64,7 @@ const ListConfigurationEntries = (props: any) => {
   });
 
   const fieldChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
-    let value: any = event.target.value;
+    let value: string | boolean = event.target.value;
 
     if (event.target.type === "checkbox") {
       value = event.target.checked;
@@ -69,10 +79,12 @@ const ListConfigurationEntries = (props: any) => {
     setSelectingEntry(updatedEntry);
   };
 
-  const checkFieldValidity = (name: string, value: any) => {
+  const checkFieldValidity = (name: string, value: unknown) => {
     const control = controls[name as keyof typeof controls];
 
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -89,7 +101,7 @@ const ListConfigurationEntries = (props: any) => {
     return validationRs.isValid;
   };
 
-  const openDeleteModal = (entry: any) => {
+  const openDeleteModal = (entry: ConfigurationEntry) => {
     setDeleteModalOpen(true);
     setSelectingEntry(entry);
   };
@@ -110,7 +122,7 @@ const ListConfigurationEntries = (props: any) => {
     setSelectingEntry(getDefaultConfigurationEntry());
   };
 
-  const openUpdateModal = (entry: any) => {
+  const openUpdateModal = (entry: ConfigurationEntry) => {
     setAddUpdateModalOpen(true);
     setSelectingEntry({
       id: entry.id,
@@ -133,10 +145,12 @@ const ListConfigurationEntries = (props: any) => {
     setAddUpdateFormSubmitted(true);
 
     let isValid = true;
-    for (let fieldName in controls) {
+    for (const fieldName in controls) {
       isValid =
-        checkFieldValidity(fieldName, selectingEntry[fieldName as keyof typeof selectingEntry]) &&
-        isValid;
+        checkFieldValidity(
+          fieldName,
+          selectingEntry[fieldName as keyof typeof selectingEntry],
+        ) && isValid;
     }
 
     if (isValid) {
@@ -147,13 +161,17 @@ const ListConfigurationEntries = (props: any) => {
   };
 
   const formatDateTime = (value: string) => {
-    if (!value) return value;
-    var date = new Date(value);
+    if (!value) {
+      return value;
+    }
+    const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
   const exportAsExcel = async () => {
-    const rs = await axios.get(`${groupId}/entries/ExportAsExcel`, { responseType: "blob" });
+    const rs = await axios.get(`${groupId}/entries/ExportAsExcel`, {
+      responseType: "blob",
+    });
     const url = window.URL.createObjectURL(rs.data);
     const element = document.createElement("a");
     element.href = url;
@@ -191,27 +209,35 @@ const ListConfigurationEntries = (props: any) => {
     setImportingFile(null);
     setImportExcelFormSubmitted(false);
 
-    props.fetchConfigurationEntries(groupId);
+    fetchConfigurationEntries(groupId);
   };
 
   useEffect(() => {
-    props.fetchConfigurationEntries(groupId);
-  }, [groupId]);
+    fetchConfigurationEntries(groupId);
+  }, [groupId, fetchConfigurationEntries]);
 
   const rows = props.configurationEntries
-    ?.filter((entry: any) => entry.groupId === groupId)
-    .map((entry: any) => (
+    ?.filter((entry: ConfigurationEntry) => entry.groupId === groupId)
+    .map((entry: ConfigurationEntry) => (
       <tr key={entry.id}>
         <td>{entry.key}</td>
         <td>{entry.isSensitive ? "******" : entry.value}</td>
         <td>{entry.description}</td>
         <td>{formatDateTime(entry.updatedDateTime)}</td>
         <td>
-          <button type="button" className="btn btn-primary" onClick={() => openUpdateModal(entry)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => openUpdateModal(entry)}
+          >
             <ActionIcon action="edit" /> Edit
           </button>
           &nbsp;
-          <button type="button" className="btn btn-danger" onClick={() => openDeleteModal(entry)}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => openDeleteModal(entry)}
+          >
             <ActionIcon action="delete" /> Delete
           </button>
         </td>
@@ -265,8 +291,10 @@ const ListConfigurationEntries = (props: any) => {
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <form id="listconfigurationentries-modal-form-1" onSubmit={addUpdateConfirmed}>
-
+        <form
+          id="listconfigurationentries-modal-form-1"
+          onSubmit={addUpdateConfirmed}
+        >
           <div className="mb-3 row">
             <label htmlFor="key" className="col-sm-3 col-form-label">
               Key
@@ -277,13 +305,17 @@ const ListConfigurationEntries = (props: any) => {
                 name="key"
                 className={
                   "form-control " +
-                  (addUpdateFormSubmitted && !controls["key"].valid ? "is-invalid" : "")
+                  (addUpdateFormSubmitted && !controls["key"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={selectingEntry?.key}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {controls["key"].error.required ? <span>Enter a key</span> : null}
+                {controls["key"].error.required ? (
+                  <span>Enter a key</span>
+                ) : null}
               </span>
             </div>
           </div>
@@ -297,13 +329,17 @@ const ListConfigurationEntries = (props: any) => {
                 name="value"
                 className={
                   "form-control " +
-                  (addUpdateFormSubmitted && !controls["value"].valid ? "is-invalid" : "")
+                  (addUpdateFormSubmitted && !controls["value"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={selectingEntry?.value}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {controls["value"].error.required ? <span>Enter a value</span> : null}
+                {controls["value"].error.required ? (
+                  <span>Enter a value</span>
+                ) : null}
               </span>
             </div>
           </div>
@@ -338,7 +374,11 @@ const ListConfigurationEntries = (props: any) => {
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="btn btn-secondary" onClick={addUpdateCanceled}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={addUpdateCanceled}
+        >
           Cancel
         </button>
         <button
@@ -361,7 +401,10 @@ const ListConfigurationEntries = (props: any) => {
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <form id="listconfigurationentries-modal-form-2" onSubmit={importExcelConfirmed}>
+        <form
+          id="listconfigurationentries-modal-form-2"
+          onSubmit={importExcelConfirmed}
+        >
           <div className="mb-3 row">
             <div className="col-sm-12">
               <FilePicker
@@ -379,7 +422,11 @@ const ListConfigurationEntries = (props: any) => {
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="btn btn-secondary" onClick={importExcelCanceled}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={importExcelCanceled}
+        >
           Cancel
         </button>
         <button
@@ -399,8 +446,9 @@ const ListConfigurationEntries = (props: any) => {
         value={groupId}
         onChange={(id, values) => {
           setGroupId(id);
-          setSelectedGroupName(values.find((group) => group.id === id)?.name ?? "");
-
+          setSelectedGroupName(
+            values.find((group) => group.id === id)?.name ?? "",
+          );
         }}
       />
       <div className="card" hidden={!groupId}>
@@ -424,7 +472,11 @@ const ListConfigurationEntries = (props: any) => {
             >
               <ActionIcon action="import" /> Import Excel
             </button>
-            <button className="btn btn-primary" disabled={!groupId} onClick={() => openAddModal()}>
+            <button
+              className="btn btn-primary"
+              disabled={!groupId}
+              onClick={() => openAddModal()}
+            >
               <ActionIcon action="add" /> Add
             </button>
           </div>
@@ -443,19 +495,25 @@ const ListConfigurationEntries = (props: any) => {
   );
 };
 
-const mapStateToProps = (state) => {
+const mapStateToProps = (state: RootState) => {
   return {
     configurationEntries: state.configurationEntry.configurationEntries,
     saved: state.configurationEntry.saved,
   };
 };
 
-const mapDispatchToProps = (dispatch) => {
+const mapDispatchToProps = (dispatch: Dispatch) => {
   return {
-    fetchConfigurationEntries: (groupId: string) => dispatch(actions.fetchConfigurationEntries(groupId)),
-    saveConfigurationEntry: (entry) => dispatch(actions.saveConfigurationEntry(entry)),
-    deleteConfigurationEntry: (entry) => dispatch(actions.deleteConfigurationEntry(entry)),
+    fetchConfigurationEntries: (groupId: string) =>
+      dispatch(actions.fetchConfigurationEntries(groupId)),
+    saveConfigurationEntry: (entry) =>
+      dispatch(actions.saveConfigurationEntry(entry)),
+    deleteConfigurationEntry: (entry) =>
+      dispatch(actions.deleteConfigurationEntry(entry)),
   };
 };
 
-export default connect(mapStateToProps, mapDispatchToProps)(ListConfigurationEntries);
+export default connect(
+  mapStateToProps,
+  mapDispatchToProps,
+)(ListConfigurationEntries);

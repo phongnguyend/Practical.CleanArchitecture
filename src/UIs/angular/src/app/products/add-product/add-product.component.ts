@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { HttpErrorResponse } from "@angular/common/http";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { RouterModule, Router } from "@angular/router";
@@ -14,9 +15,15 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./add-product.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, ReactiveFormsModule, RouterModule, NgIcon, ActionIconComponent],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    NgIcon,
+    ActionIconComponent,
+  ],
 })
-export class AddProductComponent implements OnInit {
+export class AddProductComponent {
   product: IProduct = {
     id: GuidEmpty,
     name: null,
@@ -33,10 +40,8 @@ export class AddProductComponent implements OnInit {
 
   constructor(
     private productService: ProductService,
-    private router: Router
+    private router: Router,
   ) {}
-
-  ngOnInit(): void {}
 
   onBlur(field: NgModel) {
     if (field.dirty) {
@@ -55,7 +60,7 @@ export class AddProductComponent implements OnInit {
           this.isDirty = false;
           this.router.navigate(["/products", result.id]);
         },
-        (error) => this.onHttpError(error)
+        (error) => this.onHttpError(error),
       );
     } else {
       this.postError = true;
@@ -63,7 +68,7 @@ export class AddProductComponent implements OnInit {
     }
   }
 
-  onHttpError(errorResponse: any) {
+  onHttpError(errorResponse: HttpErrorResponse) {
     console.log("error: ", errorResponse);
     this.postError = true;
     this.postErrorMessage = errorResponse.error.errorMessage;

@@ -1,3 +1,6 @@
+import type { RootState } from "../../../store/types";
+import type { Dispatch } from "redux";
+import type { Product, AuditLog } from "../../../store/models";
 import AuditAction from "../../../components/AuditAction/AuditAction";
 import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
@@ -12,7 +15,11 @@ import FilePicker from "../../../components/FilePicker/FilePicker";
 import Star from "../../../components/Star/Star";
 import axios from "../axios";
 
-const ListProducts = (props: any) => {
+const ListProducts = (
+  props: ReturnType<typeof mapStateToProps> &
+    ReturnType<typeof mapDispatchToProps> & { errorMessage?: string },
+) => {
+  const { fetchProducts } = props;
   const [pageTitle, setPageTitle] = useState("Product List");
   const [showImage, setShowImage] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -36,7 +43,8 @@ const ListProducts = (props: any) => {
   const performFilter = (filterBy: string) => {
     filterBy = filterBy.toLocaleLowerCase();
     return props.products.filter(
-      (product: any) => product.name.toLocaleLowerCase().indexOf(filterBy) !== -1
+      (product: Product) =>
+        product.name.toLocaleLowerCase().indexOf(filterBy) !== -1,
     );
   };
 
@@ -45,7 +53,7 @@ const ListProducts = (props: any) => {
     setPageTitle(pageTitle);
   };
 
-  const viewAuditLogs = (product: any) => {
+  const viewAuditLogs = (product: Product) => {
     props.fetchAuditLogs(product);
     setAuditLogsModalOpen(true);
   };
@@ -70,7 +78,7 @@ const ListProducts = (props: any) => {
     element.click();
   };
 
-  const deleteProduct = (product: any) => {
+  const deleteProduct = (product: Product) => {
     setDeleteModalOpen(true);
     setDeletingProduct(product);
   };
@@ -87,8 +95,10 @@ const ListProducts = (props: any) => {
   };
 
   const formatDateTime = (value: string) => {
-    if (!value) return value;
-    var date = new Date(value);
+    if (!value) {
+      return value;
+    }
+    const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
@@ -121,16 +131,18 @@ const ListProducts = (props: any) => {
     setImportingFile(null);
     setImportCsvFormSubmitted(false);
 
-    props.fetchProducts();
+    fetchProducts();
   };
 
   useEffect(() => {
-    props.fetchProducts();
-  }, []);
+    fetchProducts();
+  }, [fetchProducts]);
 
-  const filteredProducts = listFilter ? performFilter(listFilter) : props.products;
+  const filteredProducts = listFilter
+    ? performFilter(listFilter)
+    : props.products;
 
-  const rows = filteredProducts?.map((product: any) => (
+  const rows = filteredProducts?.map((product: Product) => (
     <tr key={product.id}>
       <td>
         {showImage ? (
@@ -143,16 +155,25 @@ const ListProducts = (props: any) => {
         ) : null}
       </td>
       <td>
-        <NavLink to={"/products/" + product.id}><ActionIcon action="view" />{product.name}</NavLink>
+        <NavLink to={"/products/" + product.id}>
+          <ActionIcon action="view" />
+          {product.name}
+        </NavLink>
       </td>
       <td>{product.code?.toLocaleUpperCase()}</td>
       <td>{product.description}</td>
       <td>{product.price || (5).toFixed(2)}</td>
       <td>
-        <Star rating={product.starRating || 4} ratingClicked={onRatingClicked}></Star>
+        <Star
+          rating={product.starRating || 4}
+          ratingClicked={onRatingClicked}
+        ></Star>
       </td>
       <td>
-        <NavLink className="btn btn-primary" to={"/products/edit/" + product.id}>
+        <NavLink
+          className="btn btn-primary"
+          to={"/products/edit/" + product.id}
+        >
           <ActionIcon action="edit" /> Edit
         </NavLink>
         &nbsp;
@@ -181,7 +202,8 @@ const ListProducts = (props: any) => {
         <tr>
           <th>
             <button className="btn btn-primary" onClick={toggleImage}>
-              <ActionIcon action={showImage ? "hide" : "show"} /> {showImage ? "Hide" : "Show"} Image
+              <ActionIcon action={showImage ? "hide" : "show"} />{" "}
+              {showImage ? "Hide" : "Show"} Image
             </button>
           </th>
           <th>Product</th>
@@ -196,13 +218,19 @@ const ListProducts = (props: any) => {
     </table>
   ) : null;
 
-  const auditLogsRows = props.auditLogs?.map((auditLog: any) => (
+  const auditLogsRows = props.auditLogs?.map((auditLog: AuditLog) => (
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
-      <td style={{ color: auditLog.highLight.code ? "red" : "" }}>{auditLog.data.code}</td>
-      <td style={{ color: auditLog.highLight.name ? "red" : "" }}>{auditLog.data.name}</td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
+      <td style={{ color: auditLog.highLight.code ? "red" : "" }}>
+        {auditLog.data.code}
+      </td>
+      <td style={{ color: auditLog.highLight.name ? "red" : "" }}>
+        {auditLog.data.name}
+      </td>
       <td style={{ color: auditLog.highLight.description ? "red" : "" }}>
         {auditLog.data.description}
       </td>
@@ -210,8 +238,17 @@ const ListProducts = (props: any) => {
   ));
 
   const auditLogsModal = (
-    <Modal size="xl" show={auditLogsModalOpen} onHide={() => setAuditLogsModalOpen(false)}>
-      <Modal.Header closeButton><Modal.Title><ActionIcon action="audit" />Audit Logs</Modal.Title></Modal.Header>
+    <Modal
+      size="xl"
+      show={auditLogsModalOpen}
+      onHide={() => setAuditLogsModalOpen(false)}
+    >
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <ActionIcon action="audit" />
+          Audit Logs
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
         <div className="table-responsive">
           <table className="table">
@@ -235,7 +272,10 @@ const ListProducts = (props: any) => {
   const deleteModal = (
     <Modal show={deleteModalOpen} onHide={deleteCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="delete" />Delete Product</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="delete" />
+          Delete Product
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to delete
@@ -255,21 +295,44 @@ const ListProducts = (props: any) => {
   const importCsvModal = (
     <Modal show={importCsvModalOpen} onHide={importCsvCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="import" />Import Csv</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="import" />
+          Import Csv
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <form id="listproducts-modal-form-1" onSubmit={importCsvConfirmed}>
           <div className="mb-3 row">
             <div className="col-sm-12">
-              <FilePicker id="importingFile" name="importingFile" label="CSV file" hint="CSV files (.csv)" file={importingFile} invalid={importCsvFormSubmitted && !importingFile} onChange={fileChanged} accept=".csv,text/csv" />
+              <FilePicker
+                id="importingFile"
+                name="importingFile"
+                label="CSV file"
+                hint="CSV files (.csv)"
+                file={importingFile}
+                invalid={importCsvFormSubmitted && !importingFile}
+                onChange={fileChanged}
+                accept=".csv,text/csv"
+              />
             </div>
           </div>
-
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="btn btn-secondary" onClick={importCsvCanceled}>Cancel</button>
-        <button type="submit" form="listproducts-modal-form-1" className="btn btn-primary"><ActionIcon action="import" /> Import</button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={importCsvCanceled}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="listproducts-modal-form-1"
+          className="btn btn-primary"
+        >
+          <ActionIcon action="import" /> Import
+        </button>
       </Modal.Footer>
     </Modal>
   );
@@ -278,16 +341,28 @@ const ListProducts = (props: any) => {
     <div>
       <div className="card">
         <div className="card-header">
-          <ActionIcon action="products" />{pageTitle}
+          <ActionIcon action="products" />
+          {pageTitle}
           <div style={{ float: "right" }}>
-            <button type="button" className="btn btn-secondary" onClick={exportAsPdf}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={exportAsPdf}
+            >
               <ActionIcon action="export" /> Export as Pdf
             </button>
-            <button type="button" className="btn btn-secondary" onClick={exportAsCsv}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={exportAsCsv}
+            >
               <ActionIcon action="export" /> Export as Csv
             </button>
 
-            <button className="btn btn-primary" onClick={() => openImportCsvModal()}>
+            <button
+              className="btn btn-primary"
+              onClick={() => openImportCsvModal()}
+            >
               <ActionIcon action="import" /> Import Csv
             </button>
             <NavLink className="btn btn-primary" to="/products/add">
@@ -299,7 +374,12 @@ const ListProducts = (props: any) => {
           <div className="row">
             <div className="col-md-2">Filter by:</div>
             <div className="col-md-4">
-              <input aria-label="Filter records" type="text" value={listFilter} onChange={(event) => filterChanged(event)} />
+              <input
+                aria-label="Filter records"
+                type="text"
+                value={listFilter}
+                onChange={(event) => filterChanged(event)}
+              />
             </div>
           </div>
           {listFilter ? (
@@ -322,14 +402,14 @@ const ListProducts = (props: any) => {
   );
 };
 
-const mapStateToProps = (state) => {
+const mapStateToProps = (state: RootState) => {
   return {
     products: state.product.products,
     auditLogs: state.product.auditLogs,
   };
 };
 
-const mapDispatchToProps = (dispatch) => {
+const mapDispatchToProps = (dispatch: Dispatch) => {
   return {
     fetchProducts: () => dispatch(actions.fetchProducts()),
     deleteProduct: (product) => dispatch(actions.deleteProduct(product)),

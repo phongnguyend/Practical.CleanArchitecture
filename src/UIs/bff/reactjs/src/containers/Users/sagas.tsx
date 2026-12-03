@@ -4,7 +4,7 @@ import axios from "./axios";
 import * as actionTypes from "./actionTypes";
 import * as actions from "./actions";
 
-export function* fetchUsersSaga(action) {
+export function* fetchUsersSaga() {
   yield put(actions.fetchUsersStart());
   try {
     const response = yield axios.get("");
@@ -42,8 +42,8 @@ export function* saveUserSaga(action) {
 export function* deleteUserSaga(action) {
   yield put(actions.deleteUserStart());
   try {
-    const response = yield axios.delete(action.user.id, action.user);
-    yield put(actions.deleteUserSuccess(action.user));
+    yield axios.delete(action.user.id, action.user);
+    yield put(actions.deleteUserSuccess());
     yield put(actions.fetchUsers());
   } catch (error) {
     yield put(actions.deleteUserFail(error));
@@ -64,10 +64,7 @@ export function* fetchAuditLogsSaga(action) {
 export function* setPasswordSaga(action) {
   yield put(actions.setPasswordStart());
   try {
-    const response = yield axios.put(
-      action.password.id + "/password",
-      action.password
-    );
+    yield axios.put(action.password.id + "/password", action.password);
     yield put(actions.setPasswordSuccess());
   } catch (error) {
     yield put(actions.setPasswordFail(error));
@@ -77,7 +74,7 @@ export function* setPasswordSaga(action) {
 export function* sendPasswordResetEmailSaga(action) {
   yield put(actions.sendPasswordResetEmailStart());
   try {
-    const response = yield axios.post(action.id + "/passwordresetemail", {
+    yield axios.post(action.id + "/passwordresetemail", {
       id: action.id,
     });
     yield put(actions.sendPasswordResetEmailSuccess());
@@ -89,7 +86,7 @@ export function* sendPasswordResetEmailSaga(action) {
 export function* sendEmailAddressConfirmationEmailSaga(action) {
   yield put(actions.sendEmailAddressConfirmationEmailStart());
   try {
-    const response = yield axios.post(action.id + "/emailaddressconfirmation", {
+    yield axios.post(action.id + "/emailaddressconfirmation", {
       id: action.id,
     });
     yield put(actions.sendEmailAddressConfirmationEmailSuccess());
@@ -107,10 +104,10 @@ export function* watchUser() {
   yield takeEvery(actionTypes.SET_PASSWORD, setPasswordSaga);
   yield takeEvery(
     actionTypes.SEND_PASSWORD_RESET_EMAIL,
-    sendPasswordResetEmailSaga
+    sendPasswordResetEmailSaga,
   );
   yield takeEvery(
     actionTypes.SEND_EMAIL_ADDRESS_CONFIRMATION_EMAIL,
-    sendEmailAddressConfirmationEmailSaga
+    sendEmailAddressConfirmationEmailSaga,
   );
 }

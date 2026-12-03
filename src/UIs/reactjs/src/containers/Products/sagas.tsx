@@ -4,7 +4,7 @@ import axios from "./axios";
 import * as actionTypes from "./actionTypes";
 import * as actions from "./actions";
 
-export function* fetchProductsSaga(action) {
+export function* fetchProductsSaga() {
   yield put(actions.fetchProductsStart());
   try {
     const response = yield axios.get("");
@@ -43,8 +43,8 @@ export function* saveProductSaga(action) {
 export function* deleteProductSaga(action) {
   yield put(actions.deleteProductStart());
   try {
-    const response = yield axios.delete(action.product.id, action.product);
-    yield put(actions.deleteProductSuccess(action.product));
+    yield axios.delete(action.product.id, action.product);
+    yield put(actions.deleteProductSuccess());
     yield put(actions.fetchProducts());
   } catch (error) {
     console.log(error);

@@ -26,7 +26,9 @@
           </div>
         </div>
         <div class="mb-3 row">
-          <label for="description" class="col-sm-2 col-form-label">Description</label>
+          <label for="description" class="col-sm-2 col-form-label"
+            >Description</label
+          >
           <div class="col-sm-10">
             <input
               id="description"
@@ -39,7 +41,9 @@
               @input="v$.file.description.$touch()"
             />
             <span class="invalid-feedback">
-              <span v-if="v$.file.description.required.$invalid">Enter a description</span>
+              <span v-if="v$.file.description.required.$invalid"
+                >Enter a description</span
+              >
               <span v-if="v$.file.description.maxLength.$invalid"
                 >The code must be less than 100 characters.</span
               >
@@ -59,7 +63,9 @@
           </div>
         </div>
         <div class="mb-3 row">
-          <label for="encrypted" class="col-sm-2 col-form-label">Encrypted</label>
+          <label for="encrypted" class="col-sm-2 col-form-label"
+            >Encrypted</label
+          >
           <div class="col-sm-10">
             <input
               type="checkbox"
@@ -73,16 +79,26 @@
         <div class="mb-3 row">
           <label for="description" class="col-sm-2 col-form-label"></label>
           <div class="col-sm-10">
-            <button class="btn btn-primary"><ActionIcon action="save" />Save</button>
+            <button class="btn btn-primary">
+              <ActionIcon action="save" />Save
+            </button>
           </div>
         </div>
       </form>
     </div>
     <div class="card-footer">
-      <router-link class="btn btn-outline-secondary" to="/files" style="width: 80px">
+      <router-link
+        class="btn btn-outline-secondary"
+        to="/files"
+        style="width: 80px"
+      >
         <ChevronLeft :size="16" aria-hidden="true" /> Back </router-link
       >&nbsp;
-      <button type="button" class="btn btn-primary btn-secondary" @click="viewAuditLogs(file)">
+      <button
+        type="button"
+        class="btn btn-primary btn-secondary"
+        @click="viewAuditLogs(file)"
+      >
         <ActionIcon action="history" />View Audit Logs
       </button>
     </div>
@@ -109,13 +125,17 @@
               <td :style="{ color: auditLog.highLight.name ? 'red' : '' }">
                 {{ auditLog.data.name }}
               </td>
-              <td :style="{ color: auditLog.highLight.description ? 'red' : '' }">
+              <td
+                :style="{ color: auditLog.highLight.description ? 'red' : '' }"
+              >
                 {{ auditLog.data.description }}
               </td>
               <td :style="{ color: auditLog.highLight.fileName ? 'red' : '' }">
                 {{ auditLog.data.fileName }}
               </td>
-              <td :style="{ color: auditLog.highLight.fileLocation ? 'red' : '' }">
+              <td
+                :style="{ color: auditLog.highLight.fileLocation ? 'red' : '' }"
+              >
                 {{ auditLog.data.fileLocation }}
               </td>
             </tr>
@@ -127,53 +147,54 @@
 </template>
 
 <script setup lang="ts">
-import AuditAction from '../../components/AuditAction.vue'
+defineOptions({ name: "AppFilesEdit" });
+import AuditAction from "../../components/AuditAction.vue";
 
-import AppModal from "../../components/Modal/Modal.vue"
-import { ChevronLeft } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import useVuelidate from '@vuelidate/core'
-import { required, minLength, maxLength } from '@vuelidate/validators'
-import axios from './axios'
-import type { IFile } from './File'
+import AppModal from "../../components/Modal/Modal.vue";
+import { ChevronLeft } from "lucide-vue-next";
+import { ref, computed, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import useVuelidate from "@vuelidate/core";
+import { required, minLength, maxLength } from "@vuelidate/validators";
+import axios from "./axios";
+import type { IFile } from "./File";
 
 interface IAuditLog {
-  id: string
-  createdDateTime: string
-  userName: string
-  action: string
+  id: string;
+  createdDateTime: string;
+  userName: string;
+  action: string;
   highLight: {
-    name?: boolean
-    description?: boolean
-    fileName?: boolean
-    fileLocation?: boolean
-  }
+    name?: boolean;
+    description?: boolean;
+    fileName?: boolean;
+    fileLocation?: boolean;
+  };
   data: {
-    name: string
-    description: string
-    fileName: string
-    fileLocation: string
-  }
+    name: string;
+    description: string;
+    fileName: string;
+    fileLocation: string;
+  };
 }
 
-const route = useRoute()
-const router = useRouter()
+const route = useRoute();
+const router = useRouter();
 
-const file = ref<IFile>({ name: '', description: '' } as IFile)
-const auditLogs = ref<IAuditLog[]>([])
-const postError = ref(false)
-const postErrorMessage = ref('')
-const isSubmitted = ref(false)
-const modalAuditLogs = ref(false)
+const file = ref<IFile>({ name: "", description: "" } as IFile);
+const auditLogs = ref<IAuditLog[]>([]);
+const postError = ref(false);
+const postErrorMessage = ref("");
+const isSubmitted = ref(false);
+const modalAuditLogs = ref(false);
 
 const title = computed(() => {
-  return route.params.id ? 'Edit File' : 'Upload File'
-})
+  return route.params.id ? "Edit File" : "Upload File";
+});
 
 const id = computed(() => {
-  return route.params.id as string
-})
+  return route.params.id as string;
+});
 
 const rules = {
   file: {
@@ -183,51 +204,50 @@ const rules = {
     },
     description: {
       required,
-      maxLength: maxLength(100)
+      maxLength: maxLength(100),
     },
   },
-}
+};
 
-const v$ = useVuelidate(rules, { file })
+const v$ = useVuelidate(rules, { file });
 
 const onSubmit = () => {
-  isSubmitted.value = true
+  isSubmitted.value = true;
 
   if (v$.value.file.$invalid) {
-    return
+    return;
   }
 
   const promise = id.value
     ? axios.put(id.value, file.value)
-    : axios.post('', file.value)
+    : axios.post("", file.value);
 
-  promise.then((rs) => {
-    const fileId = id.value ? id.value : rs.data.id
-    router.push('/files')
-  })
-}
+  promise.then(() => {
+    router.push("/files");
+  });
+};
 
 const viewAuditLogs = (fileItem: IFile) => {
-  axios.get(fileItem.id + '/auditLogs').then((rs) => {
-    auditLogs.value = rs.data
-    modalAuditLogs.value = true
-  })
-}
+  axios.get(fileItem.id + "/auditLogs").then((rs) => {
+    auditLogs.value = rs.data;
+    modalAuditLogs.value = true;
+  });
+};
 
 const formatedDateTime = (value: string | Date): string => {
-  if (!value) return ''
-  const date = new Date(value)
-  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString()
-}
+  if (!value) return "";
+  const date = new Date(value);
+  return date.toLocaleDateString() + " " + date.toLocaleTimeString();
+};
 
 onMounted(() => {
-  const fileId = route.params.id as string
+  const fileId = route.params.id as string;
   if (fileId) {
     axios.get(fileId).then((rs) => {
-      file.value = rs.data
-    })
+      file.value = rs.data;
+    });
   }
-})
+});
 </script>
 
 <style scoped>

@@ -102,7 +102,7 @@ export const saveUser = (user) => {
 /// SAVE USER
 
 /// DELETE USER
-export const deleteUserSuccess = (user) => {
+export const deleteUserSuccess = () => {
   return {
     type: actionTypes.DELETE_USER_SUCCESS,
   };

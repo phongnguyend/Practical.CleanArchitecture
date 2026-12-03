@@ -13,7 +13,7 @@ export class AuthService {
   private _user: User;
 
   constructor(private httpClient: HttpClient) {
-    var config = {
+    const config = {
       authority: environment.OpenIdConnect.Authority,
       client_id: environment.OpenIdConnect.ClientId,
       redirect_uri: `${environment.CurrentUrl}oidc-login-redirect`,
@@ -26,7 +26,7 @@ export class AuthService {
   }
 
   loadUser() {
-    var promise = this._userManager.getUser();
+    const promise = this._userManager.getUser();
     promise.then((user) => {
       if (user && !user.expired) {
         this._user = user;
@@ -35,13 +35,13 @@ export class AuthService {
     return promise;
   }
 
-  login(returnUrl: string): Promise<any> {
+  login(returnUrl: string): Promise<void> {
     console.log("Return Url:", returnUrl);
     localStorage.setItem("returnUrl", returnUrl);
     return this._userManager.signinRedirect();
   }
 
-  async logout(): Promise<any> {
+  async logout(): Promise<void> {
     await (await import("../../web-push")).stopBrowserPush();
     return this._userManager.signoutRedirect();
   }
@@ -54,7 +54,9 @@ export class AuthService {
     return this._user ? this._user.access_token : "";
   }
 
-  signoutRedirectCallback(): Promise<any> {
+  signoutRedirectCallback(): ReturnType<
+    UserManager["signoutRedirectCallback"]
+  > {
     return this._userManager.signoutRedirectCallback();
   }
 
@@ -71,5 +73,10 @@ export class AuthService {
     return this.isLoggedIn();
   }
 
-  updateCurrentUser(firstName: string, lastName: string) {}
+  updateCurrentUser(firstName: string, lastName: string) {
+    if (this._user) {
+      this._user.profile.given_name = firstName;
+      this._user.profile.family_name = lastName;
+    }
+  }
 }

@@ -1,4 +1,5 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { HttpErrorResponse } from "@angular/common/http";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -17,9 +18,15 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./upload-file.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, RouterModule, NgIcon, ActionIconComponent, FilePickerComponent],
+  imports: [
+    FormsModule,
+    RouterModule,
+    NgIcon,
+    ActionIconComponent,
+    FilePickerComponent,
+  ],
 })
-export class UploadFileComponent implements OnInit {
+export class UploadFileComponent {
   file: IFile = {
     id: GuidEmpty,
     name: null,
@@ -37,10 +44,8 @@ export class UploadFileComponent implements OnInit {
   constructor(
     private fileService: FileService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
   ) {}
-
-  ngOnInit(): void {}
 
   onBlur(field: NgModel) {
     if (field.dirty) {
@@ -62,7 +67,7 @@ export class UploadFileComponent implements OnInit {
           this.isDirty = false;
           this.router.navigate(["/files/edit", result.id]);
         },
-        (error) => this.onHttpError(error)
+        (error) => this.onHttpError(error),
       );
     } else {
       this.postError = true;
@@ -70,7 +75,7 @@ export class UploadFileComponent implements OnInit {
     }
   }
 
-  onHttpError(errorResponse: any) {
+  onHttpError(errorResponse: HttpErrorResponse) {
     console.log("error: ", errorResponse);
     this.postError = true;
     this.postErrorMessage = errorResponse.error.errorMessage;

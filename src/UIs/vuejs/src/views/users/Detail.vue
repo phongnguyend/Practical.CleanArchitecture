@@ -1,6 +1,8 @@
 <template>
   <div class="card" v-if="user">
-    <div class="card-header"><ActionIcon action="users" />{{ 'User Detail: ' + user.userName }}</div>
+    <div class="card-header">
+      <ActionIcon action="users" />{{ "User Detail: " + user.userName }}
+    </div>
 
     <div class="card-body">
       <div class="row">
@@ -56,15 +58,29 @@
     </div>
 
     <div class="card-footer">
-      <button class="btn btn-outline-secondary" @click="onBack" style="width: 80px">
+      <button
+        class="btn btn-outline-secondary"
+        @click="onBack"
+        style="width: 80px"
+      >
         <ChevronLeft :size="16" aria-hidden="true" /> Back
       </button>
       &nbsp;
-      <router-link class="btn btn-primary" :to="'/users/edit/' + user.id"><ActionIcon action="edit" />Edit</router-link>&nbsp;
-      <button type="button" class="btn btn-secondary" @click="setPasswordModal()">
+      <router-link class="btn btn-primary" :to="'/users/edit/' + user.id"
+        ><ActionIcon action="edit" />Edit</router-link
+      >&nbsp;
+      <button
+        type="button"
+        class="btn btn-secondary"
+        @click="setPasswordModal()"
+      >
         <ActionIcon action="key" />Set Password</button
       >&nbsp;
-      <button type="button" class="btn btn-secondary" @click="sendPasswordResetEmailModal()">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        @click="sendPasswordResetEmailModal()"
+      >
         <ActionIcon action="mail" />Send Password Reset Email</button
       >&nbsp;
       <button
@@ -107,7 +123,8 @@
               required
               v-model="setPasswordModel.password"
               :class="{
-                'is-invalid': isSubmitted && v$.setPasswordModel.password.$invalid,
+                'is-invalid':
+                  isSubmitted && v$.setPasswordModel.password.$invalid,
               }"
               @input="v$.setPasswordModel.password.$touch()"
             />
@@ -115,7 +132,9 @@
           </div>
         </div>
         <div class="mb-3 row">
-          <label for="confirmPassword" class="col-sm-4 col-form-label">Confirm Password</label>
+          <label for="confirmPassword" class="col-sm-4 col-form-label"
+            >Confirm Password</label
+          >
           <div class="col-sm-8">
             <input
               type="password"
@@ -125,17 +144,27 @@
               v-model="setPasswordModel.confirmPassword"
               :class="{
                 'is-invalid':
-                  isSubmitted && setPasswordModel.confirmPassword != setPasswordModel.password,
+                  isSubmitted &&
+                  setPasswordModel.confirmPassword != setPasswordModel.password,
               }"
             />
-            <span class="invalid-feedback">Confirm Password does not match</span>
+            <span class="invalid-feedback"
+              >Confirm Password does not match</span
+            >
           </div>
         </div>
-
       </form>
       <template #footer="{ cancel }">
-        <button type="button" class="btn btn-secondary" @click="cancel">Cancel</button>
-        <button type="submit" form="users-detail-modal-form-1" class="btn btn-primary"><ActionIcon action="save" />Save</button>
+        <button type="button" class="btn btn-secondary" @click="cancel">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="users-detail-modal-form-1"
+          class="btn btn-primary"
+        >
+          <ActionIcon action="save" />Save
+        </button>
       </template>
     </AppModal>
 
@@ -144,14 +173,20 @@
       title="Send Password Reset Email"
       @ok="confirmSendPasswordResetEmail"
     >
-      <template #header><ActionIcon action="mail" />Send Password Reset Email</template>
+      <template #header
+        ><ActionIcon action="mail" />Send Password Reset Email</template
+      >
       <p>
         Are you sure you want to send reset password email
         <strong>{{ user.userName }}</strong>
       </p>
       <template #footer="{ ok, cancel }">
-        <button class="btn btn-secondary" @click="cancel()"><ActionIcon action="cancel" />No</button>
-        <button class="btn btn-primary" @click="ok()"><ActionIcon action="mail" />Yes</button>
+        <button class="btn btn-secondary" @click="cancel()">
+          <ActionIcon action="cancel" />No
+        </button>
+        <button class="btn btn-primary" @click="ok()">
+          <ActionIcon action="mail" />Yes
+        </button>
       </template>
     </AppModal>
 
@@ -160,52 +195,62 @@
       title="Send Email Address Confirmation Email"
       @ok="confirmSendEmailAddressConfirmationEmail"
     >
-      <template #header><ActionIcon action="mail" />Send Email Address Confirmation Email</template>
+      <template #header
+        ><ActionIcon action="mail" />Send Email Address Confirmation
+        Email</template
+      >
       <p>
         Are you sure you want to send email address confirmation email
         <strong>{{ user.userName }}</strong>
       </p>
       <template #footer="{ ok, cancel }">
-        <button class="btn btn-secondary" @click="cancel()"><ActionIcon action="cancel" />No</button>
-        <button class="btn btn-primary" @click="ok()"><ActionIcon action="mail" />Yes</button>
+        <button class="btn btn-secondary" @click="cancel()">
+          <ActionIcon action="cancel" />No
+        </button>
+        <button class="btn btn-primary" @click="ok()">
+          <ActionIcon action="mail" />Yes
+        </button>
       </template>
     </AppModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import Membership from "../roles/Membership.vue"
-import AppModal from "../../components/Modal/Modal.vue"
-import { ChevronLeft } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import useVuelidate from '@vuelidate/core'
-import { required } from '@vuelidate/validators'
-import axios from './axios'
-import type { IUser } from './User'
+defineOptions({ name: "AppUsersDetail" });
+import Membership from "../roles/Membership.vue";
+import AppModal from "../../components/Modal/Modal.vue";
+import { ChevronLeft } from "lucide-vue-next";
+import { ref, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import useVuelidate from "@vuelidate/core";
+import { required } from "@vuelidate/validators";
+import axios from "./axios";
+import type { IUser } from "./User";
 
 interface PasswordValidationError {
-  code: string
-  description: string
+  code: string;
+  description: string;
 }
 
 interface SetPasswordModel {
-  password: string | null
-  confirmPassword: string | null
+  password: string | null;
+  confirmPassword: string | null;
 }
 
-const route = useRoute()
-const router = useRouter()
+const route = useRoute();
+const router = useRouter();
 
-const errorMessage = ref('')
-const postErrorMessage = ref('')
-const setPasswordModel = ref<SetPasswordModel>({ password: null, confirmPassword: null })
-const isSubmitted = ref(false)
-const passwordValidationErrors = ref<PasswordValidationError[]>([])
-const user = ref<IUser>({} as IUser)
-const modalSetPassword = ref(false)
-const modalSendPasswordResetEmail = ref(false)
-const modalSendEmailAddressConfirmationEmail = ref(false)
+const postErrorMessage = ref("");
+const setPasswordModel = ref<SetPasswordModel>({
+  password: null,
+  confirmPassword: null,
+});
+const isSubmitted = ref(false);
+const passwordValidationErrors = ref<PasswordValidationError[]>([]);
+const user = ref<IUser>({} as IUser);
+const modalSetPassword = ref(false);
+const modalSendPasswordResetEmail = ref(false);
+const modalSendEmailAddressConfirmationEmail = ref(false);
 
 const rules = {
   setPasswordModel: {
@@ -213,83 +258,83 @@ const rules = {
       required,
     },
   },
-}
+};
 
-const v$ = useVuelidate(rules, { setPasswordModel })
+const v$ = useVuelidate(rules, { setPasswordModel });
 
 const onBack = () => {
-  router.push('/users')
-}
+  router.push("/users");
+};
 
 const setPasswordModal = () => {
-  modalSetPassword.value = true
-}
+  modalSetPassword.value = true;
+};
 
 const confirmSetPassword = () => {
-  isSubmitted.value = true
+  isSubmitted.value = true;
 
   if (
     !setPasswordModel.value.password ||
     setPasswordModel.value.password != setPasswordModel.value.confirmPassword
   ) {
-    return
+    return;
   }
 
   axios
-    .put(user.value.id + '/password', {
+    .put(user.value.id + "/password", {
       id: user.value.id,
       password: setPasswordModel.value.password,
     })
-    .then((rs) => {
-      setPasswordModel.value = { password: null, confirmPassword: null }
-      isSubmitted.value = false
-      passwordValidationErrors.value = []
-      postErrorMessage.value = ''
-      modalSetPassword.value = false
+    .then(() => {
+      setPasswordModel.value = { password: null, confirmPassword: null };
+      isSubmitted.value = false;
+      passwordValidationErrors.value = [];
+      postErrorMessage.value = "";
+      modalSetPassword.value = false;
     })
     .catch((error) => {
       if (error?.response?.status == 400) {
-        passwordValidationErrors.value = error.response.data
+        passwordValidationErrors.value = error.response.data;
       } else {
-        postErrorMessage.value = error?.response?.status
+        postErrorMessage.value = error?.response?.status;
       }
-    })
-}
+    });
+};
 
 const sendPasswordResetEmailModal = () => {
-  modalSendPasswordResetEmail.value = true
-}
+  modalSendPasswordResetEmail.value = true;
+};
 
 const confirmSendPasswordResetEmail = () => {
   axios
-    .post(user.value.id + '/passwordresetemail', {
+    .post(user.value.id + "/passwordresetemail", {
       id: user.value.id,
     })
-    .then((rs) => {
-      modalSendPasswordResetEmail.value = false
-    })
-}
+    .then(() => {
+      modalSendPasswordResetEmail.value = false;
+    });
+};
 
 const sendEmailAddressConfirmationEmailModal = () => {
-  modalSendEmailAddressConfirmationEmail.value = true
-}
+  modalSendEmailAddressConfirmationEmail.value = true;
+};
 
 const confirmSendEmailAddressConfirmationEmail = () => {
   axios
-    .post(user.value.id + '/emailaddressconfirmation', {
+    .post(user.value.id + "/emailaddressconfirmation", {
       id: user.value.id,
     })
-    .then((rs) => {
-      modalSendEmailAddressConfirmationEmail.value = false
-    })
-}
+    .then(() => {
+      modalSendEmailAddressConfirmationEmail.value = false;
+    });
+};
 
 onMounted(() => {
-  const id = route.params.id as string
+  const id = route.params.id as string;
   axios.get(id).then((rs) => {
-    user.value = rs.data
-  })
-})
+    user.value = rs.data;
+  });
+});
 </script>
 
 <style scoped>

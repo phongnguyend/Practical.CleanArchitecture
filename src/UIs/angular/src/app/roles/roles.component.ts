@@ -11,7 +11,14 @@ import { ActionIconComponent } from "../shared/action-icon.component";
 @Component({
   selector: "app-roles",
   standalone: true,
-  imports: [MembershipComponent, CommonModule, FormsModule, RouterModule, ActionIconComponent, ModalModule],
+  imports: [
+    MembershipComponent,
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    ActionIconComponent,
+    ModalModule,
+  ],
   templateUrl: "./roles.component.html",
 })
 export class RolesComponent implements OnInit {
@@ -21,14 +28,19 @@ export class RolesComponent implements OnInit {
   saving = false;
   adding = false;
   newRoleName = "";
-  addDialog: ModalRef<any>;
-  editDialog: ModalRef<any>;
+  addDialog: ModalRef<unknown>;
+  editDialog: ModalRef<unknown>;
   editingRole: Role | null = null;
   editName = "";
   id: string | null = null;
   mode: "list" | "view" = "list";
 
-  constructor(private service: RoleService, private route: ActivatedRoute, private router: Router, private dialog: ModalService) {}
+  constructor(
+    private service: RoleService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private dialog: ModalService,
+  ) {}
 
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get("id");
@@ -40,28 +52,42 @@ export class RolesComponent implements OnInit {
     this.error.set("");
     if (this.mode === "list") {
       this.service.getRoles().subscribe({
-        next: roles => this.roles.set(roles),
+        next: (roles) => this.roles.set(roles),
         error: () => this.error.set("Unable to load roles. Please try again."),
       });
     } else if (this.id) {
       this.service.getRole(this.id).subscribe({
-        next: role => this.role.set(role),
-        error: () => this.error.set("Unable to load the role. Please try again."),
+        next: (role) => this.role.set(role),
+        error: () =>
+          this.error.set("Unable to load the role. Please try again."),
       });
     }
   }
 
   save(): void {
-    if (!this.editingRole || !this.editName.trim()) { this.error.set("Enter a role name."); return; }
+    if (!this.editingRole || !this.editName.trim()) {
+      this.error.set("Enter a role name.");
+      return;
+    }
     this.saving = true;
     this.error.set("");
-    this.service.updateRole({ ...this.editingRole, name: this.editName.trim() }).subscribe({
-      next: () => { this.saving = false; this.editDialog.close(); this.editingRole = null; this.load(); },
-      error: () => { this.saving = false; this.error.set("Unable to save the role. Please try again."); },
-    });
+    this.service
+      .updateRole({ ...this.editingRole, name: this.editName.trim() })
+      .subscribe({
+        next: () => {
+          this.saving = false;
+          this.editDialog.close();
+          this.editingRole = null;
+          this.load();
+        },
+        error: () => {
+          this.saving = false;
+          this.error.set("Unable to save the role. Please try again.");
+        },
+      });
   }
 
-  openEdit(template: TemplateRef<any>, role: Role): void {
+  openEdit(template: TemplateRef<unknown>, role: Role): void {
     this.error.set("");
     this.editingRole = role;
     this.editName = role.name;
@@ -69,14 +95,22 @@ export class RolesComponent implements OnInit {
   }
 
   async remove(role: Role): Promise<void> {
-    if (!await confirmModal(`Delete role ${role.name}?`, { title: "Delete Role", confirmText: "Delete" })) return;
+    if (
+      !(await confirmModal(`Delete role ${role.name}?`, {
+        title: "Delete Role",
+        confirmText: "Delete",
+      }))
+    ) {
+      return;
+    }
     this.service.deleteRole(role.id).subscribe({
       next: () => this.load(),
-      error: () => this.error.set("Unable to delete the role. Please try again."),
+      error: () =>
+        this.error.set("Unable to delete the role. Please try again."),
     });
   }
 
-  openAdd(template: TemplateRef<any>): void {
+  openAdd(template: TemplateRef<unknown>): void {
     this.error.set("");
     this.newRoleName = "";
     this.addDialog = this.dialog.open(template, { width: "400px" });
@@ -84,12 +118,22 @@ export class RolesComponent implements OnInit {
 
   add(): void {
     const name = this.newRoleName.trim();
-    if (!name) { this.error.set("Enter a role name."); return; }
+    if (!name) {
+      this.error.set("Enter a role name.");
+      return;
+    }
     this.adding = true;
     this.error.set("");
     this.service.addRole({ name }).subscribe({
-      next: () => { this.adding = false; this.addDialog.close(); this.load(); },
-      error: () => { this.adding = false; this.error.set("Unable to add the role. Please try again."); },
+      next: () => {
+        this.adding = false;
+        this.addDialog.close();
+        this.load();
+      },
+      error: () => {
+        this.adding = false;
+        this.error.set("Unable to add the role. Please try again.");
+      },
     });
   }
 }

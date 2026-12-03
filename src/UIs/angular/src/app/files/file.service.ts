@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Observable, throwError } from "rxjs";
-import { catchError, tap, map } from "rxjs/operators";
+import { catchError } from "rxjs/operators";
 
 import { IFile } from "./file";
 import { environment } from "../../environments/environment";
@@ -16,11 +16,15 @@ export class FileService {
   constructor(private http: HttpClient) {}
 
   getFiles(): Observable<IFile[]> {
-    return this.http.get<IFile[]>(this.fileUrl).pipe(catchError(this.handleError));
+    return this.http
+      .get<IFile[]>(this.fileUrl)
+      .pipe(catchError(this.handleError));
   }
 
   getFile(id: string): Observable<IFile | undefined> {
-    return this.http.get<IFile>(this.fileUrl + "/" + id).pipe(catchError(this.handleError));
+    return this.http
+      .get<IFile>(this.fileUrl + "/" + id)
+      .pipe(catchError(this.handleError));
   }
 
   uploadFile(file: IFile): Observable<IFile | undefined> {
@@ -29,7 +33,9 @@ export class FileService {
     formData.append("name", file.name);
     formData.append("description", file.description);
     formData.append("encrypted", file.encrypted.toString());
-    return this.http.post<IFile>(this.fileUrl, formData).pipe(catchError(this.handleError));
+    return this.http
+      .post<IFile>(this.fileUrl, formData)
+      .pipe(catchError(this.handleError));
   }
 
   updateFile(file: IFile): Observable<IFile | undefined> {
@@ -45,7 +51,9 @@ export class FileService {
   }
 
   deleteFile(file: IFile): Observable<IFile | undefined> {
-    return this.http.delete<IFile>(this.fileUrl + "/" + file.id).pipe(catchError(this.handleError));
+    return this.http
+      .delete<IFile>(this.fileUrl + "/" + file.id)
+      .pipe(catchError(this.handleError));
   }
 
   getAuditLogs(id: string): Observable<IAuditLogEntry[] | undefined> {
@@ -57,7 +65,7 @@ export class FileService {
   private handleError(err: HttpErrorResponse) {
     // in a real world app, we may send the server to some remote logging infrastructure
     // instead of just logging it to the console
-    let errorMessage = "";
+    let errorMessage: string;
     if (err.error instanceof ErrorEvent) {
       // A client-side or network error occurred. Handle it accordingly.
       errorMessage = `An error occurred: ${err.error.message}`;

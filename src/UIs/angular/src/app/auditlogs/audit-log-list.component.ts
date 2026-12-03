@@ -39,7 +39,7 @@ export class AuditLogListComponent implements OnInit {
           this.auditLogs = auditLog.auditLogs;
           this.totalItems = auditLog.totalItems;
         },
-        error: (err) => {},
+        error: () => {},
       });
     this.store.dispatch(actions.fetchAuditLogsStart());
     this.store.dispatch(actions.fetchAuditLogs({ page: 1, pageSize: 5 }));

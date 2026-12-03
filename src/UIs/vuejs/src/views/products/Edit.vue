@@ -45,7 +45,9 @@
           </div>
         </div>
         <div class="mb-3 row">
-          <label for="description" class="col-sm-2 col-form-label">Description</label>
+          <label for="description" class="col-sm-2 col-form-label"
+            >Description</label
+          >
           <div class="col-sm-10">
             <input
               id="description"
@@ -58,7 +60,9 @@
               @input="v$.product.description.$touch()"
             />
             <span class="invalid-feedback">
-              <span v-if="v$.product.description.required.$invalid">Enter a description</span>
+              <span v-if="v$.product.description.required.$invalid"
+                >Enter a description</span
+              >
               <span v-if="v$.product.description.maxLength.$invalid"
                 >The code must be less than 100 characters.</span
               >
@@ -68,13 +72,19 @@
         <div class="mb-3 row">
           <label for="description" class="col-sm-2 col-form-label"></label>
           <div class="col-sm-10">
-            <button class="btn btn-primary"><ActionIcon action="save" />Save</button>
+            <button class="btn btn-primary">
+              <ActionIcon action="save" />Save
+            </button>
           </div>
         </div>
       </form>
     </div>
     <div class="card-footer">
-      <router-link class="btn btn-outline-secondary" to="/products" style="width: 80px">
+      <router-link
+        class="btn btn-outline-secondary"
+        to="/products"
+        style="width: 80px"
+      >
         <ChevronLeft :size="16" aria-hidden="true" /> Back
       </router-link>
     </div>
@@ -82,29 +92,34 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronLeft } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import useVuelidate from '@vuelidate/core'
-import { required, minLength, maxLength } from '@vuelidate/validators'
-import axios from './axios'
-import type { IProduct } from './Product'
+defineOptions({ name: "AppProductsEdit" });
+import { ChevronLeft } from "lucide-vue-next";
+import { ref, computed, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import useVuelidate from "@vuelidate/core";
+import { required, minLength, maxLength } from "@vuelidate/validators";
+import axios from "./axios";
+import type { IProduct } from "./Product";
 
-const route = useRoute()
-const router = useRouter()
+const route = useRoute();
+const router = useRouter();
 
-const product = ref<IProduct>({ name: '', code: '', description: '' } as IProduct)
-const postError = ref(false)
-const postErrorMessage = ref('')
-const isSubmitted = ref(false)
+const product = ref<IProduct>({
+  name: "",
+  code: "",
+  description: "",
+} as IProduct);
+const postError = ref(false);
+const postErrorMessage = ref("");
+const isSubmitted = ref(false);
 
 const title = computed(() => {
-  return route.params.id ? 'Edit Product' : 'Add Product'
-})
+  return route.params.id ? "Edit Product" : "Add Product";
+});
 
 const id = computed(() => {
-  return route.params.id as string
-})
+  return route.params.id as string;
+});
 
 const rules = {
   product: {
@@ -116,40 +131,40 @@ const rules = {
       required,
       maxLength: maxLength(10),
     },
-    description: { 
-      required, 
-      maxLength: maxLength(100) 
+    description: {
+      required,
+      maxLength: maxLength(100),
     },
   },
-}
+};
 
-const v$ = useVuelidate(rules, { product })
+const v$ = useVuelidate(rules, { product });
 
 const onSubmit = () => {
-  isSubmitted.value = true
+  isSubmitted.value = true;
 
   if (v$.value.product.$invalid) {
-    return
+    return;
   }
 
-  const promise = id.value 
-    ? axios.put(id.value, product.value) 
-    : axios.post('', product.value)
+  const promise = id.value
+    ? axios.put(id.value, product.value)
+    : axios.post("", product.value);
 
   promise.then((rs) => {
-    const productId = id.value ? id.value : rs.data.id
-    router.push('/products/' + productId)
-  })
-}
+    const productId = id.value ? id.value : rs.data.id;
+    router.push("/products/" + productId);
+  });
+};
 
 onMounted(() => {
-  const productId = route.params.id as string
+  const productId = route.params.id as string;
   if (productId) {
     axios.get(productId).then((rs) => {
-      product.value = rs.data
-    })
+      product.value = rs.data;
+    });
   }
-})
+});
 </script>
 
 <style scoped>

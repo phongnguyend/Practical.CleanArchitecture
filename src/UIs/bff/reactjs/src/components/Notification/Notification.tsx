@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { HubConnectionBuilder } from "@microsoft/signalr";
-import ToastContainer, { toast } from "../Toast/ToastContainer";
+import ToastContainer from "../Toast/ToastContainer";
+import { toast } from "../Toast/toast";
 
 import env from "../..//environments";
 

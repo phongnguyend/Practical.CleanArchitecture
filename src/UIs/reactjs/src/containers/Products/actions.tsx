@@ -102,7 +102,7 @@ export const saveProduct = (product) => {
 /// SAVE PRODUCT
 
 /// DELETE PRODUCT
-export const deleteProductSuccess = (product) => {
+export const deleteProductSuccess = () => {
   return {
     type: actionTypes.DELETE_PRODUCT_SUCCESS,
   };

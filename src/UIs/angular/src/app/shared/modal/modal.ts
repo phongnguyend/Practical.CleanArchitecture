@@ -11,14 +11,17 @@ import {
   Injectable,
   Input,
   NgModule,
+  OnDestroy,
   TemplateRef,
 } from "@angular/core";
 import { mountModal } from "./modalRuntime";
 import { NavigationStart, Router } from "@angular/router";
 
 export class ModalRef<T = unknown> {
+  result?: T;
   constructor(private dispose: () => void) {}
-  close(_result?: T): void {
+  close(result?: T): void {
+    this.result = result;
     this.dispose();
   }
 }
@@ -47,15 +50,22 @@ export class ModalComponent {
 }
 
 @Injectable({ providedIn: "root" })
-export class ModalService {
+export class ModalService implements OnDestroy {
   private app = inject(ApplicationRef);
   private environment = inject(EnvironmentInjector);
   private refs: ModalRef[] = [];
-  private navigation = inject(Router, { optional: true })?.events.subscribe((event) => {
-    if (event instanceof NavigationStart) this.closeAll();
-  });
+  private navigation = inject(Router, { optional: true })?.events.subscribe(
+    (event) => {
+      if (event instanceof NavigationStart) {
+        this.closeAll();
+      }
+    },
+  );
 
-  open<T>(template: TemplateRef<T>, options: { width?: string; maxWidth?: string } = {}): ModalRef {
+  open<T>(
+    template: TemplateRef<T>,
+    options: { width?: string; maxWidth?: string } = {},
+  ): ModalRef {
     const host = document.createElement("app-modal");
     document.body.append(host);
     const component = createComponent(ModalComponent, {
@@ -81,7 +91,9 @@ export class ModalService {
     }
     let closed = false;
     const ref = new ModalRef(() => {
-      if (closed) return;
+      if (closed) {
+        return;
+      }
       closed = true;
       cleanup();
       this.refs = this.refs.filter((item) => item !== ref);

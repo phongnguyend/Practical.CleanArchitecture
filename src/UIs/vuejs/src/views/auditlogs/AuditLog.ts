@@ -3,7 +3,7 @@ export interface IAuditLogEntry {
   userName: string;
   action: string;
   createdDateTime: string;
-  data: any;
-  highLight: any;
+  data: Record<string, unknown>;
+  highLight: Record<string, boolean>;
   log: string;
 }

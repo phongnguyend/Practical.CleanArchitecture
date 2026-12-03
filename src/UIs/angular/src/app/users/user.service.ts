@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Observable, throwError } from "rxjs";
-import { catchError, tap, map } from "rxjs/operators";
+import { catchError } from "rxjs/operators";
 
 import { IUser } from "./user";
 import { environment } from "../../environments/environment";
@@ -16,15 +16,21 @@ export class UserService {
   constructor(private http: HttpClient) {}
 
   getUsers(): Observable<IUser[]> {
-    return this.http.get<IUser[]>(this.userUrl).pipe(catchError(this.handleError));
+    return this.http
+      .get<IUser[]>(this.userUrl)
+      .pipe(catchError(this.handleError));
   }
 
   getUser(id: string): Observable<IUser | undefined> {
-    return this.http.get<IUser>(this.userUrl + "/" + id).pipe(catchError(this.handleError));
+    return this.http
+      .get<IUser>(this.userUrl + "/" + id)
+      .pipe(catchError(this.handleError));
   }
 
   addUser(user: IUser): Observable<IUser | undefined> {
-    return this.http.post<IUser>(this.userUrl, user).pipe(catchError(this.handleError));
+    return this.http
+      .post<IUser>(this.userUrl, user)
+      .pipe(catchError(this.handleError));
   }
 
   updateUser(user: IUser): Observable<IUser | undefined> {
@@ -59,7 +65,9 @@ export class UserService {
   }
 
   deleteUser(user: IUser): Observable<IUser | undefined> {
-    return this.http.delete<IUser>(this.userUrl + "/" + user.id).pipe(catchError(this.handleError));
+    return this.http
+      .delete<IUser>(this.userUrl + "/" + user.id)
+      .pipe(catchError(this.handleError));
   }
 
   getAuditLogs(id: string): Observable<IAuditLogEntry[] | undefined> {
@@ -71,7 +79,7 @@ export class UserService {
   private handleError(err: HttpErrorResponse) {
     // in a real world app, we may send the server to some remote logging infrastructure
     // instead of just logging it to the console
-    let errorMessage = "";
+    let errorMessage: string;
     if (err.error instanceof ErrorEvent) {
       // A client-side or network error occurred. Handle it accordingly.
       errorMessage = `An error occurred: ${err.error.message}`;
@@ -90,7 +98,7 @@ export class UserService {
     }
     // in a real world app, we may send the server to some remote logging infrastructure
     // instead of just logging it to the console
-    let errorMessage = "";
+    let errorMessage: string;
     if (err.error instanceof ErrorEvent) {
       // A client-side or network error occurred. Handle it accordingly.
       errorMessage = `An error occurred: ${err.error.message}`;

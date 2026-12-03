@@ -1,6 +1,11 @@
 import { AuditActionComponent } from "../../shared/audit-action.component";
 import { ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -17,7 +22,15 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./product-detail.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AuditActionComponent, CommonModule, RouterModule, StarComponent, ModalModule, NgIcon, ActionIconComponent],
+  imports: [
+    AuditActionComponent,
+    CommonModule,
+    RouterModule,
+    StarComponent,
+    ModalModule,
+    NgIcon,
+    ActionIconComponent,
+  ],
 })
 export class ProductDetailComponent implements OnInit {
   pageTitle = "Product Detail";
@@ -29,7 +42,7 @@ export class ProductDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private productService: ProductService,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit() {
@@ -51,7 +64,7 @@ export class ProductDetailComponent implements OnInit {
     this.router.navigate(["/products"]);
   }
 
-  viewAuditLogs(template: TemplateRef<any>) {
+  viewAuditLogs(template: TemplateRef<unknown>) {
     const id = this.route.snapshot.paramMap.get("id");
     this.productService.getAuditLogs(id).subscribe({
       next: (logs) => {

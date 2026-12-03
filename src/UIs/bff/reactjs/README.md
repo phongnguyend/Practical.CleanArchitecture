@@ -37,11 +37,11 @@ YARP needs server-side trust of the API and Identity Server certificates. Browse
 npm run build
 ```
 
-Vite writes assets to `dist/`. `npm run strictbuild` adds a TypeScript check. `npm run preview` previews assets only and does not provide BFF authentication/API routes.
+Vite writes assets to `dist/`. `npm run strictbuild` adds a TypeScript check. The TypeScript 7 CLI is installed through the `@typescript/native` alias, with the TypeScript 6 API retained for tooling. Existing strict type-check errors still require cleanup. `npm run preview` previews assets only and does not provide BFF authentication/API routes.
 
 For in-process hosting, deploy the built assets into YARP's `wwwroot` and set `FrontendHostingMode` to `InProcess`; YARP serves static files and the SPA fallback. Building this React project alone does not copy those files or publish YARP.
 
-The lint script still relies on legacy `.eslintrc.cjs` configuration with ESLint 10 and needs migration. No npm unit-test script is configured.
+`npm run lint` uses ESLint flat configuration and requires zero warnings. `npm run lint:fix` applies automatic fixes. No npm unit-test script is configured.
 
 ## End-to-end tests
 

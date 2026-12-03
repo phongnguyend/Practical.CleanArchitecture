@@ -1,6 +1,11 @@
 import { AuditActionComponent } from "../../shared/audit-action.component";
 import { ModalRef, ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -28,7 +33,8 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
     StarComponent,
     DeleteProductComponent,
     ModalModule,
-    ActionIconComponent, FilePickerComponent,
+    ActionIconComponent,
+    FilePickerComponent,
   ],
 })
 export class ListProductsComponent implements OnInit {
@@ -45,19 +51,21 @@ export class ListProductsComponent implements OnInit {
   }
   set listFilter(value: string) {
     this._listFilter = value;
-    this.filteredProducts = this.listFilter ? this.performFilter(this.listFilter) : this.products;
+    this.filteredProducts = this.listFilter
+      ? this.performFilter(this.listFilter)
+      : this.products;
   }
 
   filteredProducts: IProduct[] = [];
   products: IProduct[] = [];
 
-  importCsvModalRef: ModalRef<any>;
+  importCsvModalRef: ModalRef<unknown>;
   importingFile;
 
   constructor(
     private productService: ProductService,
     private titleService: Title,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {
     this.titleService.setTitle("ClassifiedAds Angular - Product");
   }
@@ -79,7 +87,8 @@ export class ListProductsComponent implements OnInit {
   performFilter(filterBy: string): IProduct[] {
     filterBy = filterBy.toLocaleLowerCase();
     return this.products.filter(
-      (product: IProduct) => product.name.toLocaleLowerCase().indexOf(filterBy) !== -1
+      (product: IProduct) =>
+        product.name.toLocaleLowerCase().indexOf(filterBy) !== -1,
     );
   }
 
@@ -97,7 +106,7 @@ export class ListProductsComponent implements OnInit {
     });
   }
 
-  viewAuditLogs(template: TemplateRef<any>, id: string) {
+  viewAuditLogs(template: TemplateRef<unknown>, id: string) {
     this.productService.getAuditLogs(id).subscribe({
       next: (logs) => {
         this.auditLogs = logs;
@@ -135,7 +144,7 @@ export class ListProductsComponent implements OnInit {
     });
   }
 
-  openImportCsvModal(template: TemplateRef<any>) {
+  openImportCsvModal(template: TemplateRef<unknown>) {
     this.importingFile = null;
     this.importCsvModalRef = this.dialog.open(template, {
       width: "400px",
@@ -151,7 +160,7 @@ export class ListProductsComponent implements OnInit {
       return;
     }
 
-    var request = this.productService.importCsvFile(this.importingFile);
+    const request = this.productService.importCsvFile(this.importingFile);
 
     request.subscribe({
       next: (rs) => {

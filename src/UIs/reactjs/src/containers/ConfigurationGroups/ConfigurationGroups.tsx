@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "./axios";
+import { isAxiosError } from "axios";
 import Modal from "../../components/Modal/Modal";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -22,11 +23,29 @@ export default function ConfigurationGroups({
     const { data } = await axios.get<ConfigurationGroup[]>("");
     setGroups(data);
     if (selected) {
-      onChange(data.some((group) => group.id === selected) ? selected : "", data);
+      onChange(
+        data.some((group) => group.id === selected) ? selected : "",
+        data,
+      );
     }
   };
   useEffect(() => {
-    void load().catch(() => setError("Could not load configuration groups."));
+    const controller = new AbortController();
+    void axios
+      .get<ConfigurationGroup[]>("", { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          setGroups(data);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setError("Could not load configuration groups.");
+        }
+      });
+    return () => {
+      controller.abort();
+    };
   }, []);
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -37,13 +56,19 @@ export default function ConfigurationGroups({
     setBusy(true);
     setError("");
     try {
-      const { data } = editing.id
-        ? await axios.put(`${editing.id}`, { name: editing.name.trim() })
-        : await axios.post("", { name: editing.name.trim() });
+      if (editing.id) {
+        await axios.put(editing.id, { name: editing.name.trim() });
+      } else {
+        await axios.post("", { name: editing.name.trim() });
+      }
       await load();
       setEditing(null);
-    } catch (failure: any) {
-      setError(failure.response?.data?.message ?? "Could not save configuration group.");
+    } catch (failure) {
+      setError(
+        (isAxiosError<{ message?: string }>(failure)
+          ? failure.response?.data?.message
+          : undefined) ?? "Could not save configuration group.",
+      );
     } finally {
       setBusy(false);
     }
@@ -55,8 +80,12 @@ export default function ConfigurationGroups({
       await axios.delete(`${removing?.id}`);
       await load("");
       setRemoving(null);
-    } catch (failure: any) {
-      setError(failure.response?.data?.message ?? "Could not delete configuration group.");
+    } catch (failure) {
+      setError(
+        (isAxiosError<{ message?: string }>(failure)
+          ? failure.response?.data?.message
+          : undefined) ?? "Could not delete configuration group.",
+      );
     } finally {
       setBusy(false);
     }
@@ -85,7 +114,9 @@ export default function ConfigurationGroups({
                 type="button"
                 className="btn btn-outline-secondary"
                 disabled={busy}
-                onClick={() => void load().catch(() => setError("Could not load groups."))}
+                onClick={() =>
+                  void load().catch(() => setError("Could not load groups."))
+                }
               >
                 <ActionIcon action="refresh" /> Refresh
               </button>
@@ -122,12 +153,20 @@ export default function ConfigurationGroups({
                 </thead>
                 <tbody>
                   {groups
-                    .filter((group) => group.name.toLowerCase().includes(search.toLowerCase()))
+                    .filter((group) =>
+                      group.name.toLowerCase().includes(search.toLowerCase()),
+                    )
                     .map((group) => (
                       <tr key={group.id}>
                         <td>{group.name}</td>
                         <td>
-                          <div style={{ display: "inline-flex", flexWrap: "nowrap", gap: ".5rem" }}>
+                          <div
+                            style={{
+                              display: "inline-flex",
+                              flexWrap: "nowrap",
+                              gap: ".5rem",
+                            }}
+                          >
                             <button
                               type="button"
                               className="btn btn-outline-primary"
@@ -161,7 +200,9 @@ export default function ConfigurationGroups({
                     ))}
                 </tbody>
               </table>
-              {!groups.length && <p>No configuration groups. Add a group to get started.</p>}
+              {!groups.length && (
+                <p>No configuration groups. Add a group to get started.</p>
+              )}
             </div>
           </div>
         </div>
@@ -180,7 +221,9 @@ export default function ConfigurationGroups({
         }}
       >
         <Modal.Header closeButton>
-          <Modal.Title>{editing?.id ? "Rename group" : "Add group"}</Modal.Title>
+          <Modal.Title>
+            {editing?.id ? "Rename group" : "Add group"}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <form id="configuration-group-form" onSubmit={save}>
@@ -194,7 +237,10 @@ export default function ConfigurationGroups({
               required
               value={editing?.name ?? ""}
               onChange={(event) =>
-                setEditing((current) => current && { ...current, name: event.target.value })
+                setEditing(
+                  (current) =>
+                    current && { ...current, name: event.target.value },
+                )
               }
               disabled={busy}
             />

@@ -14,10 +14,10 @@ const config = {
 
 const userManager = new UserManager(config);
 
-var _user: User;
+let _user: User;
 
 export const loadUser = () => {
-  var promise = userManager.getUser();
+  const promise = userManager.getUser();
   promise.then((user) => {
     if (user && !user.expired) {
       _user = user;

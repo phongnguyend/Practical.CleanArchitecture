@@ -3,16 +3,28 @@
     <div class="card-header">
       <span><app-action-icon action="settings" />Configuration groups</span>
       <div class="d-flex gap-2">
-        <button type="button" class="btn btn-outline-secondary" (click)="loadGroups()">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="loadGroups()"
+        >
           <app-action-icon action="refresh" />Refresh</button
-        ><button type="button" class="btn btn-primary" (click)="openGroup(groupTemplate, false)">
+        ><button
+          type="button"
+          class="btn btn-primary"
+          (click)="openGroup(groupTemplate, false)"
+        >
           <app-action-icon action="add" />Add group
         </button>
       </div>
     </div>
     <div class="card-body">
       <label for="group-search" class="form-label">Search groups</label
-      ><input id="group-search" class="form-control mb-3" [(ngModel)]="groupSearch" />
+      ><input
+        id="group-search"
+        class="form-control mb-3"
+        [(ngModel)]="groupSearch"
+      />
       <div class="table-responsive">
         <table class="table">
           <thead>
@@ -26,7 +38,9 @@
               <tr>
                 <td>{{ group.name }}</td>
                 <td>
-                  <div style="display: inline-flex; flex-wrap: nowrap; gap: 0.5rem">
+                  <div
+                    style="display: inline-flex; flex-wrap: nowrap; gap: 0.5rem"
+                  >
                     <button
                       type="button"
                       class="btn btn-outline-primary"
@@ -60,14 +74,20 @@
   </div>
 } @else {
   <div class="d-flex gap-3 align-items-center mb-3">
-    <button type="button" class="btn btn-outline-secondary" (click)="selectGroup('')">
-      <app-action-icon action="back" />Back to groups</button
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="selectGroup('')"
     >
+      <app-action-icon action="back" />Back to groups
+    </button>
   </div>
 }
 <ng-template #groupTemplate let-modal>
   <div class="modal-header">
-    <h2 class="modal-title">{{ editingGroupId ? "Rename group" : "Add group" }}</h2>
+    <h2 class="modal-title">
+      {{ editingGroupId ? "Rename group" : "Add group" }}
+    </h2>
   </div>
   <form #groupForm="ngForm" (ngSubmit)="saveGroup(groupForm)">
     <div class="modal-body">
@@ -110,14 +130,21 @@
       (click)="groupDialog.close()"
     >
       Cancel</button
-    ><button type="button" class="btn btn-danger" [disabled]="groupBusy" (click)="deleteGroup()">
+    ><button
+      type="button"
+      class="btn btn-danger"
+      [disabled]="groupBusy"
+      (click)="deleteGroup()"
+    >
       <app-action-icon action="delete" />Delete group
     </button>
   </div></ng-template
 >
 <div class="card" [hidden]="!groupId">
   <div class="card-header">
-    <app-action-icon action="settings" />Configuration Entries ({{ selectedGroup?.name }})
+    <app-action-icon action="settings" />Configuration Entries ({{
+      selectedGroup?.name
+    }})
     <div style="float: right">
       <button
         type="button"
@@ -135,7 +162,11 @@
       >
         <app-action-icon action="import" />Import Excel
       </button>
-      <button class="btn btn-primary" [disabled]="!groupId" (click)="addEntry(addupdatetemplate)">
+      <button
+        class="btn btn-primary"
+        [disabled]="!groupId"
+        (click)="addEntry(addupdatetemplate)"
+      >
         <app-action-icon action="add" />Add
       </button>
     </div>
@@ -159,9 +190,14 @@
                 <td>{{ entry.key }}</td>
                 <td>{{ entry.isSensitive ? "******" : entry.value }}</td>
                 <td>{{ entry.description }}</td>
-                <td>{{ entry.updatedDateTime | date: "dd/MM/yyyy hh:mm:ss" }}</td>
                 <td>
-                  <button class="btn btn-primary" (click)="updateEntry(addupdatetemplate, entry)">
+                  {{ entry.updatedDateTime | date: "dd/MM/yyyy hh:mm:ss" }}
+                </td>
+                <td>
+                  <button
+                    class="btn btn-primary"
+                    (click)="updateEntry(addupdatetemplate, entry)"
+                  >
                     <app-action-icon action="edit" />Edit
                   </button>
                   &nbsp;
@@ -186,7 +222,9 @@
 }
 
 <ng-template #deletetemplate>
-  <app-modal-header><app-action-icon action="delete" />Delete Entry</app-modal-header>
+  <app-modal-header
+    ><app-action-icon action="delete" />Delete Entry</app-modal-header
+  >
   <app-modal-body class="text-center">
     <p>
       Are you sure you want to delete
@@ -206,7 +244,7 @@
 <ng-template #addupdatetemplate>
   <app-modal-header
     ><app-action-icon action="settings" />
-    {{ selectedEntry.id == GuidEmpty ? "Add" : "Update" }}
+    {{ selectedEntry.id === GuidEmpty ? "Add" : "Update" }}
   </app-modal-header>
   <app-modal-body>
     <form
@@ -214,7 +252,6 @@
       #form="ngForm"
       (ngSubmit)="confirmAddUpdate(form)"
     >
-
       <div class="mb-3 row">
         <label for="key" class="col-sm-3 col-form-label">Key</label>
         <div class="col-sm-9">
@@ -246,7 +283,9 @@
         </div>
       </div>
       <div class="mb-3 row">
-        <label for="description" class="col-sm-3 col-form-label">Description</label>
+        <label for="description" class="col-sm-3 col-form-label"
+          >Description</label
+        >
         <div class="col-sm-9">
           <input
             id="description"
@@ -285,7 +324,9 @@
 </ng-template>
 
 <ng-template #import_excel_modal_template>
-  <app-modal-header><app-action-icon action="import" />Import Excel</app-modal-header>
+  <app-modal-header
+    ><app-action-icon action="import" />Import Excel</app-modal-header
+  >
   <app-modal-body>
     <form
       id="configuration-entry-list-component-modal-form-2"

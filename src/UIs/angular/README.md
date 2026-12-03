@@ -31,7 +31,7 @@ npm run build -- --configuration production
 
 The first command uses the default configuration in [angular.json](angular.json), which currently has optimization disabled. Use the explicit production configuration for deployment. Browser assets are written to `dist/angular/browser`; static hosting must fall back to `index.html` for application routes.
 
-`angular.json` declares a Jest test target, not Karma. There is no Protractor/e2e target or npm `test` script. The `lint` script currently invokes `ng lint`, but no lint target is configured; it needs configuration before use.
+`angular.json` declares a Jest test target, not Karma. There is no Protractor/e2e target or npm `test` script. `npm run lint` checks TypeScript and Angular templates with zero warnings allowed; `npm run lint:fix` applies automatic fixes.
 
 ## End-to-end tests
 
@@ -88,3 +88,5 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 ## Browser notifications
 
 See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+
+Angular 22.3 requires TypeScript 6.0; keep its compiler within that supported range. The build-tool overrides pin patched `http-proxy-middleware` and `terser` releases until Angular updates its pinned dependencies.

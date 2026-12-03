@@ -1,3 +1,6 @@
+import type { RootState } from "../../../store/types";
+import type { Dispatch } from "redux";
+import type { User } from "../../../store/models";
 import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { connect } from "react-redux";
@@ -7,14 +10,18 @@ import Modal from "../../../components/Modal/Modal";
 import * as actions from "../actions";
 import ActionIcon from "../../../components/ActionIcon/ActionIcon";
 
-const ListUsers = (props: any) => {
+const ListUsers = (
+  props: ReturnType<typeof mapStateToProps> &
+    ReturnType<typeof mapDispatchToProps> & { errorMessage?: string },
+) => {
+  const { fetchUsers } = props;
   const [pageTitle] = useState("Users");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingUser, setDeletingUser] = useState({
     userName: null,
   });
 
-  const deleteUser = (user: any) => {
+  const deleteUser = (user: User) => {
     setShowDeleteModal(true);
     setDeletingUser(user);
   };
@@ -31,13 +38,16 @@ const ListUsers = (props: any) => {
   };
 
   useEffect(() => {
-    props.fetchUsers();
-  }, []);
+    fetchUsers();
+  }, [fetchUsers]);
 
-  const rows = props.users?.map((user: any) => (
+  const rows = props.users?.map((user: User) => (
     <tr key={user.id}>
       <td>
-        <NavLink to={"/users/" + user.id}><ActionIcon action="view" />{user.userName}</NavLink>
+        <NavLink to={"/users/" + user.id}>
+          <ActionIcon action="view" />
+          {user.userName}
+        </NavLink>
       </td>
       <td>{user.email}</td>
       <td>
@@ -72,7 +82,10 @@ const ListUsers = (props: any) => {
   const deleteModal = (
     <Modal show={showDeleteModal} onHide={deleteCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="delete" />Delete User</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="delete" />
+          Delete User
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to delete
@@ -93,8 +106,13 @@ const ListUsers = (props: any) => {
     <div>
       <div className="card">
         <div className="card-header">
-          <ActionIcon action="users" />{pageTitle}
-          <NavLink className="btn btn-primary" style={{ float: "right" }} to="/users/add">
+          <ActionIcon action="users" />
+          {pageTitle}
+          <NavLink
+            className="btn btn-primary"
+            style={{ float: "right" }}
+            to="/users/add"
+          >
             <ActionIcon action="add" /> Add User
           </NavLink>
         </div>
@@ -110,16 +128,16 @@ const ListUsers = (props: any) => {
   );
 };
 
-const mapStateToProps = (state: any) => {
+const mapStateToProps = (state: RootState) => {
   return {
     users: state.user.users,
   };
 };
 
-const mapDispatchToProps = (dispatch: any) => {
+const mapDispatchToProps = (dispatch: Dispatch) => {
   return {
     fetchUsers: () => dispatch(actions.fetchUsers()),
-    deleteUser: (user: any) => dispatch(actions.deleteUser(user)),
+    deleteUser: (user: User) => dispatch(actions.deleteUser(user)),
   };
 };
 
