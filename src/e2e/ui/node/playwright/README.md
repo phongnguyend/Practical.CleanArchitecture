@@ -71,7 +71,8 @@ The `bff-reactjs` project uses the same specs through YARP, including notificati
 Start the API and Identity Server, then run the BFF from the repository root in a separate terminal:
 
 ```powershell
-dotnet run --project src/UIs/bff/ReverseProxy.Yarp --launch-profile https
+cd src/UIs/bff/ReverseProxy.Yarp
+dotnet run --launch-profile https
 ```
 
 In another terminal:

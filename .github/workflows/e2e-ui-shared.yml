@@ -106,7 +106,7 @@ jobs:
               ;;
             bff-reactjs)
               npm ci --prefix src/UIs/bff/reactjs
-              dotnet build src/UIs/bff/ReverseProxy.Yarp
+              (cd src/UIs/bff/ReverseProxy.Yarp && dotnet build)
               ;;
             blazor-server)
               (cd src/UIs/blazor && dotnet build ClassifiedAds.BlazorServerSide)
@@ -137,7 +137,7 @@ jobs:
       - name: Start BFF host
         if: inputs.app == 'bff-reactjs'
         run: |
-          nohup dotnet run --no-build --project src/UIs/bff/ReverseProxy.Yarp --launch-profile https > artifacts/bff.log 2>&1 &
+          (cd src/UIs/bff/ReverseProxy.Yarp && exec nohup dotnet run --no-build --launch-profile https) > artifacts/bff.log 2>&1 &
           echo $! > artifacts/bff.pid
           # This local endpoint does not depend on the Vite server, which Playwright starts.
           for attempt in {1..60}; do
