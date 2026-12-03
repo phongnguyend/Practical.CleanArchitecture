@@ -50,7 +50,7 @@ const ListFiles = () => {
   const [showAuditLogsModal, setShowAuditLogsModal] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage] = useState("");
 
   const fetchFiles = async () => {
     try {
@@ -82,7 +82,7 @@ const ListFiles = () => {
       const response = await axios.get(file.id + "/auditLogs");
       setAuditLogs(response.data);
       setShowAuditLogsModal(true);
-    } catch (error) {
+    } catch {
       //
     }
   };
@@ -109,13 +109,30 @@ const ListFiles = () => {
   };
 
   const formatDateTime = (value: string) => {
-    if (!value) return value;
+    if (!value) {
+      return value;
+    }
     const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
   useEffect(() => {
-    fetchFiles();
+    const controller = new AbortController();
+    void axios
+      .get("", { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setFiles(response.data);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.log(error);
+        }
+      });
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const rows = files?.map((file) => (
@@ -179,7 +196,9 @@ const ListFiles = () => {
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
       <td style={{ color: auditLog.highLight.name ? "red" : "" }}>
         {auditLog.data.name}
       </td>
@@ -201,7 +220,12 @@ const ListFiles = () => {
       show={showAuditLogsModal}
       onHide={() => setShowAuditLogsModal(false)}
     >
-      <Modal.Header closeButton><Modal.Title><ActionIcon action="audit" />Audit Logs</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <ActionIcon action="audit" />
+          Audit Logs
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
         <div className="table-responsive">
           <table className="table">
@@ -226,7 +250,10 @@ const ListFiles = () => {
   const deleteModal = (
     <Modal show={showDeleteModal} onHide={deleteCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="delete" />Delete File</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="delete" />
+          Delete File
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to delete
@@ -247,7 +274,8 @@ const ListFiles = () => {
     <div>
       <div className="card">
         <div className="card-header">
-          <ActionIcon action="files" />{pageTitle}
+          <ActionIcon action="files" />
+          {pageTitle}
           <Link
             className="btn btn-primary"
             style={{ float: "right" }}

@@ -24,38 +24,42 @@ const AuditLogs = () => {
   const pageSize = 5;
 
   useEffect(() => {
-    fetchAuditLogs(currentPage, pageSize);
-  }, []);
-
-  const fetchAuditLogs = async (currentPage: number, pageSize: number) => {
-    try {
-      const response = await axios.get(
-        "paged?page=" + currentPage + "&pageSize=" + pageSize,
-      );
-      const data = response.data;
-      setAuditLogs(data.items);
-      setTotalItems(data.totalItems);
-    } catch (error) {
-      //
-    }
-  };
+    const controller = new AbortController();
+    void axios
+      .get("paged?page=" + currentPage + "&pageSize=" + pageSize, {
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          setAuditLogs(data.items);
+          setTotalItems(data.totalItems);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+    };
+  }, [currentPage]);
 
   const formatDateTime = (value: string) => {
-    if (!value) return value;
+    if (!value) {
+      return value;
+    }
     const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
   const pageSelected = async (page: number) => {
     setCurrentPage(page);
-    await fetchAuditLogs(page, pageSize);
   };
 
   const rows = auditLogs?.map((auditLog) => (
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
       <td>
         <div className="audit-data-actions">
           <div>

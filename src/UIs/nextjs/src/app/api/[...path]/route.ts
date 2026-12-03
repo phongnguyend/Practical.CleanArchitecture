@@ -46,7 +46,7 @@ async function handleRequest(request: NextRequest, params: { path: string[] }) {
   console.log(`Proxying ${request.method} request to:`, targetUrl);
 
   // Prepare headers
-  const headers: any = {};
+  const headers: Record<string, string> = {};
 
   // Copy relevant headers from the original request
   request.headers.forEach((value, key) => {
@@ -80,9 +80,12 @@ async function handleRequest(request: NextRequest, params: { path: string[] }) {
     Object.entries(response.headers).forEach(([key, value]) => {
       // Skip headers that shouldn't be forwarded
       if (
-        !["content-encoding", "content-length", "transfer-encoding", "connection"].includes(
-          key.toLowerCase()
-        )
+        ![
+          "content-encoding",
+          "content-length",
+          "transfer-encoding",
+          "connection",
+        ].includes(key.toLowerCase())
       ) {
         responseHeaders.set(key, value as string);
       }
@@ -96,48 +99,48 @@ async function handleRequest(request: NextRequest, params: { path: string[] }) {
         status: response.status,
         statusText: response.statusText,
         headers: responseHeaders,
-      }
+      },
     );
   } catch (error) {
     console.error("Failed to proxy", targetUrl, error);
     return NextResponse.json(
       { error: "Failed to proxy request to resource server" },
-      { status: 502 }
+      { status: 502 },
     );
   }
 }
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   return handleRequest(request, await params);
 }
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   return handleRequest(request, await params);
 }
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   return handleRequest(request, await params);
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   return handleRequest(request, await params);
 }
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   return handleRequest(request, await params);
 }

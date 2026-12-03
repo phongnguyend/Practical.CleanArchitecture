@@ -16,8 +16,10 @@ interface Product {
   id: string;
   name: string;
   code: string;
+  imageUrl: string;
+  price: number;
+  starRating: number;
   description: string;
-  [key: string]: any;
 }
 
 interface AuditLog {
@@ -35,6 +37,9 @@ interface AuditLog {
   };
   data: {
     code: string;
+    imageUrl: string;
+    price: number;
+    starRating: number;
     name: string;
     description: string;
   };
@@ -66,7 +71,7 @@ const ListProducts = () => {
     filterBy = filterBy.toLocaleLowerCase();
     return products.filter(
       (product: Product) =>
-        product.name.toLocaleLowerCase().indexOf(filterBy) !== -1
+        product.name.toLocaleLowerCase().indexOf(filterBy) !== -1,
     );
   };
 
@@ -131,7 +136,9 @@ const ListProducts = () => {
   };
 
   const formatDateTime = (value: string | null | undefined) => {
-    if (!value) return value;
+    if (!value) {
+      return value;
+    }
     const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
@@ -153,7 +160,7 @@ const ListProducts = () => {
   };
 
   const importCsvConfirmed = async (
-    event: React.FormEvent<HTMLFormElement>
+    event: React.FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault();
     setImportCsvFormSubmitted(true);
@@ -202,7 +209,10 @@ const ListProducts = () => {
         ) : null}
       </td>
       <td>
-        <Link href={"/products/" + product.id}><ActionIcon action="view" />{product.name}</Link>
+        <Link href={"/products/" + product.id}>
+          <ActionIcon action="view" />
+          {product.name}
+        </Link>
       </td>
       <td>{product.code?.toLocaleUpperCase()}</td>
       <td>{product.description}</td>
@@ -243,7 +253,8 @@ const ListProducts = () => {
         <tr>
           <th>
             <button className="btn btn-primary" onClick={toggleImage}>
-              <ActionIcon action={showImage ? "hide" : "show"} /> {showImage ? "Hide" : "Show"} Image
+              <ActionIcon action={showImage ? "hide" : "show"} />{" "}
+              {showImage ? "Hide" : "Show"} Image
             </button>
           </th>
           <th>Product</th>
@@ -261,7 +272,9 @@ const ListProducts = () => {
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
       <td style={{ color: auditLog.highLight.code ? "red" : "" }}>
         {auditLog.data.code}
       </td>
@@ -279,7 +292,12 @@ const ListProducts = () => {
       show={auditLogsModalOpen}
       onHide={() => setAuditLogsModalOpen(false)}
     >
-      <Modal.Header closeButton><Modal.Title><ActionIcon action="audit" />Audit Logs</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <ActionIcon action="audit" />
+          Audit Logs
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
         <div className="table-responsive">
           <table className="table">
@@ -303,7 +321,10 @@ const ListProducts = () => {
   const deleteModal = (
     <Modal show={deleteModalOpen} onHide={deleteCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="delete" />Delete Product</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="delete" />
+          Delete Product
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to delete
@@ -323,21 +344,44 @@ const ListProducts = () => {
   const importCsvModal = (
     <Modal show={importCsvModalOpen} onHide={importCsvCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="import" />Import Csv</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="import" />
+          Import Csv
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <form id="listproducts-modal-form-1" onSubmit={importCsvConfirmed}>
           <div className="mb-3 row">
             <div className="col-sm-12">
-              <FilePicker id="importingFile" name="importingFile" label="CSV file" hint="CSV files (.csv)" file={importingFile} invalid={importCsvFormSubmitted && !importingFile} onChange={fileChanged} accept=".csv,text/csv" />
+              <FilePicker
+                id="importingFile"
+                name="importingFile"
+                label="CSV file"
+                hint="CSV files (.csv)"
+                file={importingFile}
+                invalid={importCsvFormSubmitted && !importingFile}
+                onChange={fileChanged}
+                accept=".csv,text/csv"
+              />
             </div>
           </div>
-
         </form>
       </Modal.Body>
       <Modal.Footer>
-        <button type="button" className="btn btn-secondary" onClick={importCsvCanceled}>Cancel</button>
-        <button type="submit" form="listproducts-modal-form-1" className="btn btn-primary"><ActionIcon action="import" /> Import</button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={importCsvCanceled}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="listproducts-modal-form-1"
+          className="btn btn-primary"
+        >
+          <ActionIcon action="import" /> Import
+        </button>
       </Modal.Footer>
     </Modal>
   );
@@ -346,7 +390,8 @@ const ListProducts = () => {
     <div>
       <div className="card">
         <div className="card-header">
-          <ActionIcon action="products" />{pageTitle}
+          <ActionIcon action="products" />
+          {pageTitle}
           <div style={{ float: "right" }}>
             <button
               type="button"

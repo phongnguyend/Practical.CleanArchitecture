@@ -39,9 +39,21 @@ test('System appearance follows the browser color scheme', async ({ app, page })
 
 test('notification hub connects and shows a toast', async ({ page }, info) => {
   test.skip(info.project.metadata.notificationHub === false, 'This application has no notification-hub client yet');
+  const sockets: string[] = [];
+  page.on('websocket', socket => {
+    if (new URL(socket.url()).pathname === '/hubs/notification') {
+      sockets.push(socket.url());
+    }
+  });
   await page.goto('/');
   const message = page.getByText('Connected to NotificationHub', { exact: true });
   await expect(message).toBeVisible({ timeout: 30_000 });
+  if (info.project.metadata.authMode === 'cookie') {
+    expect(sockets.length, 'Cookie-authenticated notifications must connect over WebSocket').toBeGreaterThan(0);
+    for (const url of sockets) {
+      expect(new URL(url).searchParams.has('access_token'), 'Bearer tokens must stay on the server').toBe(false);
+    }
+  }
   await page.getByRole('button', { name: /Dismiss.*notification/i }).first().click();
   await expect(message).toBeHidden();
 });

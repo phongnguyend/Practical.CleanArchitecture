@@ -17,7 +17,7 @@ interface ConfigurationEntry {
   description: string;
   isSensitive: boolean;
   updatedDateTime?: string;
-  [key: string]: any;
+  groupId: string;
 }
 
 interface ValidationControl {
@@ -79,7 +79,9 @@ const ListConfigurationEntries = () => {
       value = event.target.checked;
     }
 
-    if (!selectingEntry) return;
+    if (!selectingEntry) {
+      return;
+    }
 
     const updatedEntry: ConfigurationEntry = {
       ...selectingEntry,
@@ -90,10 +92,12 @@ const ListConfigurationEntries = () => {
     setSelectingEntry(updatedEntry);
   };
 
-  const checkFieldValidity = (name: string, value: any) => {
+  const checkFieldValidity = (name: string, value: unknown) => {
     const control = controls[name];
 
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -123,7 +127,7 @@ const ListConfigurationEntries = () => {
   const deleteConfirmed = async () => {
     try {
       if (selectingEntry) {
-        const response = await axios.delete(`${groupId}/entries/${selectingEntry.id}`);
+        await axios.delete(`${groupId}/entries/${selectingEntry.id}`);
       }
       setDeleteModalOpen(false);
       setSelectingEntry(null);
@@ -167,21 +171,30 @@ const ListConfigurationEntries = () => {
     event.preventDefault();
     setAddUpdateFormSubmitted(true);
 
-    if (!selectingEntry) return;
+    if (!selectingEntry) {
+      return;
+    }
 
     let isValid = true;
-    for (let fieldName in controls) {
+    for (const fieldName in controls) {
       isValid =
-        checkFieldValidity(fieldName, selectingEntry[fieldName]) && isValid;
+        checkFieldValidity(
+          fieldName,
+          selectingEntry[fieldName as "key" | "value"],
+        ) && isValid;
     }
 
     if (isValid) {
       try {
         const { id, ...configurationEntryWithoutId } = selectingEntry;
-        const response = id
-          ? await axios.put(`${groupId}/entries/${id}`, configurationEntryWithoutId)
-          : await axios.post(`${groupId}/entries`, configurationEntryWithoutId);
-        const configurationEntry = response.data;
+        if (id) {
+          await axios.put(
+            `${groupId}/entries/${id}`,
+            configurationEntryWithoutId,
+          );
+        } else {
+          await axios.post(`${groupId}/entries`, configurationEntryWithoutId);
+        }
         setAddUpdateModalOpen(false);
         setSelectingEntry(null);
         fetchConfigurationEntries();
@@ -192,8 +205,10 @@ const ListConfigurationEntries = () => {
   };
 
   const formatDateTime = (value: string | undefined) => {
-    if (!value) return value;
-    var date = new Date(value);
+    if (!value) {
+      return value;
+    }
+    const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
@@ -339,7 +354,6 @@ const ListConfigurationEntries = () => {
           id="listconfigurationentries-modal-form-1"
           onSubmit={addUpdateConfirmed}
         >
-
           <div className="mb-3 row">
             <label htmlFor="key" className="col-sm-3 col-form-label">
               Key
@@ -491,8 +505,9 @@ const ListConfigurationEntries = () => {
         value={groupId}
         onChange={(id, values) => {
           setGroupId(id);
-          setSelectedGroupName(values.find((group) => group.id === id)?.name ?? "");
-
+          setSelectedGroupName(
+            values.find((group) => group.id === id)?.name ?? "",
+          );
         }}
       />
       <div className="card" hidden={!groupId}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "./axios";
+import { isAxiosError } from "axios";
 import Modal from "../../components/Modal/Modal";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -22,11 +23,29 @@ export default function ConfigurationGroups({
     const { data } = await axios.get<ConfigurationGroup[]>("");
     setGroups(data);
     if (selected) {
-      onChange(data.some((group) => group.id === selected) ? selected : "", data);
+      onChange(
+        data.some((group) => group.id === selected) ? selected : "",
+        data,
+      );
     }
   };
   useEffect(() => {
-    void load().catch(() => setError("Could not load configuration groups."));
+    const controller = new AbortController();
+    void axios
+      .get<ConfigurationGroup[]>("", { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          setGroups(data);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setError("Could not load configuration groups.");
+        }
+      });
+    return () => {
+      controller.abort();
+    };
   }, []);
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -37,15 +56,18 @@ export default function ConfigurationGroups({
     setBusy(true);
     setError("");
     try {
-      const { data } = editing.id
-        ? await axios.put(`${editing.id}`, { name: editing.name.trim() })
-        : await axios.post("", { name: editing.name.trim() });
+      if (editing.id) {
+        await axios.put(editing.id, { name: editing.name.trim() });
+      } else {
+        await axios.post("", { name: editing.name.trim() });
+      }
       await load();
       setEditing(null);
-    } catch (failure: any) {
+    } catch (failure) {
       setError(
-        failure.response?.data?.message ??
-          "Could not save configuration group.",
+        (isAxiosError<{ message?: string }>(failure)
+          ? failure.response?.data?.message
+          : undefined) ?? "Could not save configuration group.",
       );
     } finally {
       setBusy(false);
@@ -58,10 +80,11 @@ export default function ConfigurationGroups({
       await axios.delete(`${removing?.id}`);
       await load("");
       setRemoving(null);
-    } catch (failure: any) {
+    } catch (failure) {
       setError(
-        failure.response?.data?.message ??
-          "Could not delete configuration group.",
+        (isAxiosError<{ message?: string }>(failure)
+          ? failure.response?.data?.message
+          : undefined) ?? "Could not delete configuration group.",
       );
     } finally {
       setBusy(false);

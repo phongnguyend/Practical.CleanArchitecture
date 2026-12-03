@@ -18,7 +18,7 @@ const ListUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | undefined>();
+  const [errorMessage] = useState<string | undefined>();
 
   const deleteUser = (user: User) => {
     setShowDeleteModal(true);
@@ -43,12 +43,6 @@ const ListUsers: React.FC = () => {
     }
   };
 
-  const formatDateTime = (value: string) => {
-    if (!value) return value;
-    const date = new Date(value);
-    return date.toLocaleDateString() + " " + date.toLocaleTimeString();
-  };
-
   const fetchUsers = useCallback(async () => {
     try {
       const response = await axios.get("");
@@ -66,7 +60,10 @@ const ListUsers: React.FC = () => {
   const rows = users?.map((user: User) => (
     <tr key={user.id}>
       <td>
-        <Link href={"/users/" + user.id}><ActionIcon action="view" />{user.userName}</Link>
+        <Link href={"/users/" + user.id}>
+          <ActionIcon action="view" />
+          {user.userName}
+        </Link>
       </td>
       <td>{user.email}</td>
       <td>
@@ -101,7 +98,10 @@ const ListUsers: React.FC = () => {
   const deleteModal = (
     <Modal show={showDeleteModal} onHide={deleteCanceled}>
       <Modal.Header closeButton>
-        <Modal.Title><ActionIcon action="delete" />Delete User</Modal.Title>
+        <Modal.Title>
+          <ActionIcon action="delete" />
+          Delete User
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
         Are you sure you want to delete
@@ -122,7 +122,8 @@ const ListUsers: React.FC = () => {
     <div>
       <div className="card">
         <div className="card-header">
-          <ActionIcon action="users" />{pageTitle}
+          <ActionIcon action="users" />
+          {pageTitle}
           <Link
             className="btn btn-primary"
             style={{ float: "right" }}

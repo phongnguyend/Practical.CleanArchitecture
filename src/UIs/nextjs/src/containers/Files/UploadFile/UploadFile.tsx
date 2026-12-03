@@ -72,10 +72,12 @@ const UploadFile = () => {
 
   const checkFieldValidity = (
     name: keyof typeof state.controls,
-    value: string | boolean
+    value: string | boolean,
   ) => {
     const control = state.controls[name];
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -98,7 +100,7 @@ const UploadFile = () => {
   };
 
   const handleFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    var formFile = event.target.files?.item(0) || null;
+    const formFile = event.target.files?.item(0) || null;
     setState({ ...state, formFile: formFile, hasFile: !!formFile });
     setFile({
       ...file,
@@ -110,11 +112,11 @@ const UploadFile = () => {
     event.preventDefault();
     setState({ ...state, submitted: true });
     let isValid = true;
-    for (let fieldName in state.controls) {
+    for (const fieldName in state.controls) {
       isValid =
         checkFieldValidity(
           fieldName as keyof typeof state.controls,
-          file[fieldName as keyof typeof file]
+          file[fieldName as keyof typeof file],
         ) && isValid;
     }
 
@@ -127,7 +129,7 @@ const UploadFile = () => {
         formData.append("encrypted", file.encrypted.toString());
         const response = await axios.post("", formData);
         setFile(response.data);
-        setState(current => ({ ...current, saved: true }));
+        setState((current) => ({ ...current, saved: true }));
 
         router.push("/files/edit/" + response.data.id);
       } catch (error) {
@@ -138,7 +140,10 @@ const UploadFile = () => {
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="upload" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="upload" />
+        {state.title}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -203,7 +208,15 @@ const UploadFile = () => {
               File
             </label>
             <div className="col-sm-10">
-              <FilePicker id="formFile" name="formFile" label="File to upload" hint="Any file type" file={state.formFile} invalid={state.submitted && !state.hasFile} onChange={handleFileInput} />
+              <FilePicker
+                id="formFile"
+                name="formFile"
+                label="File to upload"
+                hint="Any file type"
+                file={state.formFile}
+                invalid={state.submitted && !state.hasFile}
+                onChange={handleFileInput}
+              />
             </div>
           </div>
           <div className="mb-3 row">
@@ -226,7 +239,9 @@ const UploadFile = () => {
               className="col-sm-2 col-form-label"
             ></label>
             <div className="col-sm-10">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>
