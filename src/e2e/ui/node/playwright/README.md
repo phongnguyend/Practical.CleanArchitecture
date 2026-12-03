@@ -193,7 +193,7 @@ Required-field and dialog checks can also be reused:
 npx playwright test --headed --grep 'empty form|empty username|missing required fields|required field and keyboard'
 ~~~
 
-These commands cover the Blazor integration verified here. Full CRUD, import, download and audit-viewer parity is not implied: older Blazor screens still differ, and the general API fixture used by those tests currently supports the JavaScript clients' bearer/cookie authentication, not Blazor Server's protected token storage. Blazor's notification-hub toast scenario is explicitly skipped because these hosts do not implement that client feature.
+Both Blazor hosts use the shared product CRUD, import/export, clock and notification tests. The Home clock displays browser-local time and advances every second. Notification tests verify the authenticated hub connection and dismissal of its connection toast. Blazor fixture setup uses `E2E_API_TOKEN` while browser authentication still goes through Identity Server.
 
 Headed runs (--headed or --ui) explicitly maximize each Chromium window through CDP, verify its maximized state, and use the actual window viewport. Headless runs keep the deterministic Desktop Chrome viewport.
 

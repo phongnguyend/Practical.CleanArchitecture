@@ -2,6 +2,11 @@
 <div class="ui-shell">
 <a class="skip-link" href="#main-content" @onclick="FocusContent" @onclick:preventDefault="true">Skip to content</a>
 <NavMenu />
+<AuthorizeView>
+    <Authorized>
+        <Notification />
+    </Authorized>
+</AuthorizeView>
 <main @ref="Content" id="main-content" tabindex="-1" class="application-content">
     @Body
 </main>
