@@ -6,7 +6,7 @@ React/TypeScript frontend served through the [YARP BFF](../ReverseProxy.Yarp/Pro
 
 These frontends were last verified with Node.js 24 and npm. Start the API and Identity Server before testing authenticated features; their default local addresses are `https://localhost:44312` and `https://localhost:44367`. Use the backend's development certificate setup and an account with the required permissions.
 
-The BFF targets .NET 10. From the repository root, start Vite in one terminal:
+The BFF targets .NET 11, with its SDK selected by `../global.json`. From the repository root, start Vite in one terminal:
 
 ```powershell
 cd src/UIs/bff/reactjs
@@ -17,7 +17,8 @@ npm run dev
 In another terminal, from the repository root:
 
 ```powershell
-dotnet run --project src/UIs/bff/ReverseProxy.Yarp --launch-profile https
+cd src/UIs/bff/ReverseProxy.Yarp
+dotnet run --launch-profile https
 ```
 
 Open **`https://localhost:44348`**. The current out-of-process BFF forwards frontend requests to Vite on `http://localhost:3000`. Standalone React and Next.js share that Vite port by default; stop them first.
