@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build-env
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build-env
 WORKDIR /source
 
 # Build context: src. Preserve the project-reference directory structure.
@@ -17,7 +17,7 @@ COPY Monolith/ /source/Monolith/
 COPY UIs/blazor/ /source/UIs/blazor/
 RUN dotnet publish ClassifiedAds.BlazorServerSide/ClassifiedAds.BlazorServerSide.csproj --no-restore -c Release -o /out
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /ClassifiedAds.Monolith
 COPY --from=build-env /out .
 ENTRYPOINT ["dotnet", "ClassifiedAds.BlazorServerSide.dll"]

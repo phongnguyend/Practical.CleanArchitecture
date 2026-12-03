@@ -26,22 +26,17 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
-    - name: Setup .NET Core
+    - name: Setup Blazor SDK and .NET 10 for CheckNugetPackages
       uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: 10.0.100
+        global-json-file: src/UIs/blazor/global.json
+        dotnet-version: '10.0.x'
 
     - name: dotnet restore
       run: dotnet restore
 
     - name: dotnet list package --vulnerable
       run: dotnet list package --vulnerable
-
-    # Setup .NET 8 for CheckNugetPackages tool
-    # - name: Setup .NET 8
-    #   uses: actions/setup-dotnet@v5
-    #   with:
-    #     dotnet-version: 8.0.x
 
     # Install CheckNugetPackages tool
     - name: Install CheckNugetPackages tool

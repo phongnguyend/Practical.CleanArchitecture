@@ -10,7 +10,7 @@ for (const channel of ['email', 'sms'] as const) {
       await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Admin', exact: true }).click();
       await page.getByRole('link', { name: 'Playgrounds', exact: true }).last().click();
       await page.getByRole('link', { name, exact: true }).click();
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
       await expect(page.getByLabel('Message', { exact: true })).toHaveAttribute('maxlength', channel === 'email' ? '10000' : '1600');
       await page.getByRole('button', { name: 'Queue message', exact: true }).click();
       await expect(page.getByText('Complete all required fields.', { exact: true })).toBeVisible();
