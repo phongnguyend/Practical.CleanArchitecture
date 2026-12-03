@@ -27,7 +27,7 @@ export const apps = definitions.filter(app => selected.includes(app.name)).map(a
     }
     const project = app.name === 'blazor-server' ? 'ClassifiedAds.BlazorServerSide' : 'ClassifiedAds.BlazorWebAssembly';
     return { ...app, serverURL, directory: 'blazor/' + project,
-      devServerURL: serverURL, authMode: 'blazor', notificationHub: false,
+      devServerURL: serverURL, authMode: 'blazor', notificationHub: true,
       csrfCookie: undefined, csrfHeader: undefined,
       command: 'dotnet run --no-build --launch-profile https' };
   }

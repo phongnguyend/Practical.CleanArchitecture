@@ -1,0 +1,42 @@
+@using System
+@using System.Threading.Tasks
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<time @ref="_element" aria-label="Current date and time"></time>
+
+@code {
+    private ElementReference _element;
+    private IJSObjectReference _module;
+    private IJSObjectReference _timer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/timer.js");
+            _timer = await _module.InvokeAsync<IJSObjectReference>("start", _element);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_timer != null)
+            {
+                await _timer.InvokeVoidAsync("dispose");
+                await _timer.DisposeAsync();
+            }
+
+            if (_module != null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser removes the timer when its element is detached.
+        }
+    }
+}

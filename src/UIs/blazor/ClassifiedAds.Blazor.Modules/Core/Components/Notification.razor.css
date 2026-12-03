@@ -1,0 +1,7 @@
+.notification-toasts { position: fixed; bottom: 1rem; right: 1rem; width: min(24rem, calc(100vw - 2rem)); z-index: 2000; display: grid; gap: .75rem; pointer-events: none; }
+.notification-toast { display: flex; align-items: flex-start; gap: .75rem; padding: 1rem; border: 1px solid var(--ui-border, #d8e1ee); border-left: 4px solid #2563eb; border-radius: .75rem; background: var(--ui-surface, #fff); color: var(--ui-text, #17233b); box-shadow: 0 8px 28px #0002; pointer-events: auto; overflow-wrap: anywhere; }
+.notification-toast-success { border-left-color: #16a34a; }
+.notification-toast-error { border-left-color: #dc2626; }
+.notification-toast > span { flex: 1; min-width: 0; }
+.notification-toast button { background: transparent; color: inherit; border: 0; border-radius: .25rem; padding: .25rem; cursor: pointer; }
+.notification-toast button:focus-visible { outline: 2px solid var(--ui-accent, #2563eb); outline-offset: 2px; }

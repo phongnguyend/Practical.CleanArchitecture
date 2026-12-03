@@ -40,5 +40,17 @@ test('System appearance follows the browser color scheme', async ({ app, page })
 test('notification hub connects and shows a toast', async ({ page }, info) => {
   test.skip(info.project.metadata.notificationHub === false, 'This application has no notification-hub client yet');
   await page.goto('/');
-  await expect(page.getByText('Connected to NotificationHub', { exact: true })).toBeVisible({ timeout: 30_000 });
+  const message = page.getByText('Connected to NotificationHub', { exact: true });
+  await expect(message).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Dismiss.*notification/i }).first().click();
+  await expect(message).toBeHidden();
+});
+
+
+test('home timer advances every second', async ({ app, page }) => {
+  await app.open('Home');
+  const timer = page.locator('.card-header').getByText(/^\s*\d{4}-\d{2}-\d{2}\s+\d{2}:\s*\d{2}:\s*\d{2}\s*$/).first();
+  await expect(timer).toBeVisible();
+  const initial = await timer.textContent();
+  await expect.poll(() => timer.textContent()).not.toBe(initial);
 });

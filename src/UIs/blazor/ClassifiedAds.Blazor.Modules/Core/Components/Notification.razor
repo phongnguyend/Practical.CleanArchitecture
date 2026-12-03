@@ -1,0 +1,190 @@
+@using System
+@using System.Collections.Generic
+@using System.Threading
+@using System.Threading.Tasks
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.Extensions.Configuration
+@implements IAsyncDisposable
+@inject IConfiguration Configuration
+@inject ITokenManager TokenManager
+
+<div class="notification-toasts" aria-label="Notifications">
+    @foreach (var toast in _toasts)
+    {
+        <div @key="toast" class="notification-toast notification-toast-@toast.Kind" role="@(toast.Kind == "error" ? "alert" : "status")"
+             @onmouseenter="(() => toast.Paused = true)" @onmouseleave="(() => toast.Paused = false)"
+             @onfocusin="(() => toast.Paused = true)" @onfocusout="(() => toast.Paused = false)">
+            <ActionIcon Name="@(toast.Kind == "error" ? "warning" : toast.Kind == "success" ? "check" : "info")" />
+            <span>@toast.Message</span>
+            <button type="button" aria-label="Dismiss notification" @onclick="(() => _toasts.Remove(toast))"><ActionIcon Name="x" /></button>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly List<Toast> _toasts = new();
+    private HubConnection _connection;
+    private Task _connecting;
+    private Task _expiry;
+    private bool _disposed;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var endpoint = Configuration["ResourceServer:NotificationEndpoint"];
+            if (string.IsNullOrWhiteSpace(endpoint))
+            {
+                endpoint = Configuration["ResourceServer:Endpoint"]?.TrimEnd('/') + "/hubs/notification";
+            }
+
+            _connection = new HubConnectionBuilder()
+                .WithUrl(endpoint, options => options.AccessTokenProvider = GetAccessToken)
+                .WithAutomaticReconnect()
+                .Build();
+            _connection.On<string>("ReceiveMessage", message => ShowToast("info", "Received Message from NotificationHub: " + message));
+            _connection.Reconnecting += error => ShowToast("error", "Connection to NotificationHub lost. Reconnecting...");
+            _connection.Reconnected += id => ShowToast("success", "Connected to NotificationHub");
+            _connection.Closed += error =>
+            {
+                if (!_disposed)
+                {
+                    _connecting = Connect();
+                }
+
+                return Task.CompletedTask;
+            };
+            _expiry = ExpireToasts();
+            _connecting = Connect();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task<string> GetAccessToken()
+    {
+        var token = await TokenManager.GetToken();
+        if (token?.TokenExpired == true)
+        {
+            await TokenManager.RefreshToken();
+            token = await TokenManager.GetToken();
+        }
+
+        return token?.AccessToken;
+    }
+
+    private async Task Connect()
+    {
+        var reportedFailure = false;
+        while (!_disposed)
+        {
+            try
+            {
+                await _connection.StartAsync(_lifetime.Token);
+                await ShowToast("success", "Connected to NotificationHub");
+                return;
+            }
+            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception)
+            {
+                if (!reportedFailure)
+                {
+                    await ShowToast("error", "Cannot connect to NotificationHub");
+                    reportedFailure = true;
+                }
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), _lifetime.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    private Task ShowToast(string kind, string message) => InvokeAsync(() =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_toasts.Count == 5)
+        {
+            _toasts.RemoveAt(0);
+        }
+
+        _toasts.Add(new Toast { Kind = kind, Message = message });
+        StateHasChanged();
+    });
+
+    private async Task ExpireToasts()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_lifetime.Token))
+            {
+                await InvokeAsync(() =>
+                {
+                    foreach (var toast in _toasts)
+                    {
+                        if (!toast.Paused)
+                        {
+                            toast.Remaining--;
+                        }
+                    }
+
+                    if (_toasts.RemoveAll(toast => toast.Remaining <= 0) > 0)
+                    {
+                        StateHasChanged();
+                    }
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Component disposal cancels expiry.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _lifetime.Cancel();
+        if (_connecting != null)
+        {
+            await _connecting;
+        }
+
+        if (_expiry != null)
+        {
+            await _expiry;
+        }
+
+        if (_connection != null)
+        {
+            await _connection.DisposeAsync();
+        }
+
+        _lifetime.Dispose();
+    }
+
+    private sealed class Toast
+    {
+        public string Kind { get; set; }
+
+        public string Message { get; set; }
+
+        public int Remaining { get; set; } = 8;
+
+        public bool Paused { get; set; }
+    }
+}
