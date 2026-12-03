@@ -101,15 +101,6 @@ const AddUser = () => {
 
   const [user, setUser] = useState(defaulUser);
 
-  const fetchUser = async (id: string) => {
-    try {
-      const response = await axios.get(id);
-      setUser(response.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const saveUser = async (user: User) => {
     try {
       const response = user.id
@@ -122,11 +113,25 @@ const AddUser = () => {
   };
 
   useEffect(() => {
-    if (id && typeof id === "string") {
-      fetchUser(id);
-      setState({ ...state, title: "Edit User" });
+    const controller = new AbortController();
+    if (typeof id === "string") {
+      void axios
+        .get(id, { signal: controller.signal })
+        .then((response) => {
+          if (!controller.signal.aborted) {
+            setUser(response.data);
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            console.log(error);
+          }
+        });
     }
-  }, []);
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
 
   const fieldChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
     let value: string | boolean | number = event.target.value;
@@ -152,11 +157,13 @@ const AddUser = () => {
 
   const checkFieldValidity = (
     name: string,
-    value: string | boolean | number
+    value: string | boolean | number,
   ) => {
     const control = state.controls[name];
 
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -199,7 +206,10 @@ const AddUser = () => {
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="users" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="users" />
+        {id ? "Edit User" : "Add User"}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -377,7 +387,9 @@ const AddUser = () => {
               className="col-sm-3 col-form-label"
             ></label>
             <div className="col-sm-9">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>

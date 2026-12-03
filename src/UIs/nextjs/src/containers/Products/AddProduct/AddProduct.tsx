@@ -12,8 +12,8 @@ import ActionIcon from "../../../components/ActionIcon/ActionIcon";
 interface Product {
   id?: string;
   name: string;
+  code: string;
   description: string;
-  [key: string]: any;
 }
 
 const AddProduct = () => {
@@ -64,20 +64,12 @@ const AddProduct = () => {
 
   const [product, setProduct] = useState<Product>({
     name: "",
+    code: "",
     description: "",
   });
 
   const { id } = useParams();
   const router = useRouter();
-
-  const fetchProduct = async (id: string) => {
-    try {
-      const response = await axios.get(id);
-      setProduct(response.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
   const saveProduct = async (product: Product) => {
     try {
@@ -92,18 +84,32 @@ const AddProduct = () => {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     if (id && typeof id === "string") {
-      setState({ ...state, title: "Edit Product" });
-      fetchProduct(id);
+      void axios
+        .get(id, { signal: controller.signal })
+        .then((response) => {
+          if (!controller.signal.aborted) {
+            setProduct(response.data);
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            console.log(error);
+          }
+        });
     }
-  }, []);
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
 
   const fieldChanged = (
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     checkFieldValidity(
       event.target.name as keyof typeof state.controls,
-      event.target.value
+      event.target.value,
     );
     setProduct({
       ...product,
@@ -113,7 +119,7 @@ const AddProduct = () => {
 
   const checkFieldValidity = (
     name: keyof typeof state.controls,
-    value: string
+    value: string,
   ) => {
     const control = state.controls[name];
     const rules = control.validation;
@@ -141,7 +147,7 @@ const AddProduct = () => {
       isValid =
         checkFieldValidity(
           fieldName as keyof typeof state.controls,
-          product[fieldName]
+          product[fieldName as keyof typeof state.controls],
         ) && isValid;
     }
 
@@ -152,7 +158,10 @@ const AddProduct = () => {
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="products" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="products" />
+        {id ? "Edit Product" : "Add Product"}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -245,7 +254,9 @@ const AddProduct = () => {
               className="col-sm-2 col-form-label"
             ></label>
             <div className="col-sm-10">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>

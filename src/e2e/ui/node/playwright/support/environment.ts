@@ -40,7 +40,7 @@ export const apps = definitions.filter(app => selected.includes(app.name)).map(a
       command: `npm run dev -- --host localhost --port ${new URL(process.env.E2E_BFF_REACTJS_DEV_URL || 'http://localhost:3000').port} --strictPort` };
   }
   if (app.name === 'nextjs' && serverURL !== app.url) throw new Error('Next.js requires its real server URL; origin forwarding is not supported for cookie authentication.');
-  if (app.name === 'nextjs') return { ...app, serverURL, directory: app.name, devServerURL: serverURL, csrfCookie: undefined, csrfHeader: undefined, authMode: 'cookie', notificationHub: false, command: `npx next dev --turbopack --hostname localhost --port ${port}` };
+  if (app.name === 'nextjs') return { ...app, serverURL, directory: app.name, devServerURL: serverURL, csrfCookie: undefined, csrfHeader: undefined, authMode: 'cookie', notificationHub: true, command: `npx next dev --turbopack --hostname localhost --port ${port}` };
   return { ...app, serverURL, directory: app.name, devServerURL: serverURL, csrfCookie: undefined, csrfHeader: undefined, authMode: 'bearer', notificationHub: true, command: `npm run ${app.script} -- --host localhost --port ${port}${app.script === 'dev' ? ' --strictPort' : ''}` };
 });
 export const apiUrl = (process.env.E2E_API_URL || 'https://localhost:44312/api/').replace(/\/?$/, '/');

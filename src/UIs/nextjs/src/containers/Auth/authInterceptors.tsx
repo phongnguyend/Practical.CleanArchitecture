@@ -16,15 +16,14 @@ const addAuthInterceptors = (axios: AxiosInstance) => {
       return response;
     },
     (error) => {
-      if (401 === error.response.status) {
+      if (401 === error.response?.status) {
         const returnUrl = window.location.href;
-        window.location.href = `/login?returnUrl=${encodeURIComponent(
-          returnUrl
-        )}`;
-      } else {
-        return Promise.reject(error);
+        const loginUrl = new URL("/login", window.location.origin);
+        loginUrl.searchParams.set("returnUrl", returnUrl);
+        window.location.assign(loginUrl);
       }
-    }
+      return Promise.reject(error);
+    },
   );
 };
 

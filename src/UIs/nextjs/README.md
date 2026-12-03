@@ -28,9 +28,10 @@ Configure environment variables in an untracked `.env.local` or in the server en
 | `NEXT_PUBLIC_OAUTH_CLIENT_ID` | `ClassifiedAds.React` |
 | `NEXT_PUBLIC_CURRENT_URL` | `http://localhost:3000/`; retain the trailing slash |
 | `NEXT_PUBLIC_RESOURCE_SERVER_ENDPOINT` | `https://localhost:44312`; the proxy appends `/api/` |
+| `NOTIFICATION_ENDPOINT` | Optional server-only hub URL; defaults to the resource server plus `/hubs/notification` |
 | `ENCRYPTION_SECRET` | Set a private random secret of at least 32 characters; do not use the development fallback for deployment |
 
-The UI origin must match the client's registered callback and logout URLs. The server exchanges the OIDC code, handles `/login` and `/logout`, and forwards `/api/*` requests to the backend. Unlike the other UIs, this app currently has no notification-hub client.
+The UI origin must match the client's registered callback and logout URLs. The server exchanges the OIDC code, handles `/login` and `/logout`, and forwards `/api/*` requests to the backend. The authenticated layout connects to `/hubs/notification` over WebSockets and displays connection and `ReceiveMessage` toasts. `src/proxy.ts` decrypts the HTTP-only session cookie, attaches the bearer token to upstream requests, and rejects cross-origin hub requests. Browser JavaScript never reads the access token.
 
 ## Build and checks
 
@@ -41,7 +42,9 @@ npm start
 
 The build creates `.next/` output and includes TypeScript checking. Deploy with a Next.js server and HTTPS: the cookie authentication and API routes require server execution, and production authentication cookies are secure. This app is not a static SPA export. The layout uses `next/font/google`, so building requires access to its configured font sources.
 
-The existing `lint` script still invokes `next lint`, which the installed Next.js CLI no longer provides. Its ESLint configuration needs review before documenting a working lint command. There is no npm unit-test script.
+Run `npm run lint` for ESLint checks. The configuration uses Next.js's native flat presets. Use `npm run lint -- --max-warnings 0` to require a clean lint result. There is no npm unit-test script.
+
+Type checking uses the stable TypeScript 7 CLI through the `@typescript/native` npm alias. The `typescript` alias supplies Microsoft's TypeScript 6 compatibility API for tools such as typescript-eslint that do not yet support the TypeScript 7 API.
 
 ## End-to-end tests
 
@@ -56,8 +59,12 @@ npm run test:headed -- --project=nextjs
 
 `E2E_START_SERVERS=1` manages the frontend development server. CRUD tests require `E2E_ALLOW_WRITES=1` against a disposable backend; PDF export also requires the conversion service and `E2E_PDF=1`. See the suite README for reports and the recorded verification results.
 
-The notification-hub scenario is explicitly skipped for Next.js. API fixture setup uses its real cookie-authenticated proxy, including byte-preserving file uploads/downloads.
+The shared notification-hub scenario verifies connection, dismissal, and a WebSocket URL without a bearer token. API fixture setup uses its real cookie-authenticated proxy, including byte-preserving file uploads/downloads.
 
 ## Browser notifications
 
 See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+
+The notification proxy requires a self-hosted Next.js Node server (development or `next start`) and a hosting ingress that supports WebSocket upgrades. A static export or serverless platform without WebSocket forwarding cannot host this path. For local E2E runs, set `NODE_EXTRA_CA_CERTS` to the PEM development certificate so Node trusts Identity Server and the notification service.
+
+Run production behind HTTPS/WSS. Production session cookies are `Secure`; a plain-HTTP `next start` may complete localhost sign-in but the browser will omit that cookie from a `ws://` upgrade. Do not disable the secure-cookie flag to work around this. Configure `NEXT_PUBLIC_CURRENT_URL` to the public HTTPS origin and register its OIDC callback/logout URLs before deployment.

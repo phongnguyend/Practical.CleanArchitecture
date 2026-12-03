@@ -1,12 +1,31 @@
-export const updateObject = (oldObject: any, updatedProperties: any) => {
+export const updateObject = <T extends object, U extends object>(
+  oldObject: T,
+  updatedProperties: U,
+) => {
   return {
     ...oldObject,
     ...updatedProperties,
   };
 };
 
-export const checkValidity = (value: any, rules: any) => {
-  let rs: any = { isValid: true };
+interface ValidationRules {
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  isEmail?: boolean;
+  isNumeric?: boolean;
+}
+
+export const checkValidity = (input: unknown, rules?: ValidationRules) => {
+  const value = input == null ? "" : String(input);
+  const rs = {
+    isValid: true,
+    required: false,
+    minLength: false,
+    maxLength: false,
+    email: false,
+    numeric: false,
+  };
   if (!rules) {
     return rs;
   }

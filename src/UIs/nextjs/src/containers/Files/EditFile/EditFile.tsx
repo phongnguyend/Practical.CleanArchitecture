@@ -103,15 +103,22 @@ const EditFile = ({}) => {
   useEffect(() => {
     let active = true;
     if (typeof id === "string") {
-      axios.get(id).then(response => {
-        if (active) setFile(response.data);
-      }).catch(() => {});
+      axios
+        .get(id)
+        .then((response) => {
+          if (active) {
+            setFile(response.data);
+          }
+        })
+        .catch(() => {});
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const fieldChanged = (
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const fieldName = event.target.name as keyof typeof state.controls;
     checkFieldValidity(fieldName, event.target.value);
@@ -124,7 +131,7 @@ const EditFile = ({}) => {
 
   const checkFieldValidity = (
     name: keyof typeof state.controls,
-    value: any
+    value: string | undefined,
   ) => {
     const control = state.controls[name];
     const rules = control.validation;
@@ -149,9 +156,9 @@ const EditFile = ({}) => {
     event.preventDefault();
     setState({ ...state, submitted: true });
     let isValid = true;
-    for (let fieldName in state.controls) {
+    for (const fieldName in state.controls) {
       const key = fieldName as keyof typeof state.controls;
-      const value = (file as any)[fieldName];
+      const value = file[key];
       isValid = checkFieldValidity(key, value) && isValid;
     }
 
@@ -165,20 +172,25 @@ const EditFile = ({}) => {
       const response = await axios.get(file.id + "/auditLogs");
       setAuditLogs(response.data);
       setState({ ...state, showAuditLogsModal: true });
-    } catch (error) {
+    } catch {
       //
     }
   };
 
   const formatDateTime = (value: string) => {
-    if (!value) return value;
+    if (!value) {
+      return value;
+    }
     const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="files" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="files" />
+        {state.title}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -272,7 +284,9 @@ const EditFile = ({}) => {
               className="col-sm-2 col-form-label"
             ></label>
             <div className="col-sm-10">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>
@@ -301,7 +315,9 @@ const EditFile = ({}) => {
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
       <td style={{ color: auditLog.highLight.name ? "red" : "" }}>
         {auditLog.data.name}
       </td>
@@ -322,7 +338,12 @@ const EditFile = ({}) => {
       show={state.showAuditLogsModal}
       onHide={() => setState({ ...state, showAuditLogsModal: false })}
     >
-      <Modal.Header closeButton><Modal.Title><ActionIcon action="audit" />Audit Logs</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <ActionIcon action="audit" />
+          Audit Logs
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
         <div className="table-responsive">
           <table className="table">

@@ -29,12 +29,27 @@ const Nav = ({ isAuthenticated }: NavProps) => {
           {pageTitle}
         </Link>
         <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
-          {!isAuthenticated ? <Link className="nav-link" href="/login"><ActionIcon action="login" /> Login</Link> : null}
-          {isAuthenticated ? <Link className="nav-link" href="/logout" onClick={async event => {
-            event.preventDefault();
-            await (await import("../../web-push")).stopBrowserPush();
-            window.location.assign("/logout");
-          }}><ActionIcon action="logout" /> Logout</Link> : null}
+          {!isAuthenticated ? (
+            <Link className="nav-link" href="/login">
+              <ActionIcon action="login" /> Login
+            </Link>
+          ) : null}
+          {isAuthenticated ? (
+            <Link
+              className="nav-link"
+              href="/logout"
+              onClick={async (event) => {
+                event.preventDefault();
+                await (await import("../../web-push")).stopBrowserPush();
+                // OIDC logout requires a full document navigation to the server route.
+                window.location.assign(
+                  new URL("/logout", window.location.origin),
+                );
+              }}
+            >
+              <ActionIcon action="logout" /> Logout
+            </Link>
+          ) : null}
           <ThemeSwitcher />
         </div>
       </div>
@@ -53,7 +68,9 @@ const Nav = ({ isAuthenticated }: NavProps) => {
         </li>
         <li>
           <Link
-            className={isActive("/configurationgroups") ? "nav-link active" : "nav-link"}
+            className={
+              isActive("/configurationgroups") ? "nav-link active" : "nav-link"
+            }
             href="/configurationgroups"
           >
             <ActionIcon action="settings" /> Configuration Groups
@@ -83,7 +100,14 @@ const Nav = ({ isAuthenticated }: NavProps) => {
             <ActionIcon action="users" /> Users
           </Link>
         </li>
-        <li><Link className={isActive("/roles") ? "nav-link active" : "nav-link"} href="/roles"><ActionIcon action="roles" /> Roles</Link></li>
+        <li>
+          <Link
+            className={isActive("/roles") ? "nav-link active" : "nav-link"}
+            href="/roles"
+          >
+            <ActionIcon action="roles" /> Roles
+          </Link>
+        </li>
         <li>
           <Link
             className={isActive("/auditlogs") ? "nav-link active" : "nav-link"}
@@ -93,7 +117,14 @@ const Nav = ({ isAuthenticated }: NavProps) => {
           </Link>
         </li>
 
-      <li><Link className={isActive("/admin") ? "nav-link active" : "nav-link"} href="/admin"><ActionIcon action="settings" /> Admin</Link></li>
+        <li>
+          <Link
+            className={isActive("/admin") ? "nav-link active" : "nav-link"}
+            href="/admin"
+          >
+            <ActionIcon action="settings" /> Admin
+          </Link>
+        </li>
       </ul>
     </nav>
   );

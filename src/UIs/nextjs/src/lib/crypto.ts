@@ -4,7 +4,6 @@
  */
 
 const ALGORITHM = "AES-GCM";
-const KEY_LENGTH = 256;
 const IV_LENGTH = 12; // 96 bits recommended for GCM
 
 /**
@@ -16,7 +15,7 @@ function getEncryptionKey(): string {
 
   if (!key) {
     console.warn(
-      "ENCRYPTION_SECRET not set in environment variables. Using default key. This is insecure for production!"
+      "ENCRYPTION_SECRET not set in environment variables. Using default key. This is insecure for production!",
     );
     // Default key - MUST be changed in production
     return "change-this-to-a-secure-random-32-character-key!!";
@@ -43,7 +42,7 @@ async function deriveKey(secret: string): Promise<CryptoKey> {
     keyMaterial,
     { name: ALGORITHM },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 
   return importedKey;
@@ -72,7 +71,7 @@ export async function encrypt(plaintext: string): Promise<string> {
         iv: iv,
       },
       key,
-      encodedPlaintext
+      encodedPlaintext,
     );
 
     // Combine IV and ciphertext
@@ -112,7 +111,7 @@ export async function decrypt(encryptedData: string): Promise<string> {
         iv: iv,
       },
       key,
-      ciphertext
+      ciphertext,
     );
 
     // Convert back to string
@@ -130,7 +129,7 @@ export async function decrypt(encryptedData: string): Promise<string> {
  * @returns true if data exists and can be decrypted, false otherwise
  */
 export async function isValidEncryptedToken(
-  encryptedData: string | undefined
+  encryptedData: string | undefined,
 ): Promise<boolean> {
   if (!encryptedData) {
     return false;

@@ -23,21 +23,27 @@ const ViewProduct = () => {
   const { id } = useParams();
   const router = useRouter();
   const [product, setProduct] = useState<Product | null>(null);
-  const fetchProduct = async (id: string) => {
-    try {
-      const response = await axios.get(id);
-      const fetchedProduct = response.data;
-      setProduct(fetchedProduct);
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
   useEffect(() => {
-    if (id && typeof id === "string") {
-      fetchProduct(id);
+    const controller = new AbortController();
+    if (typeof id === "string") {
+      void axios
+        .get(id, { signal: controller.signal })
+        .then((response) => {
+          if (!controller.signal.aborted) {
+            setProduct(response.data);
+          }
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) {
+            console.log(error);
+          }
+        });
     }
-  }, []);
+    return () => {
+      controller.abort();
+    };
+  }, [id]);
 
   const back = () => {
     router.push("/products");
@@ -45,7 +51,10 @@ const ViewProduct = () => {
 
   const page = product ? (
     <div className="card">
-      <div className="card-header"><ActionIcon action="products" />{"Product Detail: " + product.name}</div>
+      <div className="card-header">
+        <ActionIcon action="products" />
+        {"Product Detail: " + product.name}
+      </div>
 
       <div className="card-body">
         <div className="row">
