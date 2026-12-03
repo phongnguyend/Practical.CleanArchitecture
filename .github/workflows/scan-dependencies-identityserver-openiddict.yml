@@ -24,22 +24,18 @@ jobs:
 
     steps:
     - uses: actions/checkout@v2
-    - name: Setup .NET Core
-      uses: actions/setup-dotnet@v1
+    - name: Setup .NET 11 and .NET 10 for CheckNugetPackages
+      uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: 10.0.100
+        dotnet-version: |
+          10.0.x
+          11.0.x
 
     - name: dotnet restore
       run: dotnet restore
 
     - name: dotnet list package --vulnerable
       run: dotnet list package --vulnerable
-
-    # Setup .NET 8 for CheckNugetPackages tool
-    # - name: Setup .NET 8
-    #   uses: actions/setup-dotnet@v1
-    #   with:
-    #     dotnet-version: 8.0.x
 
     # Install CheckNugetPackages tool
     - name: Install CheckNugetPackages tool

@@ -45,10 +45,12 @@ jobs:
       API_ALLOW_EMAILS: '0'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
-      - name: Select .NET 10 SDK for repository-root commands
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Select .NET 11 SDK for repository-root commands
         run: |
           cp src/Microservices/global.json global.json
           dotnet --version
@@ -92,7 +94,7 @@ jobs:
 
       - name: Generate database migrations
         run: |
-          dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet tool install --global dotnet-ef --version 11.0.0
           for service in AuditLog Configuration Identity Notification Product Storage; do
             dotnet restore "src/Microservices/Services.${service}/ClassifiedAds.Services.${service}.Api"
             dotnet ef migrations add E2EInitial --context "${service}DbContext" --project "src/Microservices/Services.${service}/ClassifiedAds.Services.${service}.Api" --output-dir "Migrations/${service}Db"
