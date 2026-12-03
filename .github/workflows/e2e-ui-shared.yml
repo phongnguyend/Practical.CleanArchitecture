@@ -32,12 +32,12 @@ jobs:
       NG_CLI_ANALYTICS: 'false'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
             10.0.x
             11.0.x
-      - name: Select .NET 10 SDK for repository-root commands
+      - name: Select .NET 11 SDK for repository-root commands
         run: |
           cp src/ModularMonolith/global.json global.json
           dotnet --version
@@ -84,7 +84,7 @@ jobs:
 
       - name: Generate database migrations
         run: |
-          dotnet tool install --global dotnet-ef --version 10.0.10
+          dotnet tool install --global dotnet-ef --version 11.0.0
           dotnet restore src/ModularMonolith/ClassifiedAds.Migrator
           for module in AuditLog Configuration Identity Notification Product Storage; do
             dotnet ef migrations add E2EInitial --context "${module}DbContext" --project src/ModularMonolith/ClassifiedAds.Migrator --output-dir "Migrations/${module}Db"
