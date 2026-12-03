@@ -32,7 +32,7 @@ The default OIDC client is `ClassifiedAds.React`. Changing the UI origin require
 
 Static hosting must serve `index.html` for application routes. Configure production endpoints before building. The preview server is for local checks.
 
-The existing `lint` script uses ESLint, but the repository still has a legacy `.eslintrc.cjs` alongside ESLint 10. Migrate that configuration before relying on the lint command. There is no npm unit-test script; leftover scaffold test files are not the shared E2E runner.
+`npm run lint` uses ESLint flat configuration and requires zero warnings. `npm run lint:fix` applies automatic fixes. There is no npm unit-test script; leftover scaffold test files are not the shared E2E runner.
 
 ## End-to-end tests
 
@@ -89,3 +89,5 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 ## Browser notifications
 
 See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+
+Type checking uses the TypeScript 7 CLI through `@typescript/native`, while tooling retains the TypeScript 6 API. Existing strict type-check errors are separate from the passing lint and Vite build checks.

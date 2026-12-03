@@ -1,6 +1,12 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { AuditActionComponent } from "../../shared/audit-action.component";
 import { ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -19,7 +25,15 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./edit-file.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AuditActionComponent, CommonModule, FormsModule, RouterModule, ModalModule, NgIcon, ActionIconComponent],
+  imports: [
+    AuditActionComponent,
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    ModalModule,
+    NgIcon,
+    ActionIconComponent,
+  ],
 })
 export class EditFileComponent implements OnInit {
   file: IFile = {
@@ -40,7 +54,7 @@ export class EditFileComponent implements OnInit {
     private fileService: FileService,
     private router: Router,
     private route: ActivatedRoute,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit(): void {
@@ -69,7 +83,7 @@ export class EditFileComponent implements OnInit {
           this.isDirty = false;
           this.router.navigate(["/files"]);
         },
-        (error) => this.onHttpError(error)
+        (error) => this.onHttpError(error),
       );
     } else {
       this.postError = true;
@@ -77,7 +91,7 @@ export class EditFileComponent implements OnInit {
     }
   }
 
-  viewAuditLogs(template: TemplateRef<any>) {
+  viewAuditLogs(template: TemplateRef<unknown>) {
     this.fileService.getAuditLogs(this.file.id).subscribe({
       next: (logs) => {
         this.auditLogs = logs;
@@ -87,7 +101,7 @@ export class EditFileComponent implements OnInit {
     });
   }
 
-  onHttpError(errorResponse: any) {
+  onHttpError(errorResponse: HttpErrorResponse) {
     console.log("error: ", errorResponse);
     this.postError = true;
     this.postErrorMessage = errorResponse.error.errorMessage;

@@ -3,11 +3,19 @@
     <div class="card-header">
       <ActionIcon action="products" />{{ pageTitle }}
       <div style="float: right">
-        <button type="button" class="btn btn-secondary" @click="exportAsPdf"><ActionIcon action="export" />Export as Pdf</button>
-        <button type="button" class="btn btn-secondary" @click="exportAsCsv"><ActionIcon action="export" />Export as Csv</button>
+        <button type="button" class="btn btn-secondary" @click="exportAsPdf">
+          <ActionIcon action="export" />Export as Pdf
+        </button>
+        <button type="button" class="btn btn-secondary" @click="exportAsCsv">
+          <ActionIcon action="export" />Export as Csv
+        </button>
 
-        <button class="btn btn-primary" @click="openImportCsvModal()"><ActionIcon action="import" />Import Csv</button>
-        <router-link class="btn btn-primary" to="/products/add"><ActionIcon action="add" />Add Product</router-link>
+        <button class="btn btn-primary" @click="openImportCsvModal()">
+          <ActionIcon action="import" />Import Csv
+        </button>
+        <router-link class="btn btn-primary" to="/products/add"
+          ><ActionIcon action="add" />Add Product</router-link
+        >
       </div>
     </div>
     <div class="card-body">
@@ -28,7 +36,10 @@
             <tr>
               <th>
                 <button class="btn btn-primary" @click="toggleImage">
-                  <ActionIcon :action="showImage ? 'hide' : 'show'" />{{ showImage ? 'Hide' : 'Show' }} Image
+                  <ActionIcon :action="showImage ? 'hide' : 'show'" />{{
+                    showImage ? "Hide" : "Show"
+                  }}
+                  Image
                 </button>
               </th>
               <th>Product</th>
@@ -44,7 +55,9 @@
               <td>
                 <img
                   v-if="showImage"
-                  :src="product.imageUrl || '/img/icons/android-chrome-192x192.png'"
+                  :src="
+                    product.imageUrl || '/img/icons/android-chrome-192x192.png'
+                  "
                   :title="product.name"
                   :style="{
                     width: imageWidth + 'px',
@@ -53,7 +66,9 @@
                 />
               </td>
               <td>
-                <router-link :to="'/products/' + product.id"><ActionIcon action="view" />{{ product.name }}</router-link>
+                <router-link :to="'/products/' + product.id"
+                  ><ActionIcon action="view" />{{ product.name }}</router-link
+                >
               </td>
               <td>{{ uppercase(product.code) }}</td>
               <td>{{ product.description }}</td>
@@ -65,7 +80,9 @@
                 ></app-star>
               </td>
               <td>
-                <router-link class="btn btn-primary" :to="'/products/edit/' + product.id"
+                <router-link
+                  class="btn btn-primary"
+                  :to="'/products/edit/' + product.id"
                   ><ActionIcon action="edit" />Edit</router-link
                 >&nbsp;
                 <button
@@ -88,16 +105,26 @@
         </table>
       </div>
     </div>
-    <div v-if="errorMessage" class="alert alert-danger">Error: {{ errorMessage }}</div>
-    <AppModal v-model="modalDelete" title="Delete Product" @ok="deleteConfirmed">
+    <div v-if="errorMessage" class="alert alert-danger">
+      Error: {{ errorMessage }}
+    </div>
+    <AppModal
+      v-model="modalDelete"
+      title="Delete Product"
+      @ok="deleteConfirmed"
+    >
       <template #header><ActionIcon action="delete" />Delete Product</template>
       <p class="my-4">
         Are you sure you want to delete:
         <strong>{{ selectedProduct.name }}</strong>
       </p>
       <template #footer="{ ok, cancel }">
-        <button class="btn btn-secondary" @click="cancel()"><ActionIcon action="cancel" />No</button>
-        <button class="btn btn-primary" @click="ok()"><ActionIcon action="confirm" />Yes</button>
+        <button class="btn btn-secondary" @click="cancel()">
+          <ActionIcon action="cancel" />No
+        </button>
+        <button class="btn btn-primary" @click="ok()">
+          <ActionIcon action="confirm" />Yes
+        </button>
       </template>
     </AppModal>
     <AppModal v-model="modalAuditLogs" size="xl">
@@ -125,7 +152,9 @@
               <td :style="{ color: auditLog.highLight.name ? 'red' : '' }">
                 {{ auditLog.data.name }}
               </td>
-              <td :style="{ color: auditLog.highLight.description ? 'red' : '' }">
+              <td
+                :style="{ color: auditLog.highLight.description ? 'red' : '' }"
+              >
                 {{ auditLog.data.description }}
               </td>
             </tr>
@@ -135,165 +164,187 @@
     </AppModal>
     <AppModal v-model="modalImportCsv" title="Import Csv">
       <template #header><ActionIcon action="import" />Import Csv</template>
-      <form id="products-list-modal-form-1" @submit.prevent="confirmImportCsvFile">
+      <form
+        id="products-list-modal-form-1"
+        @submit.prevent="confirmImportCsvFile"
+      >
         <div class="mb-3 row">
           <div class="col-sm-12">
-            <FilePicker id="importingFile" name="importingFile" label="CSV file" hint="CSV files (.csv)" :file="importingFile" :invalid="isImportCsvFormSubmitted && !importingFile" @change="handleFileInput" accept=".csv,text/csv" />
+            <FilePicker
+              id="importingFile"
+              name="importingFile"
+              label="CSV file"
+              hint="CSV files (.csv)"
+              :file="importingFile"
+              :invalid="isImportCsvFormSubmitted && !importingFile"
+              @change="handleFileInput"
+              accept=".csv,text/csv"
+            />
           </div>
         </div>
-
       </form>
       <template #footer="{ cancel }">
-        <button type="button" class="btn btn-secondary" @click="cancel">Cancel</button>
-        <button type="submit" form="products-list-modal-form-1" class="btn btn-primary"><ActionIcon action="import" />Import</button>
+        <button type="button" class="btn btn-secondary" @click="cancel">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="products-list-modal-form-1"
+          class="btn btn-primary"
+        >
+          <ActionIcon action="import" />Import
+        </button>
       </template>
     </AppModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import AuditAction from '../../components/AuditAction.vue'
+defineOptions({ name: "AppProductsList" });
+import AuditAction from "../../components/AuditAction.vue";
 
-import AppModal from "../../components/Modal/Modal.vue"
-import FilePicker from '../../components/FilePicker.vue'
-import { ref, computed, onMounted } from 'vue'
-import axios from './axios'
-import logo from '../../assets/logo.png'
-import AppStar from '../../components/Star.vue'
-import type { IProduct } from './Product'
+import AppModal from "../../components/Modal/Modal.vue";
+import FilePicker from "../../components/FilePicker.vue";
+import { ref, computed, onMounted } from "vue";
+import axios from "./axios";
+
+import AppStar from "../../components/Star.vue";
+import type { IProduct } from "./Product";
 
 interface IAuditLog {
-  id: string
-  createdDateTime: string
-  userName: string
-  action: string
+  id: string;
+  createdDateTime: string;
+  userName: string;
+  action: string;
   highLight: {
-    code?: boolean
-    name?: boolean
-    description?: boolean
-  }
+    code?: boolean;
+    name?: boolean;
+    description?: boolean;
+  };
   data: {
-    code: string
-    name: string
-    description: string
-  }
+    code: string;
+    name: string;
+    description: string;
+  };
 }
 
-const pageTitle = ref('Product List')
-const showImage = ref(false)
-const imageWidth = ref(50)
-const imageMargin = ref(2)
-const products = ref<IProduct[]>([])
-const auditLogs = ref<IAuditLog[]>([])
-const selectedProduct = ref<IProduct>({} as IProduct)
-const listFilter = ref('')
-const errorMessage = ref('')
-const isImportCsvFormSubmitted = ref(false)
-const importingFile = ref<File | null>(null)
-const modalAuditLogs = ref(false)
-const modalDelete = ref(false)
-const modalImportCsv = ref(false)
+const pageTitle = ref("Product List");
+const showImage = ref(false);
+const imageWidth = ref(50);
+const imageMargin = ref(2);
+const products = ref<IProduct[]>([]);
+const auditLogs = ref<IAuditLog[]>([]);
+const selectedProduct = ref<IProduct>({} as IProduct);
+const listFilter = ref("");
+const errorMessage = ref("");
+const isImportCsvFormSubmitted = ref(false);
+const importingFile = ref<File | null>(null);
+const modalAuditLogs = ref(false);
+const modalDelete = ref(false);
+const modalImportCsv = ref(false);
 
 const filteredProducts = computed((): IProduct[] => {
   if (listFilter.value) {
     return products.value.filter(
       (product) =>
-        product.name.toLocaleLowerCase().indexOf(listFilter.value.toLocaleLowerCase()) !== -1
-    )
+        product.name
+          .toLocaleLowerCase()
+          .indexOf(listFilter.value.toLocaleLowerCase()) !== -1,
+    );
   }
-  return products.value
-})
+  return products.value;
+});
 
 const toggleImage = () => {
-  showImage.value = !showImage.value
-}
+  showImage.value = !showImage.value;
+};
 
 const onRatingClicked = (event: string) => {
-  pageTitle.value = 'Product List: ' + event
-}
+  pageTitle.value = "Product List: " + event;
+};
 
 const loadProducts = () => {
-  axios.get('').then((rs) => {
-    products.value = rs.data
-  })
-}
+  axios.get("").then((rs) => {
+    products.value = rs.data;
+  });
+};
 
 const deleteProduct = (product: IProduct) => {
-  selectedProduct.value = product
-  modalDelete.value = true
-}
+  selectedProduct.value = product;
+  modalDelete.value = true;
+};
 
 const deleteConfirmed = () => {
-  axios.delete(selectedProduct.value.id).then((rs) => {
-    loadProducts()
-  })
-}
+  axios.delete(selectedProduct.value.id).then(() => {
+    loadProducts();
+  });
+};
 
 const viewAuditLogs = (product: IProduct) => {
-  axios.get(product.id + '/auditLogs').then((rs) => {
-    auditLogs.value = rs.data
-    modalAuditLogs.value = true
-  })
-}
+  axios.get(product.id + "/auditLogs").then((rs) => {
+    auditLogs.value = rs.data;
+    modalAuditLogs.value = true;
+  });
+};
 
 const exportAsPdf = () => {
-  axios.get('/ExportAsPdf', { responseType: 'blob' }).then((rs) => {
-    const url = window.URL.createObjectURL(rs.data)
-    const element = document.createElement('a')
-    element.href = url
-    element.download = 'Products.pdf'
-    document.body.appendChild(element)
-    element.click()
-  })
-}
+  axios.get("/ExportAsPdf", { responseType: "blob" }).then((rs) => {
+    const url = window.URL.createObjectURL(rs.data);
+    const element = document.createElement("a");
+    element.href = url;
+    element.download = "Products.pdf";
+    document.body.appendChild(element);
+    element.click();
+  });
+};
 
 const exportAsCsv = () => {
-  axios.get('/ExportAsCsv', { responseType: 'blob' }).then((rs) => {
-    const url = window.URL.createObjectURL(rs.data)
-    const element = document.createElement('a')
-    element.href = url
-    element.download = 'Products.csv'
-    document.body.appendChild(element)
-    element.click()
-  })
-}
+  axios.get("/ExportAsCsv", { responseType: "blob" }).then((rs) => {
+    const url = window.URL.createObjectURL(rs.data);
+    const element = document.createElement("a");
+    element.href = url;
+    element.download = "Products.csv";
+    document.body.appendChild(element);
+    element.click();
+  });
+};
 
 const openImportCsvModal = () => {
-  isImportCsvFormSubmitted.value = false
-  importingFile.value = null
-  modalImportCsv.value = true
-}
+  isImportCsvFormSubmitted.value = false;
+  importingFile.value = null;
+  modalImportCsv.value = true;
+};
 
 const handleFileInput = (files: FileList | null) => {
-  importingFile.value = files?.item(0) || null
-}
+  importingFile.value = files?.item(0) || null;
+};
 
 const confirmImportCsvFile = async () => {
-  isImportCsvFormSubmitted.value = true
+  isImportCsvFormSubmitted.value = true;
   if (!importingFile.value) {
-    return
+    return;
   }
-  const formData = new FormData()
-  formData.append('formFile', importingFile.value)
-  const rs = await axios.post('ImportCsv', formData)
-  isImportCsvFormSubmitted.value = false
-  modalImportCsv.value = false
-  loadProducts()
-}
+  const formData = new FormData();
+  formData.append("formFile", importingFile.value);
+  await axios.post("ImportCsv", formData);
+  isImportCsvFormSubmitted.value = false;
+  modalImportCsv.value = false;
+  loadProducts();
+};
 
 const formatedDateTime = (value: string) => {
-  if (!value) return value
-  const date = new Date(value)
-  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString()
-}
+  if (!value) return value;
+  const date = new Date(value);
+  return date.toLocaleDateString() + " " + date.toLocaleTimeString();
+};
 
 const uppercase = (value: string) => {
-  return value?.toUpperCase()
-}
+  return value?.toUpperCase();
+};
 
 onMounted(() => {
-  loadProducts()
-})
+  loadProducts();
+});
 </script>
 
 <style scoped>

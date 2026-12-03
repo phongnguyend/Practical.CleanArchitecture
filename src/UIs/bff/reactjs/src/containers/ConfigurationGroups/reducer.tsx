@@ -15,7 +15,7 @@ const initialState = {
 };
 
 /// ConfigurationEntries
-const fetchConfigurationEntriesStart = (state, action) => {
+const fetchConfigurationEntriesStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -27,14 +27,14 @@ const fetchConfigurationEntriesSuccess = (state, action) => {
   });
 };
 
-const fetchConfigurationEntriesFail = (state, action) => {
+const fetchConfigurationEntriesFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// ConfigurationEntries
 
 /// ConfigurationEntry
-const fetchConfigurationEntryStart = (state, action) => {
+const fetchConfigurationEntryStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -46,13 +46,13 @@ const fetchConfigurationEntrySuccess = (state, action) => {
   });
 };
 
-const fetchConfigurationEntryFail = (state, action) => {
+const fetchConfigurationEntryFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// ConfigurationEntry
 
-const saveConfigurationEntryStart = (state, action) => {
+const saveConfigurationEntryStart = (state) => {
   return updateObject(state, { loading: true, saved: false });
 };
 
@@ -64,23 +64,24 @@ const saveConfigurationEntrySuccess = (state, action) => {
   });
 };
 
-const saveConfigurationEntryFail = (state, action) => {
+const saveConfigurationEntryFail = (state) => {
   return updateObject(state, { loading: false, saved: false });
 };
 
 const reducer = (state = initialState, action) => {
   switch (action.type) {
     case actionTypes.FETCH_CONFIGURATION_ENTRIES_START:
-      return fetchConfigurationEntriesStart(state, action);
+      return fetchConfigurationEntriesStart(state);
     case actionTypes.FETCH_CONFIGURATION_ENTRIES_SUCCESS:
       return fetchConfigurationEntriesSuccess(state, action);
     case actionTypes.FETCH_CONFIGURATION_ENTRIES_FAIL:
+      return fetchConfigurationEntriesFail(state);
     case actionTypes.FETCH_CONFIGURATION_ENTRY_START:
-      return fetchConfigurationEntryStart(state, action);
+      return fetchConfigurationEntryStart(state);
     case actionTypes.FETCH_CONFIGURATION_ENTRY_SUCCESS:
       return fetchConfigurationEntrySuccess(state, action);
     case actionTypes.FETCH_CONFIGURATION_ENTRY_FAIL:
-      return fetchConfigurationEntryFail(state, action);
+      return fetchConfigurationEntryFail(state);
     case actionTypes.UPDATE_CONFIGURATION_ENTRY:
       return updateObject(state, {
         configurationEntry: action.configurationEntry,
@@ -88,11 +89,11 @@ const reducer = (state = initialState, action) => {
     case actionTypes.RESET_CONFIGURATION_ENTRY:
       return updateObject(state, initialState);
     case actionTypes.SAVE_CONFIGURATION_ENTRY_START:
-      return saveConfigurationEntryStart(state, action);
+      return saveConfigurationEntryStart(state);
     case actionTypes.SAVE_CONFIGURATION_ENTRY_SUCCESS:
       return saveConfigurationEntrySuccess(state, action);
     case actionTypes.SAVE_CONFIGURATION_ENTRY_FAIL:
-      return saveConfigurationEntryFail(state, action);
+      return saveConfigurationEntryFail(state);
     case actionTypes.DELETE_CONFIGURATION_ENTRY_START:
       return updateObject(state, {
         configurationEntry: action.configurationEntry,

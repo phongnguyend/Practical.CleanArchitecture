@@ -104,7 +104,7 @@ export const saveConfigurationEntry = (configurationEntry) => {
 /// SAVE CONFIGURATION_ENTRY
 
 /// DELETE CONFIGURATION_ENTRY
-export const deleteConfigurationEntrySuccess = (configurationEntry) => {
+export const deleteConfigurationEntrySuccess = () => {
   return {
     type: actionTypes.DELETE_CONFIGURATION_ENTRY_SUCCESS,
   };

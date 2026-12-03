@@ -1,5 +1,10 @@
 import { ModalRef, ModalModule, ModalService } from "../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -32,15 +37,17 @@ export class ConfigurationEntryListComponent implements OnInit {
   groupSearch = "";
   get visibleGroups() {
     return this.groups.filter((group) =>
-      group.name.toLowerCase().includes(this.groupSearch.toLowerCase())
+      group.name.toLowerCase().includes(this.groupSearch.toLowerCase()),
     );
   }
   editingGroupId = "";
-  groupDialog: ModalRef<any>;
+  groupDialog: ModalRef<unknown>;
   groupError = "";
   groupBusy = false;
   get visibleEntries() {
-    return this.configurationEntries.filter((entry) => entry.groupId === this.groupId);
+    return this.configurationEntries.filter(
+      (entry) => entry.groupId === this.groupId,
+    );
   }
   get selectedGroup() {
     return this.groups.find((group) => group.id === this.groupId);
@@ -49,14 +56,22 @@ export class ConfigurationEntryListComponent implements OnInit {
     this.configurationEntriesService.getGroups().subscribe({
       next: (groups) => {
         this.groups = groups;
-        this.groupId = groups.some((group) => group.id === selected) ? selected : "";
+        this.groupId = groups.some((group) => group.id === selected)
+          ? selected
+          : "";
       },
       error: () => (this.groupError = "Could not load configuration groups."),
     });
   }
-  openGroup(template: TemplateRef<any>, rename: boolean, target = this.groupId) {
+  openGroup(
+    template: TemplateRef<unknown>,
+    rename: boolean,
+    target = this.groupId,
+  ) {
     this.editingGroupId = rename ? target : "";
-    this.groupName = rename ? (this.groups.find((group) => group.id === target)?.name ?? "") : "";
+    this.groupName = rename
+      ? (this.groups.find((group) => group.id === target)?.name ?? "")
+      : "";
     this.groupError = "";
     this.groupDialog = this.dialog.open(template, { width: "500px" });
   }
@@ -68,7 +83,7 @@ export class ConfigurationEntryListComponent implements OnInit {
     this.configurationEntriesService
       .saveGroup(this.editingGroupId, this.groupName.trim())
       .subscribe({
-        next: (group) => {
+        next: () => {
           this.groupBusy = false;
           this.loadGroups();
           this.groupDialog.close();
@@ -81,30 +96,32 @@ export class ConfigurationEntryListComponent implements OnInit {
   }
   deleteGroup() {
     this.groupBusy = true;
-    this.configurationEntriesService.deleteGroup(this.editingGroupId).subscribe({
-      next: () => {
-        this.groupBusy = false;
-        this.loadGroups("");
-        this.groupDialog.close();
-      },
-      error: (error) => {
-        this.groupBusy = false;
-        this.groupError = error.error?.message ?? "Could not delete group.";
-      },
-    });
+    this.configurationEntriesService
+      .deleteGroup(this.editingGroupId)
+      .subscribe({
+        next: () => {
+          this.groupBusy = false;
+          this.loadGroups("");
+          this.groupDialog.close();
+        },
+        error: (error) => {
+          this.groupBusy = false;
+          this.groupError = error.error?.message ?? "Could not delete group.";
+        },
+      });
   }
 
   GuidEmpty = GuidEmpty;
   configurationEntries: IConfigurationEntry[] = [];
   selectedEntry: IConfigurationEntry = null;
-  addUpdateModalRef: ModalRef<any>;
-  deleteModalRef: ModalRef<any>;
-  importExcelModalRef: ModalRef<any>;
+  addUpdateModalRef: ModalRef<unknown>;
+  deleteModalRef: ModalRef<unknown>;
+  importExcelModalRef: ModalRef<unknown>;
   errorMessage;
   importingFile;
   constructor(
     private configurationEntriesService: ConfigurationEntriesService,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit(): void {
@@ -122,15 +139,17 @@ export class ConfigurationEntryListComponent implements OnInit {
       this.configurationEntries = [];
       return;
     }
-    this.configurationEntriesService.getConfigurationEntries(this.groupId).subscribe({
-      next: (configurationEntries) => {
-        this.configurationEntries = configurationEntries;
-      },
-      error: (err) => (this.errorMessage = err),
-    });
+    this.configurationEntriesService
+      .getConfigurationEntries(this.groupId)
+      .subscribe({
+        next: (configurationEntries) => {
+          this.configurationEntries = configurationEntries;
+        },
+        error: (err) => (this.errorMessage = err),
+      });
   }
 
-  addEntry(template: TemplateRef<any>) {
+  addEntry(template: TemplateRef<unknown>) {
     this.selectedEntry = {
       id: GuidEmpty,
       groupId: this.groupId,
@@ -145,7 +164,7 @@ export class ConfigurationEntryListComponent implements OnInit {
     });
   }
 
-  updateEntry(template: TemplateRef<any>, entry: IConfigurationEntry) {
+  updateEntry(template: TemplateRef<unknown>, entry: IConfigurationEntry) {
     this.selectedEntry = {
       id: entry.id,
       groupId: entry.groupId,
@@ -160,7 +179,7 @@ export class ConfigurationEntryListComponent implements OnInit {
     });
   }
 
-  deleteEntry(template: TemplateRef<any>, entry: IConfigurationEntry) {
+  deleteEntry(template: TemplateRef<unknown>, entry: IConfigurationEntry) {
     this.selectedEntry = entry;
     this.deleteModalRef = this.dialog.open(template, {
       width: "400px",
@@ -168,11 +187,17 @@ export class ConfigurationEntryListComponent implements OnInit {
   }
 
   confirmAddUpdate(form: NgForm) {
-    if (form.invalid) return;
-    var request =
+    if (form.invalid) {
+      return;
+    }
+    const request =
       this.selectedEntry.id == GuidEmpty
-        ? this.configurationEntriesService.addConfigurationEntry(this.selectedEntry)
-        : this.configurationEntriesService.updateConfigurationEntry(this.selectedEntry);
+        ? this.configurationEntriesService.addConfigurationEntry(
+            this.selectedEntry,
+          )
+        : this.configurationEntriesService.updateConfigurationEntry(
+            this.selectedEntry,
+          );
 
     request.subscribe({
       next: (rs) => {
@@ -185,14 +210,16 @@ export class ConfigurationEntryListComponent implements OnInit {
   }
 
   confirmDelete() {
-    this.configurationEntriesService.deleteConfigurationEntry(this.selectedEntry).subscribe({
-      next: (rs) => {
-        console.log(rs);
-        this.deleteModalRef.close();
-        this.ngOnInit();
-      },
-      error: (err) => (this.errorMessage = err),
-    });
+    this.configurationEntriesService
+      .deleteConfigurationEntry(this.selectedEntry)
+      .subscribe({
+        next: (rs) => {
+          console.log(rs);
+          this.deleteModalRef.close();
+          this.ngOnInit();
+        },
+        error: (err) => (this.errorMessage = err),
+      });
   }
 
   cancelDelete() {
@@ -213,7 +240,7 @@ export class ConfigurationEntryListComponent implements OnInit {
     });
   }
 
-  openImportExcelModal(template: TemplateRef<any>) {
+  openImportExcelModal(template: TemplateRef<unknown>) {
     this.importingFile = null;
     this.importExcelModalRef = this.dialog.open(template, {
       width: "500px",
@@ -229,9 +256,9 @@ export class ConfigurationEntryListComponent implements OnInit {
       return;
     }
 
-    var request = this.configurationEntriesService.importExcelFile(
+    const request = this.configurationEntriesService.importExcelFile(
       this.importingFile,
-      this.groupId
+      this.groupId,
     );
 
     request.subscribe({

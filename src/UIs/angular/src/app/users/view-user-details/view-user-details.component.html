@@ -51,139 +51,189 @@
             [style.margin.px]="2"
             [src]="'/assets/images/logo.png'"
             [title]="user.userName"
-            />
-          </div>
+          />
         </div>
-        <app-membership [userId]="user.id" />
       </div>
-      <div class="card-footer">
-        <button class="btn btn-outline-secondary" [routerLink]="['/users']" style="width: 80px">
-          <ng-icon name="lucideChevronLeft" size="16" /> Back
-        </button>
-        &nbsp;
-        <a class="btn btn-primary" routerLinkActive="active" [routerLink]="['/users/edit', user.id]">
-          <app-action-icon action="edit" />Edit
-        </a>
-        &nbsp;
-        <button type="button" class="btn btn-secondary" (click)="setPasswordModal(setPasswordTemplate)">
-          <app-action-icon action="key" />Set Password
-        </button>
-        &nbsp;
-        <button
-          type="button"
-          class="btn btn-secondary"
-          (click)="sendPasswordResetEmailModal(sendPasswordResetEmailTemplate)"
-          >
-          <app-action-icon action="mail" />Send Password Reset Email
-        </button>
-        &nbsp;
-        <button
-          type="button"
-          class="btn btn-secondary"
-          (click)="sendEmailAddressConfirmationEmailModal(sendEmailAddressConfirmationEmailTemplate)"
-          >
-          <app-action-icon action="mail" />Send Email Address Confirmation Email
-        </button>
-      </div>
+      <app-membership [userId]="user.id" />
     </div>
-  }
+    <div class="card-footer">
+      <button
+        class="btn btn-outline-secondary"
+        [routerLink]="['/users']"
+        style="width: 80px"
+      >
+        <ng-icon name="lucideChevronLeft" size="16" /> Back
+      </button>
+      &nbsp;
+      <a
+        class="btn btn-primary"
+        routerLinkActive="active"
+        [routerLink]="['/users/edit', user.id]"
+      >
+        <app-action-icon action="edit" />Edit
+      </a>
+      &nbsp;
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="setPasswordModal(setPasswordTemplate)"
+      >
+        <app-action-icon action="key" />Set Password
+      </button>
+      &nbsp;
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="sendPasswordResetEmailModal(sendPasswordResetEmailTemplate)"
+      >
+        <app-action-icon action="mail" />Send Password Reset Email
+      </button>
+      &nbsp;
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="
+          sendEmailAddressConfirmationEmailModal(
+            sendEmailAddressConfirmationEmailTemplate
+          )
+        "
+      >
+        <app-action-icon action="mail" />Send Email Address Confirmation Email
+      </button>
+    </div>
+  </div>
+}
 
-  <ng-template #setPasswordTemplate>
-    <app-modal-header><app-action-icon action="key" />Set Password</app-modal-header>
-    <app-modal-body>
-      <div
-        class="row"
-        [hidden]="!passwordValidationErrors || !passwordValidationErrors.length"
-        class="alert alert-danger"
-        >
-        <ul>
-          @for (error of passwordValidationErrors; track error) {
-            <li>
-              {{ error.description }}
-            </li>
-          }
-        </ul>
-      </div>
-      <div class="row" [hidden]="!postErrorMessage" class="alert alert-danger">
-        {{ postErrorMessage }}
-      </div>
-      <form id="view-user-details-component-modal-form-1" #form="ngForm" (ngSubmit)="confirmSetPassword(form)">
-        <div class="mb-3 row">
-          <label class="col-sm-4 col-form-label">User Name</label>
-          <div class="col-sm-8">
-            {{ user.userName }}
-          </div>
+<ng-template #setPasswordTemplate>
+  <app-modal-header
+    ><app-action-icon action="key" />Set Password</app-modal-header
+  >
+  <app-modal-body>
+    <div
+      class="row"
+      [hidden]="!passwordValidationErrors || !passwordValidationErrors.length"
+      class="alert alert-danger"
+    >
+      <ul>
+        @for (error of passwordValidationErrors; track error) {
+          <li>
+            {{ error.description }}
+          </li>
+        }
+      </ul>
+    </div>
+    <div class="row" [hidden]="!postErrorMessage" class="alert alert-danger">
+      {{ postErrorMessage }}
+    </div>
+    <form
+      id="view-user-details-component-modal-form-1"
+      #form="ngForm"
+      (ngSubmit)="confirmSetPassword(form)"
+    >
+      <div class="mb-3 row">
+        <label class="col-sm-4 col-form-label">User Name</label>
+        <div class="col-sm-8">
+          {{ user.userName }}
         </div>
-        <div class="mb-3 row">
-          <label for="password" class="col-sm-4 col-form-label">Password</label>
-          <div class="col-sm-8">
-            <input
-              type="password"
-              id="password"
-              name="password"
-              class="form-control"
-              required
-              [(ngModel)]="setPasswordModel.password"
-              #passwordField="ngModel"
-              [class.is-invalid]="form.submitted && passwordField.invalid"
-              />
-              <span class="invalid-feedback"> Enter a password </span>
-            </div>
-          </div>
-          <div class="mb-3 row">
-            <label for="confirmPassword" class="col-sm-4 col-form-label">Confirm Password</label>
-            <div class="col-sm-8">
-              <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                class="form-control"
-                [(ngModel)]="setPasswordModel.confirmPassword"
-                #confirmPasswordField="ngModel"
-                [class.is-invalid]="form.submitted && confirmPasswordField.value != passwordField.value"
-                />
-                <span class="invalid-feedback"> Confirm Password does not match </span>
-              </div>
-            </div>
+      </div>
+      <div class="mb-3 row">
+        <label for="password" class="col-sm-4 col-form-label">Password</label>
+        <div class="col-sm-8">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            required
+            [(ngModel)]="setPasswordModel.password"
+            #passwordField="ngModel"
+            [class.is-invalid]="form.submitted && passwordField.invalid"
+          />
+          <span class="invalid-feedback"> Enter a password </span>
+        </div>
+      </div>
+      <div class="mb-3 row">
+        <label for="confirmPassword" class="col-sm-4 col-form-label"
+          >Confirm Password</label
+        >
+        <div class="col-sm-8">
+          <input
+            type="password"
+            id="confirmPassword"
+            name="confirmPassword"
+            class="form-control"
+            [(ngModel)]="setPasswordModel.confirmPassword"
+            #confirmPasswordField="ngModel"
+            [class.is-invalid]="
+              form.submitted &&
+              confirmPasswordField.value !== passwordField.value
+            "
+          />
+          <span class="invalid-feedback">
+            Confirm Password does not match
+          </span>
+        </div>
+      </div>
+    </form>
+  </app-modal-body>
+  <app-modal-footer
+    ><button type="button" class="btn btn-secondary" modalClose>Cancel</button>
+    <button
+      type="submit"
+      form="view-user-details-component-modal-form-1"
+      class="btn btn-primary"
+    >
+      <app-action-icon action="save" />Save
+    </button></app-modal-footer
+  >
+</ng-template>
 
-          </form>
-        </app-modal-body>
-      <app-modal-footer><button type="button" class="btn btn-secondary" modalClose>Cancel</button>
-        <button type="submit" form="view-user-details-component-modal-form-1" class="btn btn-primary"><app-action-icon action="save" />Save</button></app-modal-footer>
-      </ng-template>
+<ng-template #sendPasswordResetEmailTemplate>
+  <app-modal-header
+    ><app-action-icon action="mail" />Send Password Reset
+    Email</app-modal-header
+  >
+  <app-modal-body class="text-center">
+    <p>
+      Are you sure you want to send reset password email
+      <strong> {{ user.userName }}</strong>
+    </p>
+  </app-modal-body>
+  <app-modal-footer align="center">
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="confirmSendPasswordResetEmail()"
+    >
+      <app-action-icon action="mail" />Yes
+    </button>
+    <button type="button" class="btn btn-default" modalClose>
+      <app-action-icon action="cancel" />No
+    </button>
+  </app-modal-footer>
+</ng-template>
 
-      <ng-template #sendPasswordResetEmailTemplate>
-        <app-modal-header><app-action-icon action="mail" />Send Password Reset Email</app-modal-header>
-        <app-modal-body class="text-center">
-          <p>
-            Are you sure you want to send reset password email
-            <strong> {{ user.userName }}</strong>
-          </p>
-        </app-modal-body>
-        <app-modal-footer align="center">
-          <button type="button" class="btn btn-primary" (click)="confirmSendPasswordResetEmail()">
-            <app-action-icon action="mail" />Yes
-          </button>
-          <button type="button" class="btn btn-default" modalClose><app-action-icon action="cancel" />No</button>
-        </app-modal-footer>
-      </ng-template>
-
-      <ng-template #sendEmailAddressConfirmationEmailTemplate>
-        <app-modal-header><app-action-icon action="mail" />Send Email Address Confirmation Email</app-modal-header>
-        <app-modal-body class="text-center">
-          <p>
-            Are you sure you want to send email address confirmation email
-            <strong> {{ user.userName }}</strong>
-          </p>
-        </app-modal-body>
-        <app-modal-footer align="center">
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="confirmSendEmailAddressConfirmationEmail()"
-            >
-            <app-action-icon action="mail" />Yes
-          </button>
-          <button type="button" class="btn btn-default" modalClose><app-action-icon action="cancel" />No</button>
-        </app-modal-footer>
-      </ng-template>
+<ng-template #sendEmailAddressConfirmationEmailTemplate>
+  <app-modal-header
+    ><app-action-icon action="mail" />Send Email Address Confirmation
+    Email</app-modal-header
+  >
+  <app-modal-body class="text-center">
+    <p>
+      Are you sure you want to send email address confirmation email
+      <strong> {{ user.userName }}</strong>
+    </p>
+  </app-modal-body>
+  <app-modal-footer align="center">
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="confirmSendEmailAddressConfirmationEmail()"
+    >
+      <app-action-icon action="mail" />Yes
+    </button>
+    <button type="button" class="btn btn-default" modalClose>
+      <app-action-icon action="cancel" />No
+    </button>
+  </app-modal-footer>
+</ng-template>

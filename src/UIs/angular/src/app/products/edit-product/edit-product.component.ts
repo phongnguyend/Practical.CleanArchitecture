@@ -1,8 +1,13 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { RouterModule, Router, ActivatedRoute } from "@angular/router";
-import { UntypedFormGroup, UntypedFormBuilder, Validators } from "@angular/forms";
+import {
+  UntypedFormGroup,
+  UntypedFormBuilder,
+  Validators,
+} from "@angular/forms";
 import { debounceTime } from "rxjs/operators";
 
 import { IProduct } from "../product";
@@ -16,7 +21,13 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./edit-product.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, ReactiveFormsModule, RouterModule, NgIcon, ActionIconComponent],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    NgIcon,
+    ActionIconComponent,
+  ],
 })
 export class EditProductComponent implements OnInit {
   product: IProduct;
@@ -30,7 +41,7 @@ export class EditProductComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private fb: UntypedFormBuilder,
-    private productService: ProductService
+    private productService: ProductService,
   ) {}
 
   ngOnInit(): void {
@@ -40,7 +51,9 @@ export class EditProductComponent implements OnInit {
       description: ["", [Validators.required, Validators.maxLength(100)]],
     });
 
-    this.productForm.get("name").valueChanges.subscribe((value) => console.log(value));
+    this.productForm
+      .get("name")
+      .valueChanges.subscribe((value) => console.log(value));
 
     this.productForm
       .get("code")
@@ -64,14 +77,14 @@ export class EditProductComponent implements OnInit {
   onSubmit() {
     this.isSubmitted = true;
     if (this.productForm.valid) {
-      var product = Object.assign({}, this.product, this.productForm.value);
+      const product = Object.assign({}, this.product, this.productForm.value);
       this.productService.updateProduct(product).subscribe(
         (result) => {
           console.log("success: ", result);
           this.productForm.reset();
           this.router.navigate(["/products", result.id]);
         },
-        (error) => this.onHttpError(error)
+        (error) => this.onHttpError(error),
       );
     } else {
       this.postError = true;
@@ -79,7 +92,7 @@ export class EditProductComponent implements OnInit {
     }
   }
 
-  onHttpError(errorResponse: any) {
+  onHttpError(errorResponse: HttpErrorResponse) {
     console.log("error: ", errorResponse);
     this.postError = true;
     this.postErrorMessage = errorResponse.error.errorMessage;

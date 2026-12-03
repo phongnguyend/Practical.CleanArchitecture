@@ -1,12 +1,31 @@
-export const updateObject = (oldObject, updatedProperties) => {
+export const updateObject = <T extends object, U extends object>(
+  oldObject: T,
+  updatedProperties: U,
+) => {
   return {
     ...oldObject,
     ...updatedProperties,
   };
 };
 
-export const checkValidity = (value, rules) => {
-  let rs: any = { isValid: true };
+interface ValidationRules {
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  isEmail?: boolean;
+  isNumeric?: boolean;
+}
+
+export const checkValidity = (input: unknown, rules?: ValidationRules) => {
+  const value = input == null ? "" : String(input);
+  const rs = {
+    isValid: true,
+    required: false,
+    minLength: false,
+    maxLength: false,
+    email: false,
+    numeric: false,
+  };
   if (!rules) {
     return rs;
   }
@@ -36,7 +55,8 @@ export const checkValidity = (value, rules) => {
   }
 
   if (rules.isEmail) {
-    const pattern = /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/;
+    const pattern =
+      /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/;
     rs.isValid = pattern.test(value);
     if (!rs.isValid) {
       rs.email = true;

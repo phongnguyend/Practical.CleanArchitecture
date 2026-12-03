@@ -1,6 +1,11 @@
 import { MembershipComponent } from "../../roles/membership.component";
 import { ModalRef, ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
@@ -17,21 +22,28 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./view-user-details.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MembershipComponent, FormsModule, RouterModule, ModalModule, NgIcon, ActionIconComponent],
+  imports: [
+    MembershipComponent,
+    FormsModule,
+    RouterModule,
+    ModalModule,
+    NgIcon,
+    ActionIconComponent,
+  ],
 })
 export class ViewUserDetailsComponent implements OnInit {
   user: IUser = null;
-  setPasswordModel: any = {};
-  passwordValidationErrors: any = [];
+  setPasswordModel: { password?: string; confirmPassword?: string } = {};
+  passwordValidationErrors: { code: string; description: string }[] = [];
   postErrorMessage: string = "";
-  setPasswordModalRef: ModalRef<any>;
-  sendPasswordResetEmailModalRef: ModalRef<any>;
-  sendEmailAddressConfirmationEmailModalRef: ModalRef<any>;
+  setPasswordModalRef: ModalRef<unknown>;
+  sendPasswordResetEmailModalRef: ModalRef<unknown>;
+  sendEmailAddressConfirmationEmailModalRef: ModalRef<unknown>;
   constructor(
     private userService: UserService,
     private router: Router,
     private route: ActivatedRoute,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit(): void {
@@ -46,7 +58,7 @@ export class ViewUserDetailsComponent implements OnInit {
     }
   }
 
-  setPasswordModal(template: TemplateRef<any>) {
+  setPasswordModal(template: TemplateRef<unknown>) {
     this.setPasswordModel = {};
     this.passwordValidationErrors = [];
     this.setPasswordModalRef = this.dialog.open(template, {
@@ -54,7 +66,7 @@ export class ViewUserDetailsComponent implements OnInit {
     });
   }
 
-  sendPasswordResetEmailModal(template: TemplateRef<any>) {
+  sendPasswordResetEmailModal(template: TemplateRef<unknown>) {
     this.sendPasswordResetEmailModalRef = this.dialog.open(template, {
       width: "400px",
     });
@@ -71,10 +83,13 @@ export class ViewUserDetailsComponent implements OnInit {
     });
   }
 
-  sendEmailAddressConfirmationEmailModal(template: TemplateRef<any>) {
-    this.sendEmailAddressConfirmationEmailModalRef = this.dialog.open(template, {
-      width: "400px",
-    });
+  sendEmailAddressConfirmationEmailModal(template: TemplateRef<unknown>) {
+    this.sendEmailAddressConfirmationEmailModalRef = this.dialog.open(
+      template,
+      {
+        width: "400px",
+      },
+    );
   }
 
   confirmSendEmailAddressConfirmationEmail() {
@@ -89,25 +104,30 @@ export class ViewUserDetailsComponent implements OnInit {
   }
 
   confirmSetPassword(form: NgForm) {
+    if (form.invalid) {
+      return;
+    }
     if (
       this.setPasswordModel.password &&
       this.setPasswordModel.password == this.setPasswordModel.confirmPassword
     ) {
-      this.userService.setPassword(this.user.id, this.setPasswordModel.confirmPassword).subscribe({
-        next: () => {
-          setTimeout(() => {
-            this.setPasswordModel = {};
-          }, 1000);
-          this.setPasswordModalRef.close();
-        },
-        error: (err) => {
-          if (Array.isArray(err)) {
-            this.passwordValidationErrors = err;
-          } else {
-            this.postErrorMessage = err;
-          }
-        },
-      });
+      this.userService
+        .setPassword(this.user.id, this.setPasswordModel.confirmPassword)
+        .subscribe({
+          next: () => {
+            setTimeout(() => {
+              this.setPasswordModel = {};
+            }, 1000);
+            this.setPasswordModalRef.close();
+          },
+          error: (err) => {
+            if (Array.isArray(err)) {
+              this.passwordValidationErrors = err;
+            } else {
+              this.postErrorMessage = err;
+            }
+          },
+        });
     }
   }
 }

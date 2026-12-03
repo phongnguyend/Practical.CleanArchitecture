@@ -23,14 +23,14 @@ export const isAuthenticated = () => {
   return !!userinfor;
 };
 
-export const loadUser = (): Promise<any> => {
+export const loadUser = (): Promise<unknown> => {
   return axios
     .get("/userinfor")
     .then(function (response) {
       setCurrentUser(response.data);
       return Promise.resolve(getCurrentUser());
     })
-    .catch(function (error) {
+    .catch(function () {
       return Promise.resolve(null);
     })
     .finally(function () {});

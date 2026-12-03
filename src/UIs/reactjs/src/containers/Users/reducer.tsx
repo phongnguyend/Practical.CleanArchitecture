@@ -25,7 +25,7 @@ const initialState = {
 };
 
 /// Users
-const fetchUsersStart = (state, action) => {
+const fetchUsersStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -36,14 +36,14 @@ const fetchUsersSuccess = (state, action) => {
   });
 };
 
-const fetchUsersFail = (state, action) => {
+const fetchUsersFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// Users
 
 /// User
-const fetchUserStart = (state, action) => {
+const fetchUserStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -54,13 +54,13 @@ const fetchUserSuccess = (state, action) => {
   });
 };
 
-const fetchUserFail = (state, action) => {
+const fetchUserFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// User
 
-const saveUserStart = (state, action) => {
+const saveUserStart = (state) => {
   return updateObject(state, { loading: true, saved: false });
 };
 
@@ -72,33 +72,34 @@ const saveUserSuccess = (state, action) => {
   });
 };
 
-const saveUserFail = (state, action) => {
+const saveUserFail = (state) => {
   return updateObject(state, { loading: false, saved: false });
 };
 
 const reducer = (state = initialState, action) => {
   switch (action.type) {
     case actionTypes.FETCH_USERS_START:
-      return fetchUsersStart(state, action);
+      return fetchUsersStart(state);
     case actionTypes.FETCH_USERS_SUCCESS:
       return fetchUsersSuccess(state, action);
     case actionTypes.FETCH_USERS_FAIL:
+      return fetchUsersFail(state);
     case actionTypes.FETCH_USER_START:
-      return fetchUserStart(state, action);
+      return fetchUserStart(state);
     case actionTypes.FETCH_USER_SUCCESS:
       return fetchUserSuccess(state, action);
     case actionTypes.FETCH_USER_FAIL:
-      return fetchUserFail(state, action);
+      return fetchUserFail(state);
     case actionTypes.UPDATE_USER:
       return updateObject(state, { user: action.user });
     case actionTypes.RESET_USER:
       return updateObject(state, initialState);
     case actionTypes.SAVE_USER_START:
-      return saveUserStart(state, action);
+      return saveUserStart(state);
     case actionTypes.SAVE_USER_SUCCESS:
       return saveUserSuccess(state, action);
     case actionTypes.SAVE_USER_FAIL:
-      return saveUserFail(state, action);
+      return saveUserFail(state);
     case actionTypes.DELETE_USER_START:
       return updateObject(state, {
         user: action.user,

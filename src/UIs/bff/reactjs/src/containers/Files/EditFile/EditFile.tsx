@@ -67,11 +67,18 @@ const EditFile = () => {
   useEffect(() => {
     let active = true;
     if (typeof id === "string") {
-      axios.get(id).then(response => {
-        if (active) setFile(response.data);
-      }).catch(() => {});
+      axios
+        .get(id)
+        .then((response) => {
+          if (active) {
+            setFile(response.data);
+          }
+        })
+        .catch(() => {});
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const fieldChanged = (event) => {
@@ -107,7 +114,7 @@ const EditFile = () => {
     event.preventDefault();
     setState({ ...state, submitted: true });
     let isValid = true;
-    for (let fieldName in state.controls) {
+    for (const fieldName in state.controls) {
       isValid = checkFieldValidity(fieldName, file[fieldName]) && isValid;
     }
 
@@ -121,20 +128,25 @@ const EditFile = () => {
       const response = await axios.get(file.id + "/auditLogs");
       setAuditLogs(response.data);
       setState({ ...state, showAuditLogsModal: true });
-    } catch (error) {
+    } catch {
       //
     }
   };
 
   const formatDateTime = (value) => {
-    if (!value) return value;
+    if (!value) {
+      return value;
+    }
     const date = new Date(value);
     return date.toLocaleDateString() + " " + date.toLocaleTimeString();
   };
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="files" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="files" />
+        {state.title}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -150,13 +162,17 @@ const EditFile = () => {
                 name="name"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["name"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["name"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={file?.name}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {state.controls["name"].error.required ? <span>Enter a name</span> : null}
+                {state.controls["name"].error.required ? (
+                  <span>Enter a name</span>
+                ) : null}
                 {state.controls["name"].error.minLength ? (
                   <span>The name must be longer than 3 characters.</span>
                 ) : null}
@@ -173,7 +189,9 @@ const EditFile = () => {
                 name="description"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["description"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["description"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={file?.description}
                 onChange={(event) => fieldChanged(event)}
@@ -217,15 +235,24 @@ const EditFile = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="description" className="col-sm-2 col-form-label"></label>
+            <label
+              htmlFor="description"
+              className="col-sm-2 col-form-label"
+            ></label>
             <div className="col-sm-10">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>
       </div>
       <div className="card-footer">
-        <NavLink className="btn btn-outline-secondary" to="/files" style={{ width: "80px" }}>
+        <NavLink
+          className="btn btn-outline-secondary"
+          to="/files"
+          style={{ width: "80px" }}
+        >
           <ChevronLeft size={16} aria-hidden="true" /> Back
         </NavLink>
         &nbsp;
@@ -244,12 +271,18 @@ const EditFile = () => {
     <tr key={auditLog.id}>
       <td>{formatDateTime(auditLog.createdDateTime)}</td>
       <td>{auditLog.userName}</td>
-      <td><AuditAction action={auditLog.action} /></td>
-      <td style={{ color: auditLog.highLight.name ? "red" : "" }}>{auditLog.data.name}</td>
+      <td>
+        <AuditAction action={auditLog.action} />
+      </td>
+      <td style={{ color: auditLog.highLight.name ? "red" : "" }}>
+        {auditLog.data.name}
+      </td>
       <td style={{ color: auditLog.highLight.description ? "red" : "" }}>
         {auditLog.data.description}
       </td>
-      <td style={{ color: auditLog.highLight.fileName ? "red" : "" }}>{auditLog.data.fileName}</td>
+      <td style={{ color: auditLog.highLight.fileName ? "red" : "" }}>
+        {auditLog.data.fileName}
+      </td>
       <td style={{ color: auditLog.highLight.fileLocation ? "red" : "" }}>
         {auditLog.data.fileLocation}
       </td>
@@ -261,7 +294,12 @@ const EditFile = () => {
       show={state.showAuditLogsModal}
       onHide={() => setState({ ...state, showAuditLogsModal: false })}
     >
-      <Modal.Header closeButton><Modal.Title><ActionIcon action="audit" />Audit Logs</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title>
+          <ActionIcon action="audit" />
+          Audit Logs
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
         <div className="table-responsive">
           <table className="table">

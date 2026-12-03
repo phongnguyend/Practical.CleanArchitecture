@@ -1,4 +1,9 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 
 @Component({
   selector: "app-timer",
@@ -9,7 +14,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/
   imports: [],
 })
 export class TimerComponent implements OnInit, OnDestroy {
-  interval: any;
+  interval: ReturnType<typeof setInterval>;
   years: number;
   months: number;
   days: number;

@@ -1,6 +1,11 @@
 import { AuditActionComponent } from "../../shared/audit-action.component";
 import { ModalRef, ModalModule, ModalService } from "../../shared/modal/modal";
-import { Component, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  TemplateRef,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { RouterModule } from "@angular/router";
 import { IUser } from "../user";
@@ -14,17 +19,23 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   styleUrls: ["./list-users.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AuditActionComponent, CommonModule, RouterModule, ModalModule, ActionIconComponent],
+  imports: [
+    AuditActionComponent,
+    CommonModule,
+    RouterModule,
+    ModalModule,
+    ActionIconComponent,
+  ],
 })
 export class ListUsersComponent implements OnInit {
   users: IUser[] = [];
   selectedUser: IUser = null;
-  modalRef: ModalRef<any>;
+  modalRef: ModalRef<unknown>;
   errorMessage;
   auditLogs: IAuditLogEntry[];
   constructor(
     private userService: UserService,
-    private dialog: ModalService
+    private dialog: ModalService,
   ) {}
 
   ngOnInit(): void {
@@ -36,7 +47,7 @@ export class ListUsersComponent implements OnInit {
     });
   }
 
-  deleteUser(template: TemplateRef<any>, user: IUser) {
+  deleteUser(template: TemplateRef<unknown>, user: IUser) {
     this.selectedUser = user;
     this.modalRef = this.dialog.open(template, { width: "400px" });
   }
@@ -56,7 +67,7 @@ export class ListUsersComponent implements OnInit {
     this.modalRef.close();
   }
 
-  viewAuditLogs(template: TemplateRef<any>, file: IUser) {
+  viewAuditLogs(template: TemplateRef<unknown>, file: IUser) {
     this.userService.getAuditLogs(file.id).subscribe({
       next: (logs) => {
         this.auditLogs = logs;

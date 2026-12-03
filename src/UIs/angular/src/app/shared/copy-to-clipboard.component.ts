@@ -1,4 +1,9 @@
-import { Component, Input, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  Input,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { NgIcon } from "@ng-icons/core";
 
 @Component({
@@ -15,7 +20,7 @@ export class CopyToClipboardComponent implements OnDestroy {
   @Input() title: string = "Copy Data";
 
   copyStatus: string = "";
-  private timeoutId: any = null;
+  private timeoutId: ReturnType<typeof setTimeout> = null;
 
   async handleCopy(): Promise<void> {
     clearTimeout(this.timeoutId);

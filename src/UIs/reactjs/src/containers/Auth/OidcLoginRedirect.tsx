@@ -1,17 +1,22 @@
-import { UserManager, User, WebStorageStateStore, UserManagerSettings } from "oidc-client-ts";
+import {
+  UserManager,
+  User,
+  WebStorageStateStore,
+  UserManagerSettings,
+} from "oidc-client-ts";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
 import env from "../../environments";
 
-var config = {
+const config = {
   authority: env.OpenIdConnect.Authority,
   client_id: env.OpenIdConnect.ClientId,
   userStore: new WebStorageStateStore({ store: window.localStorage }),
   response_mode: "query",
 } as UserManagerSettings;
 
-var userManager = new UserManager(config);
+const userManager = new UserManager(config);
 
 const OidcLoginRedirect = () => {
   const dispatch = useDispatch();
@@ -24,7 +29,11 @@ const OidcLoginRedirect = () => {
           user: user,
         });
 
-        window.history.replaceState({}, window.document.title, window.location.origin);
+        window.history.replaceState(
+          {},
+          window.document.title,
+          window.location.origin,
+        );
 
         let returnUrl = localStorage.getItem("returnUrl");
         if (returnUrl) {
@@ -36,9 +45,9 @@ const OidcLoginRedirect = () => {
       },
       (error) => {
         console.error(error);
-      }
+      },
     );
-  }, []);
+  }, [dispatch]);
 
   return <div>Loading ...</div>;
 };

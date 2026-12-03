@@ -1,7 +1,6 @@
 import { ModalRef, ModalModule, ModalService } from "../../shared/modal/modal";
 import {
   Component,
-  OnInit,
   TemplateRef,
   Input,
   Output,
@@ -20,17 +19,15 @@ import { ActionIconComponent } from "../../shared/action-icon.component";
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ModalModule, ActionIconComponent],
 })
-export class DeleteProductComponent implements OnInit {
+export class DeleteProductComponent {
   @Input() product: IProduct;
   @Output() confirmed: EventEmitter<IProduct> = new EventEmitter<IProduct>();
 
-  modalRef: ModalRef<any>;
+  modalRef: ModalRef<unknown>;
   message: string;
   constructor(private dialog: ModalService) {}
 
-  ngOnInit(): void {}
-
-  openModal(template: TemplateRef<any>) {
+  openModal(template: TemplateRef<unknown>) {
     this.modalRef = this.dialog.open(template, { width: "400px" });
   }
 

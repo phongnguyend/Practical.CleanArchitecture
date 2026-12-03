@@ -1,3 +1,4 @@
+import type { RootState } from "../../../store/types";
 import { useState, useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Navigate, NavLink, useParams } from "react-router-dom";
@@ -44,20 +45,17 @@ const AddUser = () => {
   });
 
   const { id } = useParams();
-  const { user, saved } = useSelector((state: any) => state.user);
+  const { user, saved } = useSelector((state: RootState) => state.user);
   const dispatch = useDispatch();
-  const fetchUser = (id) => dispatch(actions.fetchUser(id));
   const updateUser = (user) => dispatch(actions.updateUser(user));
-  const resetUser = () => dispatch(actions.resetUser());
   const saveUser = (user) => dispatch(actions.saveUser(user));
 
   useEffect(() => {
-    resetUser();
+    dispatch(actions.resetUser());
     if (id) {
-      fetchUser(id);
-      setState({ ...state, title: "Edit User" });
+      dispatch(actions.fetchUser(id));
     }
-  }, []);
+  }, [dispatch, id]);
 
   const fieldChanged = (event) => {
     let value = event.target.value;
@@ -84,7 +82,9 @@ const AddUser = () => {
   const checkFieldValidity = (name, value) => {
     const control = state.controls[name];
 
-    if (!control) return true;
+    if (!control) {
+      return true;
+    }
 
     const rules = control.validation;
     const validationRs = checkValidity(value, rules);
@@ -109,14 +109,16 @@ const AddUser = () => {
     setState({ ...state, submitted: true });
 
     let isValid = true;
-    for (let fieldName in state.controls) {
+    for (const fieldName in state.controls) {
       isValid = checkFieldValidity(fieldName, user[fieldName]) && isValid;
     }
 
     if (isValid) {
       saveUser({
         ...user,
-        accessFailedCount: user.accessFailedCount ? parseInt(user.accessFailedCount) : 0,
+        accessFailedCount: user.accessFailedCount
+          ? parseInt(user.accessFailedCount)
+          : 0,
         lockoutEnd: user.lockoutEnd ? user.lockoutEnd : null,
       });
     }
@@ -124,7 +126,10 @@ const AddUser = () => {
 
   const form = (
     <div className="card">
-      <div className="card-header"><ActionIcon action="users" />{state.title}</div>
+      <div className="card-header">
+        <ActionIcon action="users" />
+        {id ? "Edit User" : "Add User"}
+      </div>
       <div className="card-body">
         {state.errorMessage ? (
           <div className="row alert alert-danger">{state.errorMessage}</div>
@@ -140,13 +145,17 @@ const AddUser = () => {
                 name="userName"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["userName"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["userName"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={user?.userName}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {state.controls["userName"].error.required ? <span>Enter an user name</span> : null}
+                {state.controls["userName"].error.required ? (
+                  <span>Enter an user name</span>
+                ) : null}
                 {state.controls["userName"].error.minLength ? (
                   <span>The user name must be longer than 3 characters.</span>
                 ) : null}
@@ -163,13 +172,17 @@ const AddUser = () => {
                 name="email"
                 className={
                   "form-control " +
-                  (state.submitted && !state.controls["email"].valid ? "is-invalid" : "")
+                  (state.submitted && !state.controls["email"].valid
+                    ? "is-invalid"
+                    : "")
                 }
                 value={user?.email}
                 onChange={(event) => fieldChanged(event)}
               />
               <span className="invalid-feedback">
-                {state.controls["email"].error.required ? <span>Enter an email</span> : null}
+                {state.controls["email"].error.required ? (
+                  <span>Enter an email</span>
+                ) : null}
                 {state.controls["email"].error.minLength ? (
                   <span>The email must be longer than 3 characters.</span>
                 ) : null}
@@ -205,7 +218,10 @@ const AddUser = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="phoneNumberConfirmed" className="col-sm-3 col-form-label">
+            <label
+              htmlFor="phoneNumberConfirmed"
+              className="col-sm-3 col-form-label"
+            >
               Phone Number Confirmed
             </label>
             <div className="col-sm-9">
@@ -219,7 +235,10 @@ const AddUser = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="twoFactorEnabled" className="col-sm-3 col-form-label">
+            <label
+              htmlFor="twoFactorEnabled"
+              className="col-sm-3 col-form-label"
+            >
               Two Factor Enabled
             </label>
             <div className="col-sm-9">
@@ -247,7 +266,10 @@ const AddUser = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="accessFailedCount" className="col-sm-3 col-form-label">
+            <label
+              htmlFor="accessFailedCount"
+              className="col-sm-3 col-form-label"
+            >
               Access Failed Count
             </label>
             <div className="col-sm-9">
@@ -280,22 +302,35 @@ const AddUser = () => {
             </div>
           </div>
           <div className="mb-3 row">
-            <label htmlFor="description" className="col-sm-3 col-form-label"></label>
+            <label
+              htmlFor="description"
+              className="col-sm-3 col-form-label"
+            ></label>
             <div className="col-sm-9">
-              <button className="btn btn-primary"><ActionIcon action="save" /> Save</button>
+              <button className="btn btn-primary">
+                <ActionIcon action="save" /> Save
+              </button>
             </div>
           </div>
         </form>
       </div>
       <div className="card-footer">
-        <NavLink className="btn btn-outline-secondary" to="/users" style={{ width: "80px" }}>
+        <NavLink
+          className="btn btn-outline-secondary"
+          to="/users"
+          style={{ width: "80px" }}
+        >
           <ChevronLeft size={16} aria-hidden="true" /> Back
         </NavLink>
       </div>
     </div>
   );
 
-  return state.submitted && saved ? <Navigate to={"/users/" + user.id} /> : form;
+  return state.submitted && saved ? (
+    <Navigate to={"/users/" + user.id} />
+  ) : (
+    form
+  );
 };
 
 export default AddUser;

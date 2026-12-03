@@ -1,3 +1,4 @@
+import type { RootState } from "../../../store/types";
 import { useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { NavLink, useParams, useNavigate } from "react-router-dom";
@@ -9,18 +10,16 @@ import * as actions from "../actions";
 import ActionIcon from "../../../components/ActionIcon/ActionIcon";
 
 const ViewProduct = () => {
-
   const { id } = useParams();
   const navigate = useNavigate();
-  const { product } = useSelector((state: any) => state.product);
+  const { product } = useSelector((state: RootState) => state.product);
   const dispatch = useDispatch();
-  const fetchProduct = id => dispatch(actions.fetchProduct(id));
 
   useEffect(() => {
     if (id) {
-      fetchProduct(id);
+      dispatch(actions.fetchProduct(id));
     }
-  }, []);
+  }, [dispatch, id]);
 
   const back = () => {
     navigate("/products");
@@ -90,6 +89,6 @@ const ViewProduct = () => {
     </div>
   ) : null;
   return page;
-}
+};
 
 export default ViewProduct;

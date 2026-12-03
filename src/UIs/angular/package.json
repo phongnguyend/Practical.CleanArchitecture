@@ -5,42 +5,48 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "lint": "ng lint"
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0"
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^22.2.5",
-    "@angular/cdk": "^22.2.6",
-    "@angular/common": "^22.2.5",
-    "@angular/compiler": "^22.2.5",
-    "@angular/core": "^22.2.5",
-    "@angular/forms": "^22.2.5",
-    "@angular/material": "^22.2.6",
-    "@angular/platform-browser": "^22.2.5",
-    "@angular/platform-browser-dynamic": "^22.2.5",
-    "@angular/router": "^22.2.5",
-    "@microsoft/signalr": "^10.0.11",
-    "@ng-icons/core": "^36.1.0",
-    "@ng-icons/lucide": "^36.1.0",
+    "@angular/animations": "^22.3.2",
+    "@angular/cdk": "^22.3.2",
+    "@angular/common": "^22.3.2",
+    "@angular/compiler": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "@angular/forms": "^22.3.2",
+    "@angular/material": "^22.3.2",
+    "@angular/platform-browser": "^22.3.2",
+    "@angular/platform-browser-dynamic": "^22.3.2",
+    "@angular/router": "^22.3.2",
+    "@microsoft/signalr": "^11.0.0",
+    "@ng-icons/core": "^36.2.0",
+    "@ng-icons/lucide": "^36.2.0",
     "@ngrx/effects": "^22.0.1",
     "@ngrx/operators": "^22.0.1",
     "@ngrx/store": "^22.0.1",
     "@ngrx/store-devtools": "^22.0.1",
-    "bootstrap": "^5.3.8",
+    "bootstrap": "^5.3.9",
     "oidc-client-ts": "^3.5.0",
     "rxjs": "^7.8.2",
     "tslib": "^2.9.1",
     "zone.js": "^0.16.3"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.2.6",
-    "@angular/cli": "^22.2.6",
-    "@angular/compiler-cli": "^22.2.5",
-    "@angular/language-service": "^22.2.5",
-    "@types/node": "^26.6.6",
-    "prettier": "^3.9.10",
+    "@angular-devkit/build-angular": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.2",
+    "@angular/language-service": "^22.3.2",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "angular-eslint": "^22.8.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "ts-node": "~10.9.2",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   },
   "overrides": {
     "@ngrx/effects": {
@@ -51,6 +57,10 @@
     },
     "@ngrx/store-devtools": {
       "@angular/core": "$@angular/core"
+    },
+    "@angular-devkit/build-angular": {
+      "http-proxy-middleware": "4.2.2",
+      "terser": "5.51.3"
     }
   }
 }

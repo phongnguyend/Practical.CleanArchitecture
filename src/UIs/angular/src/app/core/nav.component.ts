@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 import { RouterModule } from "@angular/router";
 import { AuthService } from "../auth/auth.service";
@@ -13,7 +13,7 @@ import { ThemeSwitcherComponent } from "../shared/theme-switcher.component";
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterModule, ActionIconComponent, ThemeSwitcherComponent],
 })
-export class NavComponent implements OnInit {
+export class NavComponent {
   pageTitle = "ClassifiedAds.Angular";
 
   constructor(public auth: AuthService) {}
@@ -25,6 +25,4 @@ export class NavComponent implements OnInit {
   logout() {
     this.auth.logout();
   }
-
-  ngOnInit(): void {}
 }

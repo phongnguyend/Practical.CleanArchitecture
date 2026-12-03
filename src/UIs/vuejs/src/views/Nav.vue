@@ -1,66 +1,120 @@
 <template>
-  <nav aria-label="Main navigation"
-    class="navbar navbar-expand bg-body"
-  >
+  <nav aria-label="Main navigation" class="navbar navbar-expand bg-body">
     <div class="nav-header">
       <a class="navbar-brand" href="/">{{ pageTitle }}</a>
-      <div class="nav-utilities d-flex align-items-center gap-2 ms-auto flex-shrink-0">
-        <a v-if="!isAuthenticated" class="nav-link" @click="login" href="javascript:void(0)"><ActionIcon action="login" />Login</a>
-        <a v-if="isAuthenticated" class="nav-link" @click="logout" href="javascript:void(0)"><ActionIcon action="logout" />Logout</a>
+      <div
+        class="nav-utilities d-flex align-items-center gap-2 ms-auto flex-shrink-0"
+      >
+        <a
+          v-if="!isAuthenticated"
+          class="nav-link"
+          @click="login"
+          href="javascript:void(0)"
+          ><ActionIcon action="login" />Login</a
+        >
+        <a
+          v-if="isAuthenticated"
+          class="nav-link"
+          @click="logout"
+          href="javascript:void(0)"
+          ><ActionIcon action="logout" />Logout</a
+        >
         <ThemeSwitcher />
       </div>
     </div>
     <ul class="nav nav-tabs flex-wrap nav-pages">
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/') }" to="/"><ActionIcon action="home" />Home</router-link>
+        <router-link class="nav-link" :class="{ active: isActive('/') }" to="/"
+          ><ActionIcon action="home" />Home</router-link
+        >
       </li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/configurationgroups') }" to="/configurationgroups"><ActionIcon action="settings" />Configuration Groups</router-link>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/configurationgroups') }"
+          to="/configurationgroups"
+          ><ActionIcon action="settings" />Configuration Groups</router-link
+        >
       </li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/files') }" to="/files"><ActionIcon action="files" />Files</router-link>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/files') }"
+          to="/files"
+          ><ActionIcon action="files" />Files</router-link
+        >
       </li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/products') }" to="/products"><ActionIcon action="products" />Products</router-link>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/products') }"
+          to="/products"
+          ><ActionIcon action="products" />Products</router-link
+        >
       </li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/users') }" to="/users"><ActionIcon action="users" />Users</router-link>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/users') }"
+          to="/users"
+          ><ActionIcon action="users" />Users</router-link
+        >
       </li>
-      <li><router-link class="nav-link" :class="{ active: isActive('/roles') }" to="/roles"><ActionIcon action="roles" />Roles</router-link></li>
       <li>
-        <router-link class="nav-link" :class="{ active: isActive('/auditlogs') }" to="/auditlogs"><ActionIcon action="audit" />Audit Logs</router-link>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/roles') }"
+          to="/roles"
+          ><ActionIcon action="roles" />Roles</router-link
+        >
       </li>
-      <li><router-link class="nav-link" :class="{ active: isActive('/admin') }" to="/admin"><ActionIcon action="settings" />Admin</router-link></li>
+      <li>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/auditlogs') }"
+          to="/auditlogs"
+          ><ActionIcon action="audit" />Audit Logs</router-link
+        >
+      </li>
+      <li>
+        <router-link
+          class="nav-link"
+          :class="{ active: isActive('/admin') }"
+          to="/admin"
+          ><ActionIcon action="settings" />Admin</router-link
+        >
+      </li>
     </ul>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useStore } from 'vuex'
-import { useRoute } from 'vue-router'
-import ThemeSwitcher from '../components/ThemeSwitcher.vue'
+defineOptions({ name: "AppNav" });
+import { ref, computed } from "vue";
+import { useStore } from "vuex";
+import { useRoute } from "vue-router";
+import ThemeSwitcher from "../components/ThemeSwitcher.vue";
 
-const store = useStore()
-const route = useRoute()
-const pageTitle = ref('ClassifiedAds.Vue')
+const store = useStore();
+const route = useRoute();
+const pageTitle = ref("ClassifiedAds.Vue");
 
-const isActive = (path: string) => path === '/'
-  ? route.path === '/'
-  : route.path === path || route.path.startsWith(path + '/')
+const isActive = (path: string) =>
+  path === "/"
+    ? route.path === "/"
+    : route.path === path || route.path.startsWith(path + "/");
 
 const isAuthenticated = computed((): boolean => {
-  return store.state.authService.isAuthenticated()
-})
+  return store.state.authService.isAuthenticated();
+});
 
 const login = () => {
-  store.state.authService.login('')
-}
+  store.state.authService.login("");
+};
 
 const logout = () => {
-  store.state.authService.logout()
-}
-
+  store.state.authService.logout();
+};
 </script>
 
 <style scoped>
@@ -70,11 +124,35 @@ const logout = () => {
   padding-bottom: 0;
 }
 
-.navbar-brand { min-width: 0; margin-right: .75rem; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-pages { min-width: 0; width: 100%; flex-wrap: wrap; }
-.nav-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .5rem; }
-.nav-pages .nav-link { padding-inline: .65rem; font-size: 1rem; white-space: nowrap; }
-.nav-utilities .nav-link { font-size: 1rem; white-space: nowrap; }
+.navbar-brand {
+  min-width: 0;
+  margin-right: 0.75rem;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-pages {
+  min-width: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+.nav-pages .nav-link {
+  padding-inline: 0.65rem;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.nav-utilities .nav-link {
+  font-size: 1rem;
+  white-space: nowrap;
+}
 
 .nav-link {
   font-size: large;

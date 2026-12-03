@@ -16,7 +16,7 @@ const initialState = {
 };
 
 /// Products
-const fetchProductsStart = (state, action) => {
+const fetchProductsStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -27,14 +27,14 @@ const fetchProductsSuccess = (state, action) => {
   });
 };
 
-const fetchProductsFail = (state, action) => {
+const fetchProductsFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// Products
 
 /// Product
-const fetchProductStart = (state, action) => {
+const fetchProductStart = (state) => {
   return updateObject(state, { loading: true });
 };
 
@@ -45,13 +45,13 @@ const fetchProductSuccess = (state, action) => {
   });
 };
 
-const fetchProductFail = (state, action) => {
+const fetchProductFail = (state) => {
   return updateObject(state, { loading: false });
 };
 
 /// Product
 
-const saveProductStart = (state, action) => {
+const saveProductStart = (state) => {
   return updateObject(state, { loading: true, saved: false });
 };
 
@@ -63,33 +63,34 @@ const saveProductSuccess = (state, action) => {
   });
 };
 
-const saveProductFail = (state, action) => {
+const saveProductFail = (state) => {
   return updateObject(state, { loading: false, saved: false });
 };
 
 const reducer = (state = initialState, action) => {
   switch (action.type) {
     case actionTypes.FETCH_PRODUCTS_START:
-      return fetchProductsStart(state, action);
+      return fetchProductsStart(state);
     case actionTypes.FETCH_PRODUCTS_SUCCESS:
       return fetchProductsSuccess(state, action);
     case actionTypes.FETCH_PRODUCTS_FAIL:
+      return fetchProductsFail(state);
     case actionTypes.FETCH_PRODUCT_START:
-      return fetchProductStart(state, action);
+      return fetchProductStart(state);
     case actionTypes.FETCH_PRODUCT_SUCCESS:
       return fetchProductSuccess(state, action);
     case actionTypes.FETCH_PRODUCT_FAIL:
-      return fetchProductFail(state, action);
+      return fetchProductFail(state);
     case actionTypes.UPDATE_PRODUCT:
       return updateObject(state, { product: action.product });
     case actionTypes.RESET_PRODUCT:
       return updateObject(state, initialState);
     case actionTypes.SAVE_PRODUCT_START:
-      return saveProductStart(state, action);
+      return saveProductStart(state);
     case actionTypes.SAVE_PRODUCT_SUCCESS:
       return saveProductSuccess(state, action);
     case actionTypes.SAVE_PRODUCT_FAIL:
-      return saveProductFail(state, action);
+      return saveProductFail(state);
     case actionTypes.DELETE_PRODUCT_START:
       return updateObject(state, {
         product: action.product,

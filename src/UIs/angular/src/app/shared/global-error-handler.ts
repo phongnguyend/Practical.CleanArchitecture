@@ -4,7 +4,7 @@ import { ErrorHandler, Injectable } from "@angular/core";
 export class GlobalErrorHandler implements ErrorHandler {
   constructor() {}
 
-  handleError(error: any) {
+  handleError(error: unknown) {
     // TODO: log message to remote server
     console.error("GlobalErrorHandler " + new Date(), error);
   }
