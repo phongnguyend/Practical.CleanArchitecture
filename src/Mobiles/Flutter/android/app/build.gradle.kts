@@ -3,9 +3,10 @@ import java.util.Base64
 
 plugins {
     id("com.android.application")
-    id("io.sentry.android.gradle")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    // Register Sentry after Flutter so its asset transform consumes Flutter assets.
+    id("io.sentry.android.gradle")
 }
 
 if (file("google-services.json").isFile) {
