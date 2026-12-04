@@ -1,28 +1,28 @@
-﻿var builder = DistributedApplication.CreateBuilder(args);
+var builder = DistributedApplication.CreateBuilder(args);
 
-var auditLogApi = builder.AddProject<Projects.ClassifiedAds_Services_AuditLog_Api>("ClassifiedAds-Services-AuditLog-Api");
-var auditLogGrpc = builder.AddProject<Projects.ClassifiedAds_Services_AuditLog_Grpc>("ClassifiedAds-Services-AuditLog-Grpc")
+var auditLogApi = builder.AddDotnetProject("ClassifiedAds-Services-AuditLog-Api", "../Services.AuditLog/ClassifiedAds.Services.AuditLog.Api/ClassifiedAds.Services.AuditLog.Api.csproj");
+var auditLogGrpc = builder.AddDotnetProject("ClassifiedAds-Services-AuditLog-Grpc", "../Services.AuditLog/ClassifiedAds.Services.AuditLog.Grpc/ClassifiedAds.Services.AuditLog.Grpc.csproj")
     .WithEndpoint("https", endpoint => endpoint.Port = null)
     .AsHttp2Service();
 
-var configurationApi = builder.AddProject<Projects.ClassifiedAds_Services_Configuration_Api>("ClassifiedAds-Services-Configuration-Api");
+var configurationApi = builder.AddDotnetProject("ClassifiedAds-Services-Configuration-Api", "../Services.Configuration/ClassifiedAds.Services.Configuration.Api/ClassifiedAds.Services.Configuration.Api.csproj");
 
-var identityApi = builder.AddProject<Projects.ClassifiedAds_Services_Identity_Api>("ClassifiedAds-Services-Identity-Api");
-var identityGrpc = builder.AddProject<Projects.ClassifiedAds_Services_Identity_Grpc>("ClassifiedAds-Services-Identity-Grpc")
+var identityApi = builder.AddDotnetProject("ClassifiedAds-Services-Identity-Api", "../Services.Identity/ClassifiedAds.Services.Identity.Api/ClassifiedAds.Services.Identity.Api.csproj");
+var identityGrpc = builder.AddDotnetProject("ClassifiedAds-Services-Identity-Grpc", "../Services.Identity/ClassifiedAds.Services.Identity.Grpc/ClassifiedAds.Services.Identity.Grpc.csproj")
     .WithEndpoint("https", endpoint => endpoint.Port = null)
     .AsHttp2Service();
 
-var notificationApi = builder.AddProject<Projects.ClassifiedAds_Services_Notification_Api>("ClassifiedAds-Services-Notification-Api");
-var notificationGrpc = builder.AddProject<Projects.ClassifiedAds_Services_Notification_Grpc>("ClassifiedAds-Services-Notification-Grpc")
+var notificationApi = builder.AddDotnetProject("ClassifiedAds-Services-Notification-Api", "../Services.Notification/ClassifiedAds.Services.Notification.Api/ClassifiedAds.Services.Notification.Api.csproj");
+var notificationGrpc = builder.AddDotnetProject("ClassifiedAds-Services-Notification-Grpc", "../Services.Notification/ClassifiedAds.Services.Notification.Grpc/ClassifiedAds.Services.Notification.Grpc.csproj")
     .WithEndpoint("https", endpoint => endpoint.Port = null)
     .AsHttp2Service();
-var notificationBackground = builder.AddProject<Projects.ClassifiedAds_Services_Notification_Background>("ClassifiedAds-Services-Notification-Background");
+var notificationBackground = builder.AddDotnetProject("ClassifiedAds-Services-Notification-Background", "../Services.Notification/ClassifiedAds.Services.Notification.Background/ClassifiedAds.Services.Notification.Background.csproj");
 
-var storageApi = builder.AddProject<Projects.ClassifiedAds_Services_Storage_Api>("ClassifiedAds-Services-Storage-Api");
+var storageApi = builder.AddDotnetProject("ClassifiedAds-Services-Storage-Api", "../Services.Storage/ClassifiedAds.Services.Storage.Api/ClassifiedAds.Services.Storage.Api.csproj");
 
-var productApi = builder.AddProject<Projects.ClassifiedAds_Services_Product_Api>("ClassifiedAds-Services-Product-Api");
+var productApi = builder.AddDotnetProject("ClassifiedAds-Services-Product-Api", "../Services.Product/ClassifiedAds.Services.Product.Api/ClassifiedAds.Services.Product.Api.csproj");
 
-var apiGateway = builder.AddProject<Projects.ClassifiedAds_Gateways_WebAPI>("ClassifiedAds-Gateways-WebAPI");
+var apiGateway = builder.AddDotnetProject("ClassifiedAds-Gateways-WebAPI", "../Gateways.WebAPI/ClassifiedAds.Gateways.WebAPI/ClassifiedAds.Gateways.WebAPI.csproj");
 
 // Resolve gRPC addresses from Aspire instead of the standalone launch-profile ports.
 foreach (var service in new[]
@@ -38,10 +38,11 @@ foreach (var service in new[]
 
 
 var identityServer = builder
-    .AddExecutable("IdentityServer", "dotnet", "../../IdentityServers/OpenIddict/ClassifiedAds.IdentityServer", "run", "--launch-profile=https");
+    .AddDotnetProject("IdentityServer", "../../IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/ClassifiedAds.IdentityServer.csproj", options => options.LaunchProfileName = "https")
+    .WithEndpoint("https", endpoint => endpoint.IsProxied = false);
 
 var identityServerMigrator = builder
-    .AddExecutable("IdentityServer-Migrator", "dotnet", "../../IdentityServers/OpenIddict/ClassifiedAds.Migrator", "run");
+    .AddDotnetProject("IdentityServer-Migrator", "../../IdentityServers/OpenIddict/ClassifiedAds.Migrator/ClassifiedAds.Migrator.csproj");
 
 identityServer.WaitForCompletion(identityServerMigrator);
 

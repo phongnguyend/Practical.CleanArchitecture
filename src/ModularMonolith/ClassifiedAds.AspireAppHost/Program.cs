@@ -1,14 +1,15 @@
-﻿var builder = DistributedApplication.CreateBuilder(args);
+var builder = DistributedApplication.CreateBuilder(args);
 
-var migrator = builder.AddProject<Projects.ClassifiedAds_Migrator>("ClassifiedAds-Migrator");
-var background = builder.AddProject<Projects.ClassifiedAds_Background>("ClassifiedAds-Background").WaitForCompletion(migrator);
-var webApi = builder.AddProject<Projects.ClassifiedAds_WebAPI>("ClassifiedAds-WebAPI").WaitForCompletion(migrator);
+var migrator = builder.AddDotnetProject("ClassifiedAds-Migrator", "../ClassifiedAds.Migrator/ClassifiedAds.Migrator.csproj");
+var background = builder.AddDotnetProject("ClassifiedAds-Background", "../ClassifiedAds.Background/ClassifiedAds.Background.csproj").WaitForCompletion(migrator);
+var webApi = builder.AddDotnetProject("ClassifiedAds-WebAPI", "../ClassifiedAds.WebAPI/ClassifiedAds.WebAPI.csproj").WaitForCompletion(migrator);
 
 var identityServer = builder
-    .AddExecutable("IdentityServer", "dotnet", "../../IdentityServers/OpenIddict/ClassifiedAds.IdentityServer", "run", "--launch-profile=https");
+    .AddDotnetProject("IdentityServer", "../../IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/ClassifiedAds.IdentityServer.csproj", options => options.LaunchProfileName = "https")
+    .WithEndpoint("https", endpoint => endpoint.IsProxied = false);
 
 var identityServerMigrator = builder
-    .AddExecutable("IdentityServer-Migrator", "dotnet", "../../IdentityServers/OpenIddict/ClassifiedAds.Migrator", "run");
+    .AddDotnetProject("IdentityServer-Migrator", "../../IdentityServers/OpenIddict/ClassifiedAds.Migrator/ClassifiedAds.Migrator.csproj");
 
 identityServer.WaitForCompletion(identityServerMigrator).WaitForCompletion(migrator);
 webApi.WaitForCompletion(identityServerMigrator);
