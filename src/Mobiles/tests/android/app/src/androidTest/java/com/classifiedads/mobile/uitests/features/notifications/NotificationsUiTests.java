@@ -42,7 +42,9 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         scrollToText("Refresh inbox");
         waitFor("Refresh inbox is ready", () -> button("Refresh inbox").isEnabled());
         click("Refresh inbox");
-        ready();
+        waitFor("Inbox refresh completes", () -> find("Refresh inbox") != null
+            && button("Refresh inbox").isEnabled()
+            && !device.hasObject(By.clazz("android.widget.ProgressBar")));
         scrollToText("Page 1");
         assertFalse("Inbox loaded successfully", contains("Unable to load notifications") || contains("Notification request failed") || contains("Request failed"));
         scrollToText("Previous");

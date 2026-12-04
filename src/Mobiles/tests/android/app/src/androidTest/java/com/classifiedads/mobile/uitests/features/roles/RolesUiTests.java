@@ -154,6 +154,9 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
             }
             scrollToText("Assign user");
             click("Assign user");
+            if (app.equals("maui")) {
+                awaitLabel("Remove " + user + " from role");
+            }
             scrollToText("Remove " + user + " from role");
             awaitLabel("Remove " + user + " from role");
             capture("role-user-assigned");

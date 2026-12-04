@@ -370,7 +370,7 @@ public sealed class WorkspacePage : ContentPage
         messages = Ui.Stack();
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), new PushInbox(services, NavigatePush), status, messages)
+            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, NavigatePush), messages)
         };
         UpdateNotifications();
     }
