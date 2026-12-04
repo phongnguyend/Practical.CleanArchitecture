@@ -33,20 +33,21 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   firebase_core: ^5.2.0
   firebase_crashlytics: ^6.1.0
   http: ^1.6.0
-  flutter_appauth: ^13.0.0
+  flutter_appauth: ^13.1.0
   flutter_secure_storage: ^11.2.0
-  file_picker: ^13.3.2
+  file_picker: ^13.4.1
   path_provider: ^2.1.6
   share_plus: ^13.3.1
   signalr_netcore: ^1.4.4
   url_launcher: ^6.3.3
-  sentry_flutter: ^10.6.0
+  sentry_flutter: ^10.7.0
   firebase_messaging: ^17.1.0
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

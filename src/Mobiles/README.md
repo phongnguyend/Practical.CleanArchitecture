@@ -59,7 +59,7 @@ Each mobile app has a path-filtered workflow that runs on pushes, pull requests,
 | [Build Mobile Capacitor](../../.github/workflows/build-mobile-capacitor.yml) | Bundled debug APK | Unsigned simulator app |
 | [Build Mobile MAUI](../../.github/workflows/build-mobile-maui.yml) | Standalone Release APK with debug signing | Unsigned arm64 simulator app |
 
-Android builds run on Ubuntu; Flutter/React Native iOS builds run on macOS 15 and MAUI on macOS 26. Flutter is pinned to 3.47.9, React Native uses Node 24, and Flutter/Kotlin/React Native Android builds use Java 17; MAUI uses Java 21. The workflows run Flutter analysis/widget tests, Kotlin lint/unit tests, and React Native lint/typechecking/contract/rendered-screen tests, and MAUI xUnit validation/API contract tests. They do not run the authenticated device UI suite or require running backend services.
+Android builds run on Ubuntu; Flutter/React Native iOS builds run on macOS 15 and MAUI on macOS 26. Flutter is pinned to 3.50.1, React Native uses Node 24, and Flutter/Kotlin/React Native Android builds use Java 17; MAUI uses Java 21. The workflows run Flutter analysis/widget tests, Kotlin lint/unit tests, and React Native lint/typechecking/contract/rendered-screen tests, and MAUI xUnit validation/API contract tests. They do not run the authenticated device UI suite or require running backend services.
 
 Download artifacts from the completed workflow run; retention is 14 days. iOS apps are packaged as `.tar.gz` files to preserve permissions and symlinks. Extract and install them on a matching iOS Simulator; they are not device-installable IPAs. The native CI jobs do not require Apple signing credentials, Android release keys, or an Expo account and do not publish to stores. React Native also offers an opt-in [Expo EAS cloud build job](ReactNative/README.md#expo-eas-cloud-builds), which requires an Expo project and token. Production distribution requires a separate signing/release workflow. Apps retain their default backend URLs; configure reachable endpoints before using them against a deployed backend.
 
@@ -99,7 +99,9 @@ For example, product changes belong in `Flutter/lib/features/products/`, Kotlin'
 
 ## Integration checklist
 
-Repeatable Android UI tests for all four apps are available in [tests/README.md](tests/README.md). Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All` from the repository root after installing and signing in to the apps. The suite uses AndroidX UI Automator.
+Repeatable Android UI tests for all five apps are available in [tests/README.md](tests/README.md). Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All` from the repository root after installing and signing in to the apps. The suite uses AndroidX UI Automator.
+
+The runner first verifies the installed apps' development certificates against the running API and Identity Server, including the selected Android trust configuration and Flutter's separate Dart certificate. Run `./src/Mobiles/tools/Test-AndroidCertificates.ps1 -App All` for this check alone. Export the public certificate actually served by the local servers rather than selecting an arbitrary localhost certificate from the Windows store. Browser certificate trust is separate from native-app trust.
 
 With a reachable backend and seeded account, verify in each app:
 
@@ -207,3 +209,7 @@ The web projects (Angular, React, Vue, Next.js, and BFF React) expose the same p
 **Email** and **SMS** are also available under **Admin → Playgrounds** in every web and mobile app. Each project uses one `NotificationPlaygrounds` component for all four channels; Admin contains only navigation. Email accepts From, To, Subject, and Message. SMS accepts an international phone number and Message. Both show the configured provider and the latest 20 entries from the existing queues, including delivery status and attempts.
 
 Email/SMS requests save directly to the existing `EmailMessages` and `SmsMessages` tables. Start the existing notification workers to process them. No new context, ownership column, or schema migration is needed for these two playgrounds. `Fake` simulates delivery; other configured Email/SMS providers can deliver to the entered recipient. Backend playground routes are registered together in `NotificationPlaygroundEndpoints`; Mobile Push keeps its existing URL.
+
+### Mobile dependency compatibility
+
+Flutter uses the Android Gradle/Kotlin versions recommended by its stable SDK template. Kotlin uses Kotlin 2.5.0, AGP 9.5.3, and Android SDK 37.1. React Native uses Expo 58.1.1 with React Native 0.88.1 and Expo-compatible native packages; ESLint stays on 9 because the Expo React lint plugin is not compatible with ESLint 10. Both JavaScript apps retain TypeScript 6 until their lint tooling supports TypeScript 7. Capacitor uses version 9 and requires iOS 16 or later; its Sentry React dependency remains exactly 10.76.2 as required by Sentry Capacitor.

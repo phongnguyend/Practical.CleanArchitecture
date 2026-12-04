@@ -304,7 +304,7 @@ form:has(.form-actions) {
 }
 .card-header > .action-group {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 .action-group > .btn {
   width: 100%;
@@ -354,4 +354,8 @@ form:has(.form-actions) {
   background: var(--bs-danger-bg-subtle);
   color: var(--bs-danger-text-emphasis);
   font-size: 14px;
+}
+
+.mobile-page-header > .action-group + .action-group {
+  margin-top: 12px;
 }

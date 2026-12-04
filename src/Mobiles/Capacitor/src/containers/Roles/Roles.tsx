@@ -73,9 +73,9 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
 
   const remove = async (item: Role) => {
     if (
-      !(await confirmModal(`Delete role ${item.name}?`, {
+      !(await confirmModal(`Delete ${item.name}? This cannot be undone.`, {
         title: "Delete Role",
-        confirmText: "Delete",
+        confirmText: "Confirm",
       }))
     ) {
       return;
@@ -155,6 +155,9 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
                       </Link>
                     </td>
                     <td>
+                      <Link className="btn btn-outline-secondary" to={`/roles/${item.id}`}>
+                        <ActionIcon action="view" /> View
+                      </Link>
                       <button
                         className="btn btn-primary"
                         type="button"

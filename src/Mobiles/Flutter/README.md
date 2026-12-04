@@ -1,6 +1,6 @@
 # Flutter
 
-See [mobile features and backend setup](../README.md). Requires Flutter stable with Dart >=3.13.7 (validated with Flutter 3.47.9), Android SDK/JDK, or macOS/Xcode for iOS.
+See [mobile features and backend setup](../README.md). Requires Flutter stable with Dart >=3.13.7 (validated with Flutter 3.50.1), Android SDK/JDK, or macOS/Xcode for iOS.
 
 ```sh
 flutter pub get

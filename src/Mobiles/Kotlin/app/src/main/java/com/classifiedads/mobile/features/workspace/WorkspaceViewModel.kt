@@ -11,6 +11,8 @@ import com.classifiedads.mobile.core.auth.Session
 import com.classifiedads.mobile.core.network.Api
 import com.microsoft.signalr.*
 import io.reactivex.rxjava3.core.Single
+import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.*
 import kotlinx.coroutines.rx3.await
 
@@ -103,6 +105,9 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setNotifications(active: Boolean) {
+        if (active && signedIn && notifications?.isActive == true) {
+            return
+        }
         if (active && signedIn) {
             viewModelScope.launch {
                 try {
@@ -123,12 +128,25 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
         notifications?.cancel()
-        hub?.stop()?.subscribe({}, {})
+        notifications = null
+        val previous = hub
         hub = null
-        if (!active || !signedIn) return
+        if (previous != null) {
+            // stop() itself takes SignalR's state lock. Never acquire it on the UI
+            // thread: an in-flight AppAuth refresh completes on that same thread.
+            Completable.defer { previous.stop() }
+                .subscribeOn(Schedulers.io())
+                .subscribe({}, {})
+        }
+        if (!active || !signedIn) {
+            return
+        }
         val connection =
             HubConnectionBuilder.create(BuildConfig.NOTIFICATION_URL)
-                .withAccessTokenProvider(Single.fromCallable { runBlocking { session.token() } })
+                .withAccessTokenProvider(
+                    Single.fromCallable { runBlocking { session.token() } }
+                        .subscribeOn(Schedulers.io())
+                )
                 .build()
         hub = connection
         connection.on(

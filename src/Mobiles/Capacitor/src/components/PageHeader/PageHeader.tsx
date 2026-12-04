@@ -6,11 +6,13 @@ export default function PageHeader({
   icon,
   onRefresh,
   children,
+  secondaryActions,
 }: {
   title: string;
   icon: ActionIconName;
   onRefresh?: () => unknown;
   children?: ReactNode;
+  secondaryActions?: ReactNode;
 }) {
   return (
     <div className="card-header mobile-page-header">
@@ -35,6 +37,7 @@ export default function PageHeader({
           {children}
         </ActionGroup>
       )}
+      {secondaryActions && <ActionGroup>{secondaryActions}</ActionGroup>}
     </div>
   );
 }

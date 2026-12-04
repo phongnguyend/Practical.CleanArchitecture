@@ -1,3 +1,4 @@
+import { useState } from "react";
 import JsonViewer from "../JsonViewer/JsonViewer";
 import CopyToClipboard from "../CopyToClipboard/CopyToClipboard";
 import "./AuditEntries.css";
@@ -34,6 +35,7 @@ export default function AuditEntries({ entries, fields }: {
   entries: Entry[];
   fields?: string[];
 }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   if (!entries.length) {
     return <p className="audit-empty" role="status">No audit logs found.</p>;
   }
@@ -55,8 +57,11 @@ export default function AuditEntries({ entries, fields }: {
           <time dateTime={entry.createdDateTime}>{timestamp}</time>
         </header>
         <p className="audit-user">By <strong>{entry.userName || "Unknown user"}</strong></p>
-        <details className="audit-details" open={fields ? true : undefined}>
-          <summary>{fields ? "Record details" : "View event details"}</summary>
+        <details className="audit-details" open={expanded[entry.id] ?? !!fields} onToggle={event => {
+          const open = event.currentTarget.open;
+          setExpanded(current => current[entry.id] === open ? current : { ...current, [entry.id]: open });
+        }}>
+          <summary>{(expanded[entry.id] ?? !!fields) ? "Hide event details" : "View event details"}</summary>
           {values ? <dl className="audit-fields">
             {keys.map((key) => <div className={entry.highLight?.[key] ? "audit-field audit-field-changed" : "audit-field"} key={key}>
               <dt>{key.replace(/([a-z])([A-Z])/g, "$1 $2")}{entry.highLight?.[key] && <span className="audit-changed">Changed</span>}</dt>

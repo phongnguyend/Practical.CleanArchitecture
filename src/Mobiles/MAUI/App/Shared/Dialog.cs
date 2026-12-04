@@ -12,12 +12,12 @@ public sealed class Dialog : ContentPage
     private bool saving;
     private static INavigation Nav => Application.Current!.Windows[0].Page!.Navigation;
 
-    public Dialog(string title, Func<Task<bool>>? save = null, Func<bool>? dirty = null, string accept = "Save")
+    public Dialog(string title, Func<Task<bool>>? save = null, Func<bool>? dirty = null, string accept = "Save", string dismiss = "Close")
     {
         this.dirty = dirty;
         BackgroundColor = Color.FromArgb("#990b1220");
         Error.TextColor = Color.FromArgb("#dc2626");
-        var cancel = Ui.Button(save is null ? "Close" : "Cancel", "close", Cancel);
+        var cancel = Ui.Button(save is null ? dismiss : "Cancel", "close", Cancel);
         var footer = save is null ? Ui.Actions(cancel) : Ui.Actions(cancel, Ui.Button(accept, "check", async () =>
         {
             Error.Text = "";

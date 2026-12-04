@@ -108,7 +108,7 @@ fun Membership(api: Api, roleId: String? = null, userId: String? = null) {
         if (roleId != null) {
             Text("Search by username or email to assign someone to this role.")
             OutlinedTextField(value = search, onValueChange = { search = it; selected = null }, label = { Text("Search users") }, modifier = Modifier.fillMaxWidth())
-            Text("User to assign: ${selected?.optString("userName") ?: "Select a user"}")
+            Text("User to assign: ${selected?.optString("userName") ?: "Select a search result"}")
             if (search.isNotBlank() && selected == null) {
                 candidates.take(5).forEach { user ->
                     MembershipButton("Select ${user.optString("userName")}", R.drawable.action_users, !busy) { selected = user }
@@ -153,7 +153,7 @@ fun Membership(api: Api, roleId: String? = null, userId: String? = null) {
             }
         }, footer = {
             MembershipButton("Cancel", R.drawable.action_close, !busy) { removing = null }
-            MembershipButton("Remove", R.drawable.action_delete, !busy, true) { scope.launch { change(user, false) } }
+            MembershipButton("Confirm", R.drawable.action_delete, !busy, true) { scope.launch { change(user, false) } }
         }) {
             Text("Remove ${user.optString("userName")} from this role?")
         }

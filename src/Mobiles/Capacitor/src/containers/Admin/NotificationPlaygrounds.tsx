@@ -76,7 +76,6 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
   return <div>
     <h1>{name}</h1><p>{webPush ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
     {info && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {push && <>{webPush ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
-    {error && <p role="alert" className="alert alert-danger">{error}</p>}
     {success && <p role="status" className="alert alert-success">{success}</p>}
     <form noValidate onSubmit={queue} className="d-grid gap-3" style={{ maxWidth: 720 }}>
       {email && <div><label htmlFor="message-from" className="form-label">From</label><input id="message-from" type="email" className="form-control" maxLength={254} value={from} onChange={event => setFrom(event.target.value)} disabled={busy} required /></div>}
@@ -84,8 +83,9 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
       {(email || push) && <div><label htmlFor="message-subject" className="form-label">{push ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={push ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
       <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={5} maxLength={push ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{push ? 500 : email ? 10000 : 1600} characters</small></div>
       {push && <div><label htmlFor="message-destination" className="form-label">Destination</label><select id="message-destination" className="form-select" value={section} onChange={event => setSection(event.target.value)} disabled={busy}>{["notifications", "home", "products", "files", "users", "roles", webPush ? "configurationgroups" : "configurationentries", webPush ? "auditlogs" : "auditlogentries"].map(value => <option key={value} value={value}>{value}</option>)}</select></div>}
-      <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
+      <div className="action-group"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
     </form>
+    {error && <p role="alert" className="alert alert-danger">{error}</p>}
     <h2 className="mt-4">Recent messages</h2>
     {info?.items.length === 0 && <p>No queued messages yet.</p>}
     <div className="d-grid gap-3">{info?.items.map(item => <article key={item.id} className="border rounded p-3">

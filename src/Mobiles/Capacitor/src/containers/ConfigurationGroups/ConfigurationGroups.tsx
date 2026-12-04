@@ -4,6 +4,7 @@ import Modal from "../../components/Modal/Modal";
 import PageHeader from "../../components/PageHeader/PageHeader";
 import ActionGroup from "../../components/ActionGroup/ActionGroup";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
+import Pagination from "../../components/Pagination/Pagination";
 
 export type ConfigurationGroup = { id: string; name: string };
 
@@ -18,6 +19,12 @@ export default function ConfigurationGroups({
   const [editing, setEditing] = useState<ConfigurationGroup | null>(null);
   const [removing, setRemoving] = useState<ConfigurationGroup | null>(null);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const filtered = groups.filter((group) =>
+    group.name.toLowerCase().includes(search.toLowerCase()),
+  );
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize)));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = async (selected = value) => {
@@ -114,13 +121,14 @@ export default function ConfigurationGroups({
               id="group-search"
               className="form-control mb-3"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
             <div style={{ display: "grid", gap: "1rem" }}>
-              {groups
-                .filter((group) =>
-                  group.name.toLowerCase().includes(search.toLowerCase()),
-                )
+              {filtered
+                .slice((currentPage - 1) * pageSize, currentPage * pageSize)
                 .map((group) => (
                   <article key={group.id} className="card">
                     <div
@@ -172,6 +180,13 @@ export default function ConfigurationGroups({
                   </article>
                 ))}
             </div>
+            {filtered.length === 0 && <p>No records found</p>}
+            <Pagination
+              totalItems={filtered.length}
+              currentPage={currentPage}
+              pageSize={pageSize}
+              pageSelected={setPage}
+            />
           </div>
         </div>
       )}
@@ -234,7 +249,7 @@ export default function ConfigurationGroups({
             className="btn btn-primary"
             disabled={busy}
           >
-            <ActionIcon action="save" /> Save group
+            <ActionIcon action="save" /> Save
           </button>
         </Modal.Footer>
       </Modal>
@@ -272,7 +287,7 @@ export default function ConfigurationGroups({
             disabled={busy}
             onClick={() => void remove()}
           >
-            <ActionIcon action="delete" /> Delete group
+            <ActionIcon action="delete" /> Confirm
           </button>
         </Modal.Footer>
       </Modal>

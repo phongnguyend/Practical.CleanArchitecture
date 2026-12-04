@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/record_page.dart';
@@ -156,26 +156,24 @@ class _MembershipState extends State<Membership> {
               selected = null;
             }),
           ),
-          DropdownButtonFormField<String>(
-            key: ValueKey('$search:$selected:${items.length}'),
-            initialValue: selected,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'User to assign'),
-            items: candidates
-                .map(
-                  (user) => DropdownMenuItem(
-                    value: user['id'] as String,
-                    child: Text(
-                      '${user['userName']}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: busy
-                ? null
-                : (value) => setState(() => selected = value),
+          Text(
+            'User to assign: ${selected == null ? 'Select a search result' : users.firstWhere((user) => user['id'] == selected)['userName']}',
           ),
+          if (search.trim().isNotEmpty && selected == null)
+            for (final user in candidates.take(5))
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => setState(() => selected = user['id'] as String),
+                icon: const Icon(Icons.person),
+                label: Text('Select ${user['userName']}'),
+              ),
+          if (search.trim().isNotEmpty && candidates.isEmpty)
+            const Text('No available users match your search.'),
+          if (search.trim().isNotEmpty &&
+              selected == null &&
+              candidates.length > 5)
+            const Text('Keep typing to narrow the results.'),
           FilledButton.icon(
             onPressed: busy || selected == null
                 ? null

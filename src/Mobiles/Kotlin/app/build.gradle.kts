@@ -5,7 +5,6 @@ import java.security.cert.CertificateFactory
 plugins {
     id("com.android.application")
     id("io.sentry.android.gradle")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 val sentryFile = rootProject.file("sentry.config.json")
@@ -70,7 +69,11 @@ val generateLocalCertificateResources = tasks.register("generateLocalCertificate
 }
 android {
     namespace = "com.classifiedads.mobile"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         buildConfigField("boolean", "SENTRY_ENABLED", (sentryConfig["SENTRY_ENABLED"] == true).toString())
         for (key in listOf("SENTRY_DSN", "SENTRY_ENVIRONMENT", "SENTRY_RELEASE")) {
@@ -79,7 +82,7 @@ android {
         buildConfigField("boolean", "PUSH_NOTIFICATIONS_ENABLED", pushEnabled.toString())
         applicationId = "com.classifiedads.mobile.kotlin"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("boolean", "CRASHLYTICS_ENABLED", crashlyticsEnabled.toString())
@@ -93,31 +96,30 @@ android {
         manifestPlaceholders["debugNetworkSecurityConfig"] = if (debugCertificatePath.isPresent)
             "@xml/local_certificate_security_config" else "@xml/debug_network_security_config"
     }
-    sourceSets.getByName("debug").res.srcDir(localCertificateResources)
+    sourceSets.getByName("debug").res.srcDir(localCertificateResources.get().asFile)
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
 }
 tasks.configureEach {
     if (name == "preDebugBuild") dependsOn(generateLocalCertificateResources)
 }
 dependencies {
     implementation("com.google.firebase:firebase-messaging")
-    implementation("io.sentry:sentry-android:8.65.0")
+    implementation("io.sentry:sentry-android:8.67.0")
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-crashlytics")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
-    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
-    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
-    implementation("androidx.core:core-ktx:1.16.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-rx3:1.10.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-rx3:1.11.0")
     implementation("net.openid:appauth:0.11.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.microsoft.signalr:signalr:10.0.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.microsoft.signalr:signalr:11.0.0")
 }

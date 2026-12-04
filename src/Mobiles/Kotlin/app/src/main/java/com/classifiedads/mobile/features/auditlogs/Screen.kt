@@ -34,7 +34,6 @@ fun AuditLogsScreen(api: Api) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Audit logs", style = MaterialTheme.typography.headlineSmall)
-        TextInput("Search current records", search, { search = it })
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.small,
@@ -43,6 +42,7 @@ fun AuditLogsScreen(api: Api) {
         ) {
             ActionLabel("Refresh")
         }
+        TextInput("Search current records", search, { search = it })
         if (busy) {
             LinearProgressIndicator()
         }

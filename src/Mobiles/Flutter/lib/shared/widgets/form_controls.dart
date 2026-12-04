@@ -1,7 +1,7 @@
 import 'action_group.dart';
 import 'action_label.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RecordValue extends StatelessWidget {
   const RecordValue(this.label, this.value, {super.key, this.changed = false});

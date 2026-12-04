@@ -18,8 +18,8 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
@@ -39,7 +39,6 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'
@@ -72,7 +71,7 @@ tasks.register('prepareDebugCertificate') {
         }
     }
 }
-android.sourceSets.debug.res.srcDir(certificateResources)
+android.sourceSets.debug.res.srcDir(certificateResources.get().asFile)
 android.buildTypes.debug.manifestPlaceholders.debugNetworkSecurityConfig = debugCertificate.isPresent() ? '@xml/local_certificate_security_config' : '@xml/debug_network_security_config'
 tasks.matching { it.name == 'preDebugBuild' }.configureEach {
     dependsOn('prepareDebugCertificate')

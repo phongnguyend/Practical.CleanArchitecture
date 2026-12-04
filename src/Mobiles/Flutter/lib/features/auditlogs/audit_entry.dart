@@ -1,13 +1,21 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/record.dart';
 import '../../shared/widgets/json_tree.dart';
 
-class AuditEntry extends StatelessWidget {
+class AuditEntry extends StatefulWidget {
   const AuditEntry({super.key, required this.entry});
   final Json entry;
+
+  @override
+  State<AuditEntry> createState() => _AuditEntryState();
+}
+
+class _AuditEntryState extends State<AuditEntry> {
+  bool expanded = false;
+  Json get entry => widget.entry;
 
   String display(dynamic value) {
     if (value == null || value == '') {
@@ -37,7 +45,11 @@ class AuditEntry extends StatelessWidget {
         : '${MaterialLocalizations.of(context).formatMediumDate(date)} ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
     final user = entry['userName']?.toString() ?? '';
     final action = entry['action']?.toString() ?? '';
-    final actionType = action.trim().toUpperCase().split(RegExp(r'[_\s-]')).first;
+    final actionType = action
+        .trim()
+        .toUpperCase()
+        .split(RegExp(r'[_\s-]'))
+        .first;
     final (foreground, background) = switch (actionType) {
       'DELETE' ||
       'DELETED' => (const Color(0xffb91c1c), const Color(0xfffee2e2)),
@@ -50,6 +62,7 @@ class AuditEntry extends StatelessWidget {
       _ => (const Color(0xff334155), const Color(0xffe2e8f0)),
     };
     return Card(
+      semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -79,38 +92,40 @@ class AuditEntry extends StatelessWidget {
             ),
             Text(timestamp, style: theme.textTheme.bodySmall),
             Text('By ${user.isEmpty ? 'Unknown user' : user}'),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const Text('View event details'),
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 12,
-                  children: [
-                    if (data is Map)
-                      for (final field in data.entries)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 6,
-                          children: [
-                            Text(
-                              field.key.toString().replaceAllMapped(
-                                RegExp(r'([a-z])([A-Z])'),
-                                (m) => '${m[1]} ${m[2]}',
-                              ),
-                              style: theme.textTheme.labelMedium,
-                            ),
-                            SelectableText(display(field.value)),
-                          ],
-                        )
-                    else
-                      SelectableText(display(data)),
-                    Text('Full data', style: theme.textTheme.labelMedium),
-                    JsonViewer(value: data),
-                  ],
-                ),
-              ],
+            OutlinedButton.icon(
+              onPressed: () => setState(() => expanded = !expanded),
+              icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+              label: Text(
+                expanded ? 'Hide event details' : 'View event details',
+              ),
             ),
+            if (expanded)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  if (data is Map)
+                    for (final field in data.entries)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 6,
+                        children: [
+                          Text(
+                            field.key.toString().replaceAllMapped(
+                              RegExp(r'([a-z])([A-Z])'),
+                              (m) => '${m[1]} ${m[2]}',
+                            ),
+                            style: theme.textTheme.labelMedium,
+                          ),
+                          SelectableText(display(field.value)),
+                        ],
+                      )
+                  else
+                    SelectableText(display(data)),
+                  Text('Full data', style: theme.textTheme.labelMedium),
+                  JsonViewer(value: data),
+                ],
+              ),
           ],
         ),
       ),

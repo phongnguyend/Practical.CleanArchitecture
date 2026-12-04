@@ -1,7 +1,7 @@
 import '../../shared/widgets/action_group.dart';
 import '../../shared/widgets/action_label.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/dialog_shell.dart';

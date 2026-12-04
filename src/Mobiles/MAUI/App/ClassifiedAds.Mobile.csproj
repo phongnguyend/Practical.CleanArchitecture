@@ -58,9 +58,16 @@
     <PackageReference Include="Duende.IdentityModel.OidcClient" Version="7.1.1" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-android'">
+    <NetworkSecurityConfig>network_security_config</NetworkSecurityConfig>
+    <NetworkSecurityConfig Condition="'$(Configuration)' == 'Debug' And '$(DebugCertificatePath)' != ''">local_development_network_security_config</NetworkSecurityConfig>
+    <AndroidManifestPlaceholders>$(AndroidManifestPlaceholders);networkSecurityConfig=@xml/$(NetworkSecurityConfig)</AndroidManifestPlaceholders>
+  </PropertyGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net11.0-android' And '$(DebugCertificatePath)' != ''">
-    <AndroidResource Remove="Platforms/Android/Resources/xml/network_security_config.xml" />
-    <AndroidResource Include="Configuration/Android/DebugNetworkSecurityConfig.xml" LogicalName="xml/network_security_config.xml" />
+    <AndroidResource Include="Configuration/Android/DebugNetworkSecurityConfig.xml" LogicalName="xml/local_development_network_security_config.xml" />
     <AndroidResource Include="$(DebugCertificatePath)" LogicalName="raw/local_development_certificate.cer" />
   </ItemGroup>
+  <Target Name="ValidateDebugCertificate" BeforeTargets="PrepareForBuild" Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net11.0-android' And '$(DebugCertificatePath)' != ''">
+    <Error Condition="!Exists('$(DebugCertificatePath)')" Text="DebugCertificatePath does not exist. Run Build-AndroidDebug.ps1 with the API and Identity Server running to export and verify their actual public certificate." />
+  </Target>
 </Project>

@@ -1,11 +1,12 @@
 import 'package:classified_ads_mobile/features/auditlogs/audit_entry.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('audit details expand with readable field names and values', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -31,7 +32,10 @@ void main() {
     expect(find.text('Updated name'), findsOneWidget);
     expect(find.text('Not provided'), findsOneWidget);
     expect(find.text('Copy JSON'), findsOneWidget);
-    await tester.tap(find.text('View event details'));
+    expect(find.text('Hide event details'), findsOneWidget);
+    expect(tester.getSemantics(find.text('Full data')).label, 'Full data');
+    semantics.dispose();
+    await tester.tap(find.text('Hide event details'));
     await tester.pumpAndSettle();
     expect(find.text('Updated name'), findsNothing);
     expect(tester.takeException(), isNull);

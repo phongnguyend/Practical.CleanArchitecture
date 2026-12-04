@@ -21,7 +21,9 @@ public sealed class MembershipView : ContentView
     private readonly VerticalStackLayout root = Ui.Stack();
     private readonly VerticalStackLayout members = Ui.Stack();
     private readonly Label status = Ui.Text("");
-    private readonly Picker picker = new() { Title = "User to assign", ItemDisplayBinding = new Binding(nameof(Item.UserName)) };
+    private readonly VerticalStackLayout _candidates = Ui.Stack();
+    private readonly Label _selection = Ui.Text("User to assign: Select a search result");
+    private Item? _selected;
     private readonly Entry search = new() { Placeholder = "Search users" };
     private readonly Button assign;
     private readonly Button refresh;
@@ -52,7 +54,7 @@ public sealed class MembershipView : ContentView
         root.Add(status);
         assign = Ui.Button("Assign user", "add", async () =>
         {
-            if (picker.SelectedItem is Item user)
+            if (_selected is Item user)
             {
                 await Change(user, true);
             }
@@ -61,14 +63,12 @@ public sealed class MembershipView : ContentView
         if (roleId != null)
         {
             SemanticProperties.SetDescription(search, "Search users");
-            SemanticProperties.SetDescription(picker, "User to assign");
             search.TextChanged += (_, _) => Filter();
-            picker.SelectedIndexChanged += (_, _) => assign.IsEnabled = !busy && picker.SelectedItem != null;
             root.Add(Ui.Text("Search by username or email to assign someone to this role."));
             root.Add(Ui.Text("Search users"));
             root.Add(search);
-            root.Add(Ui.Text("User to assign"));
-            root.Add(picker);
+            root.Add(_selection);
+            root.Add(_candidates);
             root.Add(assign);
         }
         root.Add(members);
@@ -94,9 +94,36 @@ public sealed class MembershipView : ContentView
 
     private void Filter()
     {
-        picker.ItemsSource = users.Where(user => !items.Any(item => item.Id == user.Id)
-            && $"{user.UserName} {user.Email}".Contains(search.Text ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
-        picker.SelectedIndex = -1;
+        _selected = null;
+        _selection.Text = "User to assign: Select a search result";
+        assign.IsEnabled = false;
+        _candidates.Clear();
+        var query = search.Text?.Trim() ?? "";
+        if (query.Length == 0)
+        {
+            return;
+        }
+        var available = users.Where(user => !items.Any(item => item.Id == user.Id)
+            && $"{user.UserName} {user.Email}".Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var user in available.Take(5))
+        {
+            _candidates.Add(Ui.Button($"Select {user.UserName}", "users", () =>
+            {
+                _selected = user;
+                _selection.Text = $"User to assign: {user.UserName}";
+                _candidates.Clear();
+                assign.IsEnabled = !busy;
+                return Task.CompletedTask;
+            }));
+        }
+        if (available.Count == 0)
+        {
+            _candidates.Add(Ui.Text("No available users match your search."));
+        }
+        else if (available.Count > 5)
+        {
+            _candidates.Add(Ui.Text("Keep typing to narrow the results."));
+        }
     }
 
     private void SetBusy(bool value)
@@ -104,8 +131,8 @@ public sealed class MembershipView : ContentView
         busy = value;
         refresh.IsEnabled = !value;
         search.IsEnabled = !value;
-        picker.IsEnabled = !value;
-        assign.IsEnabled = !value && picker.SelectedItem != null;
+        _candidates.IsEnabled = !value;
+        assign.IsEnabled = !value && _selected != null;
         members.IsEnabled = !value;
     }
 

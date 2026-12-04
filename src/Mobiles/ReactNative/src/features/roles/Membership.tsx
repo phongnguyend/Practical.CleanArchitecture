@@ -95,7 +95,7 @@ export function Membership({ roleId, userId }: { roleId?: string; userId?: strin
       }
     }} footer={<>
       <Button title="Cancel" disabled={busy} onPress={() => setRemoving(null)} />
-      <Button title="Remove" icon="Delete" danger disabled={busy} onPress={() => void change(removing, false)} />
+      <Button title="Confirm" icon="Delete" danger disabled={busy} onPress={() => void change(removing, false)} />
     </>}><Text style={s.text}>Remove {removing.userName} from this role?</Text></Sheet>}
   </View>;
 }

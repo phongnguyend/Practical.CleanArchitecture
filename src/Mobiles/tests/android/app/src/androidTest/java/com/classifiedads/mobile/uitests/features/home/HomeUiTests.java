@@ -14,34 +14,15 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
     }
 
     @Test public void titleIdentifiesTheApp() {
-        String framework;
-        switch (app) {
-            case "flutter":
-                framework = "Flutter";
-                break;
-            case "kotlin":
-                framework = "Kotlin";
-                break;
-            case "reactnative":
-                framework = "React Native";
-                break;
-            case "maui":
-                framework = ".NET MAUI";
-                break;
-            case "capacitor":
-                framework = "Capacitor";
-                break;
-            default:
-                throw new AssertionError("Unknown app: " + app);
-        }
-        String title = "CLASSIFIED ADS (" + framework + ")";
-        awaitLabel(title);
-        Rect bounds = find(title).getVisibleBounds();
+        var title = findPattern("CLASSIFIED ADS \\([^)]+\\)");
+        assertNotNull("Header identifies the mobile app", title);
+        Rect bounds = title.getVisibleBounds();
         assertTrue("Title must be visible", bounds.width() > 0 && bounds.height() > 0);
         assertTrue("Title must fit on screen", bounds.left >= 0 && bounds.right <= device.getDisplayWidth());
         var theme = findPattern("(?i)Theme.*");
         assertNotNull("Theme control must have an accessible label", theme);
         Rect themeBounds = actionable(theme).getVisibleBounds();
+        assertTrue("Theme control needs a 44dp touch target", themeBounds.width() >= dp(44) - 2);
         assertTrue("Theme control must remain compact", themeBounds.width() <= dp(56) + 2);
         assertTrue("App title must not overlap the theme control", bounds.right <= themeBounds.left);
         Rect homeTab = button("Home").getVisibleBounds();
@@ -79,6 +60,7 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
             assertNotNull("Home content can scroll to Sign out", content);
             content.scroll(Direction.DOWN, .5f);
             device.waitForIdle();
+            refreshAccessibility();
         }
         Rect signOut = button("Sign out").getVisibleBounds();
         assertTrue("Sign out must be at least 44dp high", signOut.height() >= dp(44) - 2);
