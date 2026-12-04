@@ -139,7 +139,7 @@ public sealed class Scenario
                 headers.Authorization = 'Bearer ' + token;
               }
               const response = await fetch({{UiBrowser.Json(origin + resource)}}, {
-                method: {{UiBrowser.Json(method)}}, headers, credentials: 'include',
+                method: {{UiBrowser.Json(method)}}, headers, credentials: {{UiBrowser.Json(cookie ? "include" : "omit")}},
                 body: {{UiBrowser.Json(data == null ? null : System.Text.Json.JsonSerializer.Serialize(data))}} || undefined
               });
               return {status: response.status, text: await response.text()};

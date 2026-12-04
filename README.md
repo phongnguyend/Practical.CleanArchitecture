@@ -730,7 +730,7 @@ Start the API, Identity Server, and their required database/storage services. Us
 
 ### API end-to-end tests (.NET)
 
-Requires the .NET 10 SDK. Configure [appsettings.json](src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json) in the current API test project:
+Requires the .NET 11 SDK. Configure [appsettings.json](src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json) in the current API test project:
 
 - `OpenIdConnect`: Identity Server authority, client ID/secret, and HTTPS metadata setting. The client must allow the password grant used by this suite.
 - `WebAPI.Endpoint`: API origin, for example `https://localhost:44312` (without `/api/`).
@@ -776,7 +776,7 @@ npm run report
 
 Headed desktop browsers open maximized. `E2E_START_SERVERS=1` manages the selected UI servers; it does not start the API or Identity Server. Build the selected Blazor project first, as its managed start command uses `--no-build`. BFF React also requires its YARP proxy to be running. Use `E2E_START_SERVERS=0` for servers you start yourself. See the [TypeScript Playwright guide](src/e2e/ui/node/playwright/README.md) for application-specific setup and test selection.
 
-For **.NET Playwright and Selenium**, start the selected UI yourself and use the .NET 10 SDK (plus Chrome for Selenium):
+For **.NET Playwright and Selenium**, start the selected UI yourself and use the .NET 11 SDK (plus Chrome for Selenium):
 
 ```powershell
 Copy-Item src/e2e/ui/dotnet/.env.example src/e2e/ui/dotnet/.env
@@ -784,7 +784,7 @@ Copy-Item src/e2e/ui/dotnet/.env.example src/e2e/ui/dotnet/.env
 $env:E2E_ENV_FILE = (Resolve-Path src/e2e/ui/dotnet/.env).Path
 $env:E2E_APPS = 'reactjs'
 dotnet build src/e2e/ui/dotnet/Playwright
-powershell -File src/e2e/ui/dotnet/Playwright/bin/Debug/net10.0/playwright.ps1 install chromium
+powershell -File src/e2e/ui/dotnet/Playwright/bin/Debug/net11.0/playwright.ps1 install chromium
 dotnet test src/e2e/ui/dotnet/Playwright --logger trx
 dotnet test src/e2e/ui/dotnet/Selenium --logger trx
 ```

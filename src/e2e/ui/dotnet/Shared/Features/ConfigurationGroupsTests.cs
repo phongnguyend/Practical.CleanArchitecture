@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace ClassifiedAds.EndToEndTests.Features;
@@ -36,7 +37,9 @@ public sealed class ConfigurationGroupsTests : TestBase
     [Apps]
     public Task CrudMasksSensitiveValues(string app) => Run(app, async s =>
     {
-        var groups = (await s.Api("configurationgroups")).AsArray();
+        var response = await s.Api("configurationgroups");
+        Assert.InRange(response["status"]!.GetValue<int>(), 200, 299);
+        var groups = JsonNode.Parse(response["text"]!.GetValue<string>())!.AsArray();
         var group = groups.Single(value => value!["name"]!.GetValue<string>() == "Default")!;
         var entries = $"configurationgroups/{group["id"]!.GetValue<string>()}/entries";
         s.Own(entries);
