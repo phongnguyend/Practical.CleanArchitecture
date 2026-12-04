@@ -15,13 +15,13 @@ $env:E2E_ENV_FILE = (Resolve-Path src/e2e/ui/dotnet/.env).Path
 $env:E2E_APPS = 'reactjs'
 
 dotnet build src/e2e/ui/dotnet/Playwright
-powershell -File src/e2e/ui/dotnet/Playwright/bin/Debug/net10.0/playwright.ps1 install chromium
+powershell -File src/e2e/ui/dotnet/Playwright/bin/Debug/net11.0/playwright.ps1 install chromium
 dotnet test src/e2e/ui/dotnet/Playwright --logger trx
 
 dotnet test src/e2e/ui/dotnet/Selenium --logger trx
 ```
 
-.NET 10 SDK/runtime and Chrome are required. Selenium Manager resolves ChromeDriver automatically; no hard-coded driver directory is needed. Password-manager prompts are disabled only in ChromeDriver's temporary test profile so they cannot cover the application. Playwright browser installation is an explicit one-time step, not repeated inside tests.
+.NET 11 SDK/runtime and Chrome are required. Selenium Manager resolves ChromeDriver automatically; no hard-coded driver directory is needed. Password-manager prompts are disabled only in ChromeDriver's temporary test profile so they cannot cover the application. Playwright browser installation is an explicit one-time step, not repeated inside tests.
 
 You can reuse the Node suite's ignored `.env` by setting `E2E_ENV_FILE` to its absolute path. Existing process environment variables take precedence. Browser windows are visible and maximized by default; responsive tests explicitly change the viewport. Set `E2E_HEADLESS=1` for headless CI. No credentials are stored in test source or reports.
 

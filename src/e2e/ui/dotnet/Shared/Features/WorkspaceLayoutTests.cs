@@ -51,7 +51,7 @@ public sealed class WorkspaceLayoutTests : TestBase
     public Task HeaderActionsAlignRight(string app, string width) => Run(app, async s =>
     {
         await s.Browser.Resize(int.Parse(width), 900);
-        foreach (var (section, action) in new[] { ("Products", "Add Product"), ("Files", "Upload File"), ("Users", "Add User"), ("Roles", "Add Role"), ("Configuration Groups", "Add") })
+        foreach (var (section, action) in new[] { ("Products", "Add Product"), ("Files", "Upload File"), ("Users", "Add User"), ("Roles", "Add Role"), ("Configuration Groups", "Add group") })
         {
             await s.Open(section);
             await s.Browser.Visible(Selectors.Action(action));
