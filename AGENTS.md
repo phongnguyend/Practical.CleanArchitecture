@@ -14,3 +14,8 @@ if (context.User.Identity?.IsAuthenticated != true)
 
 - In C#, separate each property declaration from the next with one blank line, including auto-properties.
 - Apply convention to new and modified code, including tests.
+
+# Temporary diagnostic files
+
+- Store temporary build, test, and troubleshooting logs in the existing repository-root `.tmp` folder. Do not scatter `.log` files across project folders or create another folder for temporary diagnostic logs.
+- Remove temporary diagnostic files created for a task after verification when they are no longer needed. Preserve unrelated files and existing test-runner report locations.
