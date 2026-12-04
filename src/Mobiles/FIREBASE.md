@@ -61,9 +61,9 @@ npx expo run:android --variant release
 npx expo run:ios --configuration Release
 
 # MAUI
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-android -p:EnableFirebaseCrashlytics=true
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -p:EnableFirebaseCrashlytics=true
 # On macOS:
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-ios -p:MauiTargetFramework=net10.0-ios -p:EnableFirebaseCrashlytics=true
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:EnableFirebaseCrashlytics=true
 ```
 
 React Native enables each platform when its config exists. Provide both files before prebuilding both platforms. `FIREBASE_ANDROID_CONFIG` and `FIREBASE_IOS_CONFIG` can instead point to EAS file environment variables. RNFirebase v27 uses Swift Package Manager and dynamic iOS frameworks, configured by `app.config.js`. JavaScript and native crash reporting are active in release builds; debug builds are excluded.

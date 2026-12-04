@@ -55,27 +55,27 @@ jobs:
         run: python3 ../tools/prepare_firebase.py --app MAUI --platform android
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.302
+          dotnet-version: 11.0.100
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-36 build-tools;36.0.0
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0
       - name: Install MAUI Android workload
-        run: dotnet workload install maui-android --version 10.0.303.1
+        run: dotnet workload install maui-android --version 11.0.100.1
       - name: Unit and API contract tests
         run: dotnet test Tests/ClassifiedAds.Mobile.Tests.csproj --configuration Release --logger trx --results-directory artifacts/tests
       - name: Build standalone Android APK
-        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net10.0-android -p:AndroidPackageFormats=apk
+        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net11.0-android -p:AndroidPackageFormats=apk
       - name: Upload Sentry managed and native debug symbols
         if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'
         run: npx --yes @sentry/cli@3.8.2 debug-files upload App/bin/Release App/obj/Release
       - uses: actions/upload-artifact@v4
         with:
           name: maui-android
-          path: src/Mobiles/MAUI/App/bin/Release/net10.0-android/*-Signed.apk
+          path: src/Mobiles/MAUI/App/bin/Release/net11.0-android/*-Signed.apk
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
@@ -87,10 +87,10 @@ jobs:
 
   ios:
     name: MAUI iOS simulator
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     defaults:
       run:
         shell: bash
@@ -108,15 +108,15 @@ jobs:
         run: python3 ../tools/prepare_firebase.py --app MAUI --platform ios
       - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.302
+          dotnet-version: 11.0.100
       - name: Verify Xcode and install matching workload
         run: |
           xcodebuild -version
-          dotnet workload install maui-ios --version 10.0.303.1
+          dotnet workload install maui-ios --version 11.0.100.1
       - name: Build unsigned iOS simulator app
-        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net10.0-ios -p:MauiTargetFramework=net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
       - name: Package simulator app
-        run: tar -czf maui-ios-simulator.tar.gz -C App/bin/Release/net10.0-ios/iossimulator-arm64 ClassifiedAds.Mobile.app
+        run: tar -czf maui-ios-simulator.tar.gz -C App/bin/Release/net11.0-ios/iossimulator-arm64 ClassifiedAds.Mobile.app
       - name: Upload Sentry managed and native debug symbols
         if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'
         run: npx --yes @sentry/cli@3.8.2 debug-files upload App/bin/Release App/obj/Release

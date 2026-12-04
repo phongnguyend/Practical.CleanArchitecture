@@ -26,14 +26,14 @@ CSV/Excel import endpoints parse files; they do not persist the returned records
 
 ## Android
 
-Install .NET SDK 10.0.302 (pinned in `global.json`), Android Studio SDK tools and JDK 21. Run commands from this directory:
+Install .NET SDK 11.0.100 (pinned in `global.json`), Android Studio SDK tools (platform 37 and build-tools 37.0.0) and JDK 21. Run commands from this directory:
 
 ```powershell
-dotnet workload install maui-android --version 10.0.303.1
+dotnet workload install maui-android --version 11.0.100.1
 dotnet test Tests/ClassifiedAds.Mobile.Tests.csproj
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-android
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android
 # With one emulator running:
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-android -t:Run
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -t:Run
 ```
 
 If SDK/JDK discovery fails, supply `-p:AndroidSdkDirectory="<Android SDK path>" -p:JavaSdkDirectory="<JDK path>"`. Android Studio includes a compatible JDK under its `jbr` directory.
@@ -41,21 +41,23 @@ If SDK/JDK discovery fails, supply `-p:AndroidSdkDirectory="<Android SDK path>" 
 The application ID is `com.classifiedads.mobile.maui`. A Release APK is standalone and does not need a development server:
 
 ```powershell
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-android -c Release -p:AndroidPackageFormats=apk
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -c Release -p:AndroidPackageFormats=apk
 ```
 
 ## iOS (macOS)
 
-Use .NET SDK 10.0.302 and Xcode 26.6 with the pinned workload set. From this directory:
+Use .NET SDK 11.0.100 and Xcode 27.2 with the pinned workload set. From this directory:
 
 ```sh
-dotnet workload install maui-ios --version 10.0.303.1
-DEVELOPER_DIR=/Applications/Xcode_26.6.app/Contents/Developer dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-ios -p:MauiTargetFramework=net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+dotnet workload install maui-ios --version 11.0.100.1
+DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
 ```
+
+The iOS project includes the UIKit scene lifecycle configuration required by Xcode 27. CI uses the `xcode-27` runner with Xcode 27.2.
 
 Use `iossimulator-x64` on an Intel Mac. Physical-device deployment requires your Apple signing identity and provisioning profile.
 
-`MauiTargetFramework` limits restore to the app's iOS target. Do not override `TargetFrameworks` on the command line: that global property also changes the shared Core project's restore targets, which must remain `net10.0`.
+`MauiTargetFramework` limits restore to the app's iOS target. Do not override `TargetFrameworks` on the command line: that global property also changes the shared Core project's restore targets, which must remain `net11.0`.
 
 ## Servers and sign-in
 
@@ -70,7 +72,7 @@ Change URLs with **Server settings** on the signed-out screen. Use HTTPS endpoin
 Alternatively, an Android Debug build can explicitly trust the server's public development certificate for `localhost` only:
 
 ```powershell
-dotnet build App/ClassifiedAds.Mobile.csproj -f net10.0-android -p:EmbedAssembliesIntoApk=true -p:DebugCertificatePath="C:/path/to/localhost.cer"
+dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -p:EmbedAssembliesIntoApk=true -p:DebugCertificatePath="C:/path/to/localhost.cer"
 ```
 
 Use the public certificate actually served by the API/Identity Server. This option is ignored in Release builds, does not trust other hosts, and does not change browser trust. `EmbedAssembliesIntoApk=true` makes the Debug APK independently installable for UI tests.
@@ -101,6 +103,8 @@ The shared suite covers home layout, theme/session persistence, navigation, audi
 [Build Mobile MAUI](../../../.github/workflows/build-mobile-maui.yml) runs on changes to this project, pull requests, and manual dispatch. Android runs on Ubuntu and iOS on macOS in independent parallel jobs. Android runs xUnit tests and uploads a debug-key-signed Release APK plus TRX reports. iOS uploads an unsigned simulator `.app` archive. These are verification artifacts; store distribution/signing is not configured. Live authenticated UI tests run separately using the commands above.
 
 ## Android verification
+
+On 2026-12-04, the .NET 11 / MAUI 11.0.10 Android build passed all 19 unit/API-contract tests and all 28 shared UI scenarios on Medium_Phone (Android 17), with `-IncludeCrud -IncludePdf`. This included role membership, configuration groups/entries, audit logs, notification playgrounds, inbox refresh, and PDF export. The build used the localhost public certificate through `DebugCertificatePath`; live Firebase delivery remained disabled. The iOS build requires the macOS CI runner and was not executed on Windows.
 
 On 2026-11-21, all 13 shared UI scenarios passed on Medium_Phone (Android 17): 12 non-destructive cases in the full suite, then the optional product CRUD/history/cleanup case in a separate targeted run. The app retained its authenticated session across restarts and APK updates. Local HTTPS used `DebugCertificatePath`; release resources exclude this certificate.
 
