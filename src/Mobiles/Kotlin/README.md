@@ -1,6 +1,6 @@
 # Kotlin / Jetpack Compose
 
-See [mobile features and backend setup](../README.md). Open this folder in Android Studio with SDK 36 and JDK 17+ (validated with JDK 21). Set `ANDROID_HOME` or let Android Studio generate an untracked `local.properties`.
+See [mobile features and backend setup](../README.md). Open this folder in Android Studio with SDK 37.1 and JDK 17+ (validated with JDK 21). Set `ANDROID_HOME` or let Android Studio generate an untracked `local.properties`.
 
 ```sh
 ./gradlew :app:testDebugUnitTest

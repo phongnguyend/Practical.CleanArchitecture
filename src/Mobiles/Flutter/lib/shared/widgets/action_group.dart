@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Equal-width actions with room for translated or enlarged labels.
 class ActionGroup extends StatelessWidget {

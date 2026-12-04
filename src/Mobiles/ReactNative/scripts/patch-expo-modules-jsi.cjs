@@ -16,8 +16,8 @@ const replacementEncode = `      try JavaScriptActor.assumeIsolated {
         try encode(JavaScriptValue.Slot(slot), runtime)`;
 
 function patchSource(source, version) {
-  if (version !== '58.0.22') {
-    throw new Error(`Review expo/expo#52754 workaround for expo-modules-jsi ${version}; expected 58.0.22.`);
+  if (version !== '58.0.24') {
+    throw new Error(`Review expo/expo#52754 workaround for expo-modules-jsi ${version}; expected 58.0.24.`);
   }
   const normalized = source.replace(/\r\n/g, '\n');
   const count = fragment => normalized.split(fragment).length - 1;
@@ -37,7 +37,9 @@ if (require.main === module) {
   const sourceFile = path.join(path.dirname(packageFile), 'apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift');
   const source = fs.readFileSync(sourceFile, 'utf8');
   const patched = patchSource(source, version);
-  if (patched !== source) fs.writeFileSync(sourceFile, patched);
+  if (patched !== source) {
+    fs.writeFileSync(sourceFile, patched);
+  }
   console.log(`ExpoModulesJSI ${version}: Swift 6.2 compatibility patch verified.`);
 }
 

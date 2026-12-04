@@ -67,7 +67,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           # Override the default, which includes the obsolete SDK "tools" package.
-          packages: platform-tools
+          packages: platform-tools platforms;android-37.1 build-tools;37.0.0
       - uses: gradle/actions/setup-gradle@v6
       - name: Build, lint, and unit tests
         run: bash ./gradlew --no-daemon --stacktrace :app:assembleDebug -PcrashlyticsEnabled="$FIREBASE_ENABLED" -PpushNotificationsEnabled="$MOBILE_PUSH_ENABLED" :app:lintDebug :app:testDebugUnitTest

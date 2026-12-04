@@ -1,7 +1,7 @@
 import 'package:classified_ads_mobile/shared/widgets/action_group.dart';
 import 'package:classified_ads_mobile/shared/widgets/action_label.dart';
 import 'package:classified_ads_mobile/shared/widgets/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
