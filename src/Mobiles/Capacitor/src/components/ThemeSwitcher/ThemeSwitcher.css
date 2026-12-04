@@ -5,8 +5,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
   border: 1px solid var(--bs-border-color);
   border-radius: 0.5rem;
   color: var(--bs-body-color);

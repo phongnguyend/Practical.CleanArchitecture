@@ -99,7 +99,9 @@ For example, product changes belong in `Flutter/lib/features/products/`, Kotlin'
 
 ## Integration checklist
 
-Repeatable Android UI tests for all four apps are available in [tests/README.md](tests/README.md). Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All` from the repository root after installing and signing in to the apps. The suite uses AndroidX UI Automator.
+Repeatable Android UI tests for all five apps are available in [tests/README.md](tests/README.md). Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All` from the repository root after installing and signing in to the apps. The suite uses AndroidX UI Automator.
+
+The runner first verifies the installed apps' development certificates against the running API and Identity Server, including the selected Android trust configuration and Flutter's separate Dart certificate. Run `./src/Mobiles/tools/Test-AndroidCertificates.ps1 -App All` for this check alone. Export the public certificate actually served by the local servers rather than selecting an arbitrary localhost certificate from the Windows store. Browser certificate trust is separate from native-app trust.
 
 With a reachable backend and seeded account, verify in each app:
 

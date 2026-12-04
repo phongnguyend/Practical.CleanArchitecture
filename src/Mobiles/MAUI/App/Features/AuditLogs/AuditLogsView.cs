@@ -37,7 +37,7 @@ public sealed class AuditLogsView : ContentView
         summary.HorizontalTextAlignment = TextAlignment.Center;
         Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Audit logs", true), search, refresh, error, records, summary, Ui.Actions(previous, next))
+            Content = Ui.Stack(Ui.Text("Audit logs", true), refresh, search, error, records, summary, Ui.Actions(previous, next))
         };
         Loaded += async (_, _) => await Load();
     }

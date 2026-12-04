@@ -40,7 +40,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
     if (busy) {
       return;
     }
-    if (!assign && !await confirmModal(`Remove ${user.userName} from this role?`, { title: "Remove assigned role", confirmText: "Remove" })) {
+    if (!assign && !await confirmModal(`Remove ${user.userName} from this role?`, { title: "Remove assigned role", confirmText: "Confirm" })) {
       return;
     }
     setBusy(true);
@@ -73,11 +73,14 @@ export function RoleMembers({ roleId }: { roleId: string }) {
     <div className="membership-assignment">
       <label htmlFor="role-user-search">Search users</label>
       <input id="role-user-search" placeholder="Username or email" className="form-control" value={search} onChange={event => { setSearch(event.target.value); setSelected(""); }} />
-      <label htmlFor="role-user-select">User to assign</label>
-      <select id="role-user-select" className="form-select" value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
-        <option value="">Select a user</option>
-        {candidates.map(user => <option key={user.id} value={user.id}>{user.userName}{user.email ? ` (${user.email})` : ""}</option>)}
-      </select>
+      <p>User to assign: {users.find(user => user.id === selected)?.userName || "Select a search result"}</p>
+      {search.trim() && !selected && candidates.slice(0, 5).map(user => (
+        <button key={user.id} type="button" className="btn btn-outline-secondary w-100" disabled={busy} onClick={() => setSelected(user.id)}>
+          <ActionIcon action="users" />Select {user.userName}
+        </button>
+      ))}
+      {search.trim() && !candidates.length && <p>No available users match your search.</p>}
+      {search.trim() && !selected && candidates.length > 5 && <p>Keep typing to narrow the results.</p>}
       <button type="button" className="btn btn-primary" disabled={busy || !selected} onClick={() => {
         const user = candidates.find(candidate => candidate.id === selected);
         if (user) {

@@ -60,11 +60,13 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         for (String channel : new String[] { "Mobile Push", "Web Push", "Email", "SMS" }) {
             click(channel);
             awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
-            assertNotNull("Parent Playgrounds tab remains available", find("Playgrounds"));
-            assertNotNull("Mobile Push tab remains available", find("Mobile Push"));
-            assertNotNull("Web Push tab remains available", find("Web Push"));
-            assertNotNull("Email tab remains available", find("Email"));
-            assertNotNull("SMS tab remains available", find("SMS"));
+            // Switching channels redraws the tab nodes while its queue loads.
+            // Re-query through the wait helper when accessibility nodes become stale.
+            awaitLabel("Playgrounds");
+            awaitLabel("Mobile Push");
+            awaitLabel("Web Push");
+            awaitLabel("Email");
+            awaitLabel("SMS");
         }
         capture("playground-subtabs");
     }
@@ -97,14 +99,6 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private void showValidation(String text) {
-        // Web forms place their alert above the fields; native forms place it below the actions.
-        if (app.equals("capacitor")) {
-            UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
-            if (content != null) {
-                content.fling(Direction.UP);
-            }
-        }
         scrollToText(text);
     }
 

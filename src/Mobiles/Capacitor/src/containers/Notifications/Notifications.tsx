@@ -7,8 +7,8 @@ export default function Notifications() {
     <section className="card">
       <div className="card-header">Notifications</div>
       <div className="card-body">
-        <PushInbox />
         <p role="status">{status}</p>
+        <PushInbox />
         <button
           className="btn btn-secondary"
           onClick={clearNotifications}

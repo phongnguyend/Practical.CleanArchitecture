@@ -35,7 +35,7 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
             "true".equals(InstrumentationRegistry.getArguments().getString("includePdf")));
         products();
         Map<String, String> previous = pdfExports();
-        click(app.equals("capacitor") ? "Export as Pdf" : "Export PDF");
+        click("Export PDF");
         try {
             waitFor("Android share sheet displays Products.pdf", () ->
                 !packageName.equals(device.getCurrentPackageName())
@@ -65,6 +65,7 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
 
     private void removeFixture(String name) {
         assertTrue("Never delete without the unique fixture visible: " + name, recordLabelVisible(name));
+        scrollToControl("Delete");
         click("Delete");
         awaitLabel("Confirm");
         assertTrue("Confirmation must name the test fixture", contains("Delete " + name + "? This cannot be undone."));
@@ -76,7 +77,9 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         enterText(0, value);
         waitFor("Filtered product result", () -> contains("No records found") ||
             recordLabelVisible(value));
-        if (!contains("No records found")) scrollToText("Edit");
+        if (!contains("No records found")) {
+            scrollToControl("Edit");
+        }
     }
 
     private boolean recordLabelVisible(String value) {
@@ -88,15 +91,11 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         products();
         Rect refresh = button("Refresh").getVisibleBounds();
         Rect create = button("Add new").getVisibleBounds();
-        if (!app.equals("capacitor")) {
-            assertEquals("Primary toolbar actions need equal widths", refresh.width(), create.width(), dp(2));
-        }
-        if (app.equals("kotlin")) {
-            for (String title : new String[]{"Import", "Export CSV", "Export PDF"}) {
-                Rect action = button(title).getVisibleBounds();
-                assertEquals(title + " must fill its action column", refresh.width(), action.width(), dp(2));
-                assertEquals(title + " must match the toolbar height", refresh.height(), action.height(), dp(2));
-            }
+        assertEquals("Primary toolbar actions need equal widths", refresh.width(), create.width(), dp(2));
+        for (String title : new String[]{"Import", "Export CSV", "Export PDF"}) {
+            Rect action = button(title).getVisibleBounds();
+            assertTrue(title + " needs a full touch target", action.height() >= dp(48) - 2);
+            assertTrue(title + " must fit the screen", action.left >= 0 && action.right <= device.getDisplayWidth());
         }
         for (Rect bounds : new Rect[]{refresh, create}) {
             assertTrue("Toolbar buttons must fit the screen", bounds.left >= 0 && bounds.right <= device.getDisplayWidth());
@@ -190,11 +189,18 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
             waitFor("Product update closes editor", () -> find("Save") == null);
             ready();
             waitFor("Updated description appears", () -> contains("Updated UI automation product"));
+            scrollToControl("History");
             click("History");
             waitFor("Update history appears", () -> contains("UPDATED"));
             capture("product-history");
-            if (find("Back") != null) click("Back"); else click("Close");
-            ready();
+            if (find("Back") != null) {
+                click("Back");
+            } else {
+                click("Close");
+            }
+            home();
+            products();
+            filter(name);
             removeFixture(name);
             mayExist = false;
         } catch (Throwable failure) {

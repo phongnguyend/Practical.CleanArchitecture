@@ -194,8 +194,8 @@ function Workspace({
         return (
           <>
             <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
-            <PushInbox navigate={navigate} />
             <Text style={s.text}>{status}</Text>
+            <PushInbox navigate={navigate} />
             {!feed.length && (
               <Text style={s.muted}>
                 Live messages appear here while the app is active.

@@ -16,9 +16,7 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
     private void filter(String name) {
         enterText(0, name);
         waitFor("Search contains the requested group", () -> fieldText(0).equals(name));
-        if (device.hasObject(By.pkg("com.google.android.inputmethod.latin"))) {
-            device.pressBack();
-        }
+        dismissKeyboard();
     }
 
     private void assertActionRow(String first, String second) {
@@ -35,10 +33,7 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
         filter("Default");
         click("View entries");
         awaitLabel("Back to groups");
-        if (app.equals("capacitor")) {
-            assertActionRow("Refresh", "Add new");
-            assertActionRow("Export as Excel", "Import Excel");
-        }
+        assertActionRow("Refresh", "Add new");
         click("Add new");
         awaitLabel("Save");
         click("Save");
@@ -55,11 +50,9 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
         try {
             click("Configuration Groups");
             ready();
-            if (app.equals("capacitor")) {
-                assertActionRow("Refresh", "Add group");
-            }
+            assertActionRow("Refresh", "Add group");
             click("Add group");
-            String save = app.equals("capacitor") ? "Save group" : "Save";
+            String save = "Save";
             awaitLabel(save);
             enterText(0, name);
             click(save);
@@ -101,13 +94,11 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
                 click("Delete");
                 String expected = current;
                 waitFor("Confirmation identifies the test group", () -> contains(expected));
-                click(app.equals("capacitor") ? "Delete group" : "Confirm");
+                click("Confirm");
                 waitFor("Test group removed", () -> find("Delete") == null);
-                if (app.equals("capacitor")) {
-                    filter("");
-                    awaitLabel("Default");
-                    capture("configuration-groups-overview");
-                }
+                filter("");
+                awaitLabel("Default");
+                capture("configuration-groups-overview");
             }
         }
     }

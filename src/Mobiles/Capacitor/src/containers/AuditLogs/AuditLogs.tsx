@@ -7,8 +7,9 @@ import axios from "./axios";
 import "./AuditLogs.css";
 
 const AuditLogs = () => {
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
-  const [pageTitle] = useState("Audit Logs");
+  const [pageTitle] = useState("Audit logs");
   const [currentPage, setCurrentPage] = useState(1);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -56,7 +57,8 @@ const AuditLogs = () => {
         onRefresh={() => fetchAuditLogs(currentPage, pageSize)}
       ></PageHeader>
       <div className="card-body">
-        <AuditEntries entries={auditLogs ?? []} />
+        <input className="form-control mb-3" aria-label="Search current records" placeholder="Search records" value={search} onChange={event => setSearch(event.target.value)} />
+        <AuditEntries entries={auditLogs.filter(entry => JSON.stringify(entry).toLowerCase().includes(search.toLowerCase()))} />
         {pagination}
         {error && <p role="alert">{error}</p>}
       </div>

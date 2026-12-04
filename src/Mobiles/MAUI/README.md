@@ -72,10 +72,12 @@ Change URLs with **Server settings** on the signed-out screen. Use HTTPS endpoin
 Alternatively, an Android Debug build can explicitly trust the server's public development certificate for `localhost` only:
 
 ```powershell
-dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -p:EmbedAssembliesIntoApk=true -p:DebugCertificatePath="C:/path/to/localhost.cer"
+./Build-AndroidDebug.ps1 -Install
 ```
 
-Use the public certificate actually served by the API/Identity Server. This option is ignored in Release builds, does not trust other hosts, and does not change browser trust. `EmbedAssembliesIntoApk=true` makes the Debug APK independently installable for UI tests.
+Start the API and Identity Server first. The script reads their actual public TLS certificates on localhost ports 44312 and 44367, requires them to match, builds the APK, and verifies that its manifest selects the development trust configuration and that its bundled certificate matches both live servers. It does not select a certificate from the Windows certificate store or reuse an unchecked export. Use `-ServerUrls` for different localhost HTTPS ports, or `-VerifyOnly` to check an existing APK before installation. A mismatch stops the script.
+
+The underlying `DebugCertificatePath` option is ignored in Release builds, trusts `localhost` only, and does not change browser trust. The script uses `EmbedAssembliesIntoApk=true` to make the Debug APK independently installable for UI tests. After renewing a server certificate, rebuild with the script and reinstall the APK.
 
 For an Android emulator, forward the host ports:
 

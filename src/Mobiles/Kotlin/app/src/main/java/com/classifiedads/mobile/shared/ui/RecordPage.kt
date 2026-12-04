@@ -172,6 +172,13 @@ fun <T : Entity> RecordPage(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         leading?.invoke()
         Text(title, style = MaterialTheme.typography.headlineSmall)
+        ActionGroup {
+            OutlinedButton(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { refresh++ }) { ActionLabel("Refresh") }
+            Button(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { edit(empty()) }) { ActionLabel(createTitle) }
+        }
+        ActionGroup {
+            toolbar { refresh++ }
+        }
         TextInput(
             "Search current records",
             search,
@@ -180,17 +187,9 @@ fun <T : Entity> RecordPage(
                 page = 1
             },
         )
-        ActionGroup {
-            OutlinedButton(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { refresh++ }) { ActionLabel("Refresh") }
-            Button(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { edit(empty()) }) { ActionLabel(createTitle) }
-            if (leading == null) {
-                toolbar { refresh++ }
-            }
+        if (busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        if (leading != null) {
-            ActionGroup { toolbar { refresh++ } }
-        }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         if (notice.isNotEmpty()) Text(notice)
         val filtered = rows.filter { searchText(it).contains(search, true) }

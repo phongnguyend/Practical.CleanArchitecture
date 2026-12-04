@@ -155,16 +155,6 @@ export function RecordPage<T extends Entity>({
     <>
       {leading}
       <Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>
-      <TextInput
-        accessibilityLabel="Search current records"
-        placeholder="Search records"
-        value={search}
-        onChangeText={(text) => {
-          setSearch(text);
-          setPage(1);
-        }}
-        style={s.input}
-      />
       <ActionGroup>
         <Button
           title="Refresh"
@@ -177,9 +167,18 @@ export function RecordPage<T extends Entity>({
           disabled={busy}
           onPress={() => edit(empty())}
         />
-        {!leading && Toolbar && <Toolbar {...controls} />}
       </ActionGroup>
-      {leading && Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
+      {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
+      <TextInput
+        accessibilityLabel="Search current records"
+        placeholder="Search records"
+        value={search}
+        onChangeText={(text) => {
+          setSearch(text);
+          setPage(1);
+        }}
+        style={s.input}
+      />
       {busy && <ActivityIndicator />}
       {!filtered.length && !busy && (
         <Text style={s.muted}>No records found.</Text>

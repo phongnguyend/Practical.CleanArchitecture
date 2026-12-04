@@ -14,7 +14,7 @@ public sealed class ProductsView : RecordPage<Product>
             ShowImages = value;
             Render();
         });
-        Toolbar.Add(Ui.Button("Import CSV", "upload", () => Import("products/importcsv", "Import CSV")));
+        Toolbar.Add(Ui.Button("Import", "upload", () => Import("products/importcsv", "Import CSV")));
         Toolbar.Add(Ui.Actions(Ui.Button("Export CSV", "download", () => services.Download("products/exportascsv", "Products.csv")), Ui.Button("Export PDF", "download", () => services.Download("products/exportaspdf", "Products.pdf"))));
     }
 

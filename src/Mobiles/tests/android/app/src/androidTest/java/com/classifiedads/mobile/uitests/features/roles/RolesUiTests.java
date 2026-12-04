@@ -28,12 +28,6 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
         waitFor("Fixture list is filtered", () -> contains("No records found") || recordVisible(name));
     }
 
-    private void dismissKeyboard() {
-        if (device.hasObject(By.pkg("com.google.android.inputmethod.latin"))) {
-            device.pressBack();
-        }
-    }
-
     private UiObject2 recordLabel(String name) {
         Pattern pattern = Pattern.compile("(?s)" + Pattern.quote(name) + "(?:@example\\.invalid)?(?:\\n.*)?");
         return java.util.stream.Stream.concat(
@@ -50,7 +44,7 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
     }
 
     private void recordAction(String name, String action) {
-        scrollToText(action);
+        scrollToControl(action);
         UiObject2 scope = recordLabel(name);
         while (scope != null) {
             UiObject2 control = scope.findObject(By.text(action));
@@ -66,23 +60,10 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
         fail("No " + action + " action found for fixture " + name);
     }
 
-    private UiObject2 candidate(String user) {
-        return java.util.stream.Stream.concat(
-                device.findObjects(By.textStartsWith(user)).stream(),
-                device.findObjects(By.descStartsWith(user)).stream())
-            .filter(node -> !node.getClassName().equals("android.widget.EditText"))
-            .filter(node -> !node.getVisibleBounds().isEmpty())
-            .max(java.util.Comparator.comparingInt(node -> node.getVisibleBounds().bottom))
-            .orElse(null);
-    }
-
     private void details(String name) {
-        if (app.equals("capacitor")) {
-            click(name);
-        } else {
-            recordAction(name, "View");
-            awaitLabel(app.equals("maui") ? "Close" : "Back");
-        }
+        recordAction(name, "View");
+        // The footer can be below the viewport on a full detail page.
+        // Callers scroll to and verify the membership section itself.
     }
 
     private void removeFixture(String section, String name) throws Exception {
@@ -93,14 +74,9 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
         }
         assertTrue("Only remove the uniquely named test fixture", recordVisible(name));
         recordAction(name, "Delete");
-        waitFor("Delete confirmation names the fixture", () -> (app.equals("capacitor") ? contains(name) : contains("Delete " + name + "? This cannot be undone.")) && (find("Confirm") != null || find("Yes") != null || (app.equals("capacitor") && contains("Delete " + section.substring(0, section.length() - 1)))));
-        if (find("Confirm") != null) {
-            click("Confirm");
-        } else if (app.equals("capacitor") && section.equals("Roles")) {
-            click("Delete");
-        } else {
-            click("Yes");
-        }
+        waitFor("Delete confirmation names the fixture", () ->
+            contains("Delete " + name + "? This cannot be undone.") && find("Confirm") != null);
+        click("Confirm");
         waitFor("Fixture removed", () -> contains("No records found"));
     }
 
@@ -137,26 +113,13 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
             scrollToText("Role users");
             scrollToText("Search users");
             waitFor("Membership is loaded", () -> find("Refresh users") != null && button("Refresh users").isEnabled());
+            scrollToText("Search users");
             enterText(fields().size() - 1, user);
             dismissKeyboard();
-            if (app.equals("reactnative") || app.equals("kotlin")) {
-                scrollToText("Select " + user);
-                click("Select " + user);
-            } else {
-                scrollToText("User to assign");
-                if (app.equals("capacitor")) {
-                    click("Select a user");
-                } else {
-                    click("User to assign");
-                }
-                waitFor("Candidate user is available", () -> candidate(user) != null);
-                candidate(user).click();
-            }
+            scrollToText("Select " + user);
+            click("Select " + user);
             scrollToText("Assign user");
             click("Assign user");
-            if (app.equals("maui")) {
-                awaitLabel("Remove " + user + " from role");
-            }
             scrollToText("Remove " + user + " from role");
             awaitLabel("Remove " + user + " from role");
             capture("role-user-assigned");
@@ -176,16 +139,8 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
             click("Cancel");
             awaitLabel("Remove " + user + " from role");
             click("Remove " + user + " from role");
-            if (app.equals("flutter") || app.equals("maui")) {
-                click("Confirm");
-            } else {
-                click("Remove");
-            }
-            if (app.equals("maui")) {
-                awaitLabel("No users assigned.");
-            } else {
-                scrollToText("No users assigned.");
-            }
+            click("Confirm");
+            scrollToText("No users assigned.");
             restart();
             openList("Users", user);
             details(user);

@@ -45,6 +45,7 @@ if ($selected -contains 'ReactNative') {
     $statusText = if ($status.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($status.Content) } else { [string]$status.Content }
     if ($statusText -notmatch 'packager-status:running') { throw 'Port 8081 is not a running Metro server.' }
 }
+& (Join-Path $mobileRoot 'tools/Test-AndroidCertificates.ps1') -App $selected -AndroidSdk $sdk
 foreach ($port in @(44312, 44367, 8081)) {
     & $adb -s $Serial reverse "tcp:$port" "tcp:$port"
     if ($LASTEXITCODE -ne 0) { throw "Could not forward port $port." }

@@ -44,13 +44,6 @@ export default function AuditLogsScreen() {
   return (
     <>
       <Text accessibilityRole="header" style={s.sectionTitle}>Audit logs</Text>
-      <TextInput
-        accessibilityLabel="Search current records"
-        placeholder="Search records"
-        value={search}
-        onChangeText={setSearch}
-        style={s.input}
-      />
       <Button
         title="Refresh"
         disabled={busy}
@@ -58,6 +51,13 @@ export default function AuditLogsScreen() {
           setBusy(true);
           setRefresh(refresh + 1);
         }}
+      />
+      <TextInput
+        accessibilityLabel="Search current records"
+        placeholder="Search records"
+        value={search}
+        onChangeText={setSearch}
+        style={s.input}
       />
       {busy && <ActivityIndicator />}
       {rows

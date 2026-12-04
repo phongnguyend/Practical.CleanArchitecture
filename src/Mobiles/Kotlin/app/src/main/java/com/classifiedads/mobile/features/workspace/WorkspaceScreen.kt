@@ -224,8 +224,8 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 "admin" -> AdminScreen(model)
                                 "notifications" -> {
                                     Text("Notifications", style = MaterialTheme.typography.headlineSmall)
-                                    PushInbox(model)
                                     Text(model.notificationStatus)
+                                    PushInbox(model)
                                     if (model.feed.isEmpty()) {
                                         Text("Live messages appear here while the app is active.")
                                     }

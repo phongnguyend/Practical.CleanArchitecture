@@ -265,3 +265,37 @@ test("product history labels changed fields in readable cards", async ({ page })
   await expect(dialog.getByText("Changed", { exact: true })).toBeVisible();
   expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
+
+
+test("role membership uses searchable result buttons and shared confirmation actions", async ({ page }) => {
+  const role = { id: "role-layout", name: "Layout role", normalizedName: "LAYOUT ROLE" };
+  const user = { id: "user-layout", userName: "Layout user", email: "layout@example.invalid" };
+  let assigned = false;
+  await page.route("**/api/roles**", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/users/user-layout")) {
+      assigned = route.request().method() === "PUT";
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    await route.fulfill({ json: url.pathname.endsWith("/users") ? (assigned ? [user] : []) : url.pathname.endsWith("/role-layout") ? role : [role] });
+  });
+  await page.route(/\/api\/users\/?$/, route => route.fulfill({ json: [user] }));
+  await page.goto("/roles");
+  await page.getByRole("link", { name: "View", exact: true }).click();
+  await page.getByLabel("Search users", { exact: true }).fill("Layout");
+  const select = page.getByRole("button", { name: "Select Layout user", exact: true });
+  await expect(select).toBeVisible();
+  const bounds = await select.boundingBox();
+  expect(bounds!.height).toBeGreaterThanOrEqual(48);
+  await select.click();
+  await expect(select).toHaveCount(0);
+  await page.getByRole("button", { name: "Assign user", exact: true }).click();
+  const remove = page.getByRole("button", { name: "Remove Layout user from role", exact: true });
+  await remove.click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(remove).toBeVisible();
+  await remove.click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("No users assigned.", { exact: true })).toBeVisible();
+});

@@ -27,7 +27,8 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
     }
 
     private void assertNoApiError(String title) {
-        assertFalse("API error on " + title, contains("Request failed") || contains("Session expired") || contains("Network error"));
+        assertFalse("API error on " + title, contains("Request failed") || contains("Session expired")
+            || contains("Network error") || contains("Error loading discovery document") || contains("Connection failure"));
     }
 
     @Test public void auditLogsLoadRefreshAndReturnHome() {
@@ -85,20 +86,17 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         navigate("Audit logs", Direction.RIGHT);
         ready();
         assertNoApiError("Audit logs");
-        if (app.equals("kotlin")) {
-            assertTrue("Audit refresh fills the content width",
-                button("Refresh").getVisibleBounds().width() > device.getDisplayWidth() * .8);
-        }
+        assertTrue("Audit refresh fills the content width",
+            button("Refresh").getVisibleBounds().width() > device.getDisplayWidth() * .8);
         scrollToText("View event details");
         capture("audit-events-collapsed");
-        String expand = app.equals("flutter") ? "View event details, Collapsed" : "View event details";
+        String expand = "View event details";
         click(expand);
         device.waitForIdle();
         capture("audit-event-expanded");
         scrollToText("Full data");
         awaitLabel("Full data");
-        String toggle = app.equals("flutter") ? "View event details, Expanded"
-            : app.equals("capacitor") ? "View event details" : "Hide event details";
+        String toggle = "Hide event details";
         for (int attempt = 0; attempt < 30 && find("Refresh") == null; attempt++) {
             UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
                 .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);

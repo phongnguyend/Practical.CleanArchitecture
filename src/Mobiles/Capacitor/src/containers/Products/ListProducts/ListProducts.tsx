@@ -165,6 +165,9 @@ const ListProducts = (props: any) => {
         ></Star>
       </td>
       <td>
+        <NavLink className="btn btn-outline-secondary" to={"/products/" + product.id}>
+          <ActionIcon action="view" /> View
+        </NavLink>
         <NavLink
           className="btn btn-primary"
           to={"/products/edit/" + product.id}
@@ -196,10 +199,7 @@ const ListProducts = (props: any) => {
       <thead>
         <tr>
           <th>
-            <button className="btn btn-primary" onClick={toggleImage}>
-              <ActionIcon action={showImage ? "hide" : "show"} />{" "}
-              {showImage ? "Hide" : "Show"} Image
-            </button>
+            Image
           </th>
           <th>Product</th>
           <th>Code</th>
@@ -258,7 +258,7 @@ const ListProducts = (props: any) => {
       <Modal.Header closeButton>
         <Modal.Title>
           <ActionIcon action="import" />
-          Import Csv
+          Import
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
@@ -305,33 +305,16 @@ const ListProducts = (props: any) => {
           title={pageTitle}
           icon="products"
           onRefresh={props.fetchProducts}
+          secondaryActions={<>
+            <button type="button" className="btn btn-secondary" onClick={toggleImage}><ActionIcon action="view" /> {showImage ? "Hide Image" : "Show Image"}</button>
+            <button type="button" className="btn btn-secondary" onClick={openImportCsvModal}><ActionIcon action="import" /> Import</button>
+            <button type="button" className="btn btn-secondary" onClick={exportAsCsv}><ActionIcon action="export" /> Export CSV</button>
+            <button type="button" className="btn btn-secondary" onClick={exportAsPdf}><ActionIcon action="export" /> Export PDF</button>
+          </>}
         >
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={exportAsPdf}
-          >
-            <ActionIcon action="export" /> Export as Pdf
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={exportAsCsv}
-          >
-            <ActionIcon action="export" /> Export as Csv
-          </button>
-
           <NavLink className="btn btn-primary" to="/products/add">
             <ActionIcon action="add" /> Add new
           </NavLink>
-
-          <button
-            className="btn btn-primary"
-            onClick={() => openImportCsvModal()}
-          >
-            <ActionIcon action="import" /> Import Csv
-          </button>
         </PageHeader>
         <div className="card-body">
           <div className="row">

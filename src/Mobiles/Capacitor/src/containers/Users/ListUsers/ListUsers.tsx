@@ -46,6 +46,9 @@ const ListUsers = (props: any) => {
       </td>
       <td>{user.email}</td>
       <td>
+        <NavLink className="btn btn-outline-secondary" to={"/users/" + user.id}>
+          <ActionIcon action="view" /> View
+        </NavLink>
         <NavLink className="btn btn-primary" to={"/users/edit/" + user.id}>
           <ActionIcon action="edit" /> Edit
         </NavLink>
@@ -83,15 +86,14 @@ const ListUsers = (props: any) => {
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        Are you sure you want to delete
-        <strong> {deletingUser?.userName}</strong>
+        Delete {deletingUser?.userName}? This cannot be undone.
       </Modal.Body>
       <Modal.Footer>
         <Button variant="secondary" onClick={deleteCanceled}>
-          <ActionIcon action="cancel" /> No
+          <ActionIcon action="cancel" /> Cancel
         </Button>
         <Button variant="primary" onClick={deleteConfirmed}>
-          <ActionIcon action="confirm" /> Yes
+          <ActionIcon action="confirm" /> Confirm
         </Button>
       </Modal.Footer>
     </Modal>

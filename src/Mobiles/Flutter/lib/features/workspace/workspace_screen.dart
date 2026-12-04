@@ -185,12 +185,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       children: [
         Text('Notifications', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
+        Text(status),
         PushInbox(
           services: widget.services,
           push: push,
           navigate: (target) => setState(() => section = target),
         ),
-        Text(status),
         if (feed.isEmpty)
           const Text('Live messages appear here while the app is active.'),
         for (final message in feed)

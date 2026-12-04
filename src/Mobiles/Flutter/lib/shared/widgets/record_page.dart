@@ -212,15 +212,6 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
       children: [
         if (widget.leading != null) widget.leading!,
         Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
-        TextField(
-          decoration: const InputDecoration(
-            labelText: 'Search current records',
-          ),
-          onChanged: (value) => setState(() {
-            search = value;
-            page = 1;
-          }),
-        ),
         ActionGroup(
           children: [
             TextButton(
@@ -231,11 +222,19 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
               onPressed: busy ? null : () => edit(widget.empty()),
               child: ActionLabel(widget.createTitle),
             ),
-            if (widget.leading == null) ...?widget.toolbar?.call(run, load),
           ],
         ),
-        if (widget.leading != null && widget.toolbar != null)
+        if (widget.toolbar != null)
           ActionGroup(children: widget.toolbar!(run, load)),
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Search current records',
+          ),
+          onChanged: (value) => setState(() {
+            search = value;
+            page = 1;
+          }),
+        ),
         if (busy) const LinearProgressIndicator(),
         if (error.isNotEmpty)
           Text(

@@ -6,6 +6,10 @@ These are real-device tests of the installed Flutter, Kotlin, React Native, MAUI
 
 Start one Android emulator, install the apps, and run the API/Identity Server. Sign in once in each app; tests preserve stored sessions and never enter passwords or bypass certificate warnings. Configure localhost certificates as described in each app's README. For a React Native debug APK, keep Metro running on port 8081.
 
+Before tests start, the runner checks each selected app's installed APK against the certificates actually served by the local API and Identity Server. It checks the manifest's selected trust configuration and referenced certificate; for Flutter it also checks the Dart certificate. A mismatch stops the run instead of producing repeated connection failures. Temporary APK copies are removed after inspection. Run this check separately with `src/Mobiles/tools/Test-AndroidCertificates.ps1 -App All` (or select individual apps). Use `-ServerUrls` on that checker when inspecting different localhost HTTPS ports.
+
+For MAUI, `src/Mobiles/MAUI/Build-AndroidDebug.ps1 -Install` exports the live server certificate, builds, verifies, and installs the debug APK. For the other apps, follow their documented debug-certificate build options. Flutter needs `DEBUG_CERTIFICATE_BASE64` for both Dart and Android trust; supplying only the Gradle certificate path is insufficient for Dart HTTPS requests.
+
 From the repository root (PowerShell):
 
 ```powershell
@@ -111,3 +115,12 @@ The shared `Admin` feature checks the full-width **Home → Admin** shortcut, **
 Install updated apps and start the updated API/Identity Server first. Apply the existing notification-context migration so the push queue tables exist, and sign in to each app. Actual device delivery requires separately configured Firebase/APNs credentials.
 
 The runner keeps the latest 10 dated artifact runs by default (`-KeepArtifactRuns 20` changes the limit). After successfully copying screenshots to the host, it removes that run's temporary screenshots from the device. Source files, installed apps, and APKs are not part of artifact retention.
+
+
+### Common mobile interaction contract
+
+All five apps use the same feature scenarios. Keep screen structure in this order: heading, Refresh/Add actions, secondary actions, search, records, and pagination. Actions use 48dp touch targets with 12dp gaps and responsive equal-width columns.
+
+Record cards expose View, Edit, and Delete. Details return with Back; editors use Cancel and Save; destructive confirmations use Cancel and Confirm. Configuration groups use View entries, Edit, and Delete, with Save for their editor. Product exports use Export CSV and Export PDF. Role membership uses Search users, Select <username>, Assign user, and a Confirm/Cancel removal dialog. Audit cards toggle between View event details and Hide event details. Playground validation appears after the form actions.
+
+Feature tests must not branch on app names. Package/activity launch details and framework-specific input or development-runtime handling belong only in the shared device support layer. Native controls can have different accessibility hierarchies, so helpers resolve accessible labels rather than assuming a framework's widget tree.

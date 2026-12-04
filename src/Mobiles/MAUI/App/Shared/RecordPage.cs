@@ -36,7 +36,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
             Render();
         };
         refresh = Ui.Button("Refresh", "refresh", Load);
-        Toolbar.Add(Ui.Actions(Ui.Button(createTitle ?? (title == "Files" ? "Upload file" : "Add new"), title == "Files" ? "upload" : "add", () => Edit(new T())), refresh));
+        Toolbar.Add(Ui.Actions(refresh, Ui.Button(createTitle ?? (title == "Files" ? "Upload file" : "Add new"), title == "Files" ? "upload" : "add", () => Edit(new T()))));
         previous = Ui.Button("Previous", "back", () =>
         {
             paging.Previous();
@@ -53,7 +53,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         error.TextColor = Color.FromArgb("#dc2626");
         Content = new ScrollView
         {
-            Content = Ui.Stack(Leading, Ui.Text(title, true), search, Toolbar, error, records, summary, Ui.Actions(previous, next))
+            Content = Ui.Stack(Leading, Ui.Text(title, true), Toolbar, search, error, records, summary, Ui.Actions(previous, next))
         };
         Loaded += async (_, _) => await Load();
     }
@@ -133,7 +133,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
                 card.Add(Ui.Actions(Ui.Button("View", "view", async () =>
                 {
                     var fresh = await Repository.Get(row.Id);
-                    var dialog = new Dialog("Details");
+                    var dialog = new Dialog("Details", dismiss: "Back");
                     dialog.Body.Add(Details(fresh));
                     await dialog.Show();
                 }), edit));

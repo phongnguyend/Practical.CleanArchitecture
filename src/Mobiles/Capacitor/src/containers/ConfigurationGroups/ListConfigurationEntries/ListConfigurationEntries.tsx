@@ -268,10 +268,10 @@ const ListConfigurationEntries = (props: any) => {
       </Modal.Body>
       <Modal.Footer>
         <Button variant="secondary" onClick={deleteCanceled}>
-          <ActionIcon action="cancel" /> No
+          <ActionIcon action="cancel" /> Cancel
         </Button>
         <Button variant="primary" onClick={deleteConfirmed}>
-          <ActionIcon action="confirm" /> Yes
+          <ActionIcon action="confirm" /> Confirm
         </Button>
       </Modal.Footer>
     </Modal>
@@ -392,7 +392,7 @@ const ListConfigurationEntries = (props: any) => {
       <Modal.Header closeButton>
         <Modal.Title>
           <ActionIcon action="import" />
-          Import Excel
+          Import
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
@@ -472,7 +472,7 @@ const ListConfigurationEntries = (props: any) => {
                 onClick={exportAsExcel}
               >
                 <ActionIcon action="export" />
-                <span>Export as Excel</span>
+                <span>Export Excel</span>
               </button>
 
               <button
@@ -481,7 +481,7 @@ const ListConfigurationEntries = (props: any) => {
                 onClick={() => openImportExcelModal()}
               >
                 <ActionIcon action="import" />
-                <span>Import Excel</span>
+                <span>Import</span>
               </button>
             </ActionGroup>
           </div>

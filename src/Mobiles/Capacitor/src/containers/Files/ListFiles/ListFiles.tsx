@@ -112,6 +112,9 @@ const ListFiles = () => {
           <ActionIcon action="download" /> Download
         </button>
 
+        <NavLink className="btn btn-outline-secondary" to={"/files/" + file.id}>
+          <ActionIcon action="view" /> View
+        </NavLink>
         <NavLink className="btn btn-primary" to={"/files/edit/" + file.id}>
           <ActionIcon action="edit" /> Edit
         </NavLink>
@@ -182,10 +185,10 @@ const ListFiles = () => {
       </Modal.Body>
       <Modal.Footer>
         <Button variant="secondary" onClick={deleteCanceled}>
-          <ActionIcon action="cancel" /> No
+          <ActionIcon action="cancel" /> Cancel
         </Button>
         <Button variant="primary" onClick={deleteConfirmed}>
-          <ActionIcon action="confirm" /> Yes
+          <ActionIcon action="confirm" /> Confirm
         </Button>
       </Modal.Footer>
     </Modal>

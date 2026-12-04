@@ -85,14 +85,44 @@ public abstract class MobileUiTestSupport {
 
     protected void products() { click("Products"); ready(); }
     protected String fieldText(int index) {
-        String value = fields().get(index).getText();
+        refreshAccessibility();
+        UiObject2 field = fields().get(index);
+        String value = field.getText();
+        // Some native inputs expose their placeholder as text when empty.
+        android.view.accessibility.AccessibilityNodeInfo root =
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
+        if (root != null && value != null && !value.isEmpty()) {
+            java.util.ArrayDeque<android.view.accessibility.AccessibilityNodeInfo> nodes = new java.util.ArrayDeque<>();
+            nodes.add(root);
+            while (!nodes.isEmpty()) {
+                android.view.accessibility.AccessibilityNodeInfo node = nodes.removeFirst();
+                android.graphics.Rect bounds = new android.graphics.Rect();
+                node.getBoundsInScreen(bounds);
+                boolean showingHint = node.isShowingHintText()
+                    || (node.getHintText() != null && value.contentEquals(node.getHintText()));
+                if (node.isEditable() && showingHint && bounds.equals(field.getVisibleBounds())) {
+                    return "";
+                }
+                for (int childIndex = 0; childIndex < node.getChildCount(); childIndex++) {
+                    android.view.accessibility.AccessibilityNodeInfo child = node.getChild(childIndex);
+                    if (child != null) {
+                        nodes.addLast(child);
+                    }
+                }
+            }
+        }
         return value == null ? "" : value;
     }
     protected List<UiObject2> fields() {
+        refreshAccessibility();
         waitFor("Editable fields", () -> !device.findObjects(By.clazz("android.widget.EditText").pkg(packageName)).isEmpty());
         UiObject2 scope = find("Save");
         if (scope == null) {
             scope = find("Save group");
+        }
+        if (scope == null) {
+            // Details dialogs can leave the underlying list filter in the tree.
+            scope = find("Back");
         }
         List<UiObject2> result = new ArrayList<>();
         while (scope != null) {
@@ -105,6 +135,7 @@ public abstract class MobileUiTestSupport {
         if (scope == null) {
             result = device.findObjects(By.clazz("android.widget.EditText").pkg(packageName));
         }
+        result.removeIf(field -> field.getVisibleBounds().isEmpty());
         result.sort(Comparator.comparingInt(x -> x.getVisibleBounds().top));
         return result;
     }
@@ -116,8 +147,16 @@ public abstract class MobileUiTestSupport {
         });
     }
     protected void scrollToText(String text) {
+        scrollTo(text, false);
+    }
+    protected void scrollToControl(String text) {
+        scrollTo(text, true);
+    }
+    private void scrollTo(String text, boolean exact) {
+        refreshAccessibility();
+        dismissKeyboard();
         for (int attempt = 0; attempt < 30; attempt++) {
-            if (contains(text)) {
+            if (exact ? find(text) != null : contains(text)) {
                 return;
             }
             UiObject2 dialogControl = find("Save");
@@ -131,7 +170,12 @@ public abstract class MobileUiTestSupport {
                 : root.findObjects(By.pkg(packageName).scrollable(true));
             UiObject2 scroller = candidates.stream()
                 .max(Comparator.comparingInt(n -> n.getVisibleBounds().height())).orElse(null);
-            assertNotNull("Scrollable content for " + text, scroller);
+            if (scroller == null) {
+                // Async updates can briefly remove scrolling while the new content renders.
+                SystemClock.sleep(200);
+                refreshAccessibility();
+                continue;
+            }
             // Keep gestures in the content's center, away from edge overlays
             // such as React Native's development warning banner.
             int verticalMargin = scroller.getVisibleBounds().height() / 5;
@@ -140,8 +184,34 @@ public abstract class MobileUiTestSupport {
             // Re-query the target after each gesture instead of treating that as the end.
             scroller.scroll(Direction.DOWN, .8f);
             SystemClock.sleep(200);
+            refreshAccessibility();
         }
-        waitFor("Visible content after scrolling: " + text, () -> contains(text));
+        waitFor("Visible content after scrolling: " + text, () -> exact ? find(text) != null : contains(text));
+    }
+    protected void dismissKeyboard() {
+        // Back can close the app dialog while Android's floating handwriting
+        // toolbar stays visible. Finish handwriting explicitly before navigating.
+        UiObject2 done = device.findObject(By.pkg("com.google.android.inputmethod.latin").desc("Done"));
+        if (done != null) {
+            done.click();
+            waitFor("Handwriting toolbar closes", () ->
+                !device.hasObject(By.pkg("com.google.android.inputmethod.latin").desc("Done")));
+            refreshAccessibility();
+            return;
+        }
+        if (InstrumentationRegistry.getInstrumentation().getUiAutomation().getWindows().stream()
+            .anyMatch(window -> window.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD)) {
+            device.pressBack();
+            waitFor("Keyboard closes before scrolling", () ->
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().getWindows().stream()
+                    .noneMatch(window -> window.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD));
+        }
+    }
+    protected void refreshAccessibility() {
+        // Re-read bounds and newly exposed controls after a scroll/recomposition.
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().clearCache();
+        }
     }
     protected void enterText(int index, String value) {
         UiObject2 field = fields().get(index);
@@ -153,6 +223,8 @@ public abstract class MobileUiTestSupport {
             device.pressKeyCode(KeyEvent.KEYCODE_DEL);
         }
         device.waitForIdle();
+        refreshAccessibility();
+        dismissKeyboard();
     }
     protected void theme(String value) {
         UiObject2 theme = findPattern("(?i)Theme.*");

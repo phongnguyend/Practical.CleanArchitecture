@@ -57,10 +57,6 @@ class _AuditLogsState extends State<AuditLogsScreen> {
     children: [
       Text('Audit logs', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 16),
-      TextField(
-        decoration: const InputDecoration(labelText: 'Search current records'),
-        onChanged: (value) => setState(() => search = value),
-      ),
       TextButton(
         onPressed: busy
             ? null
@@ -69,6 +65,10 @@ class _AuditLogsState extends State<AuditLogsScreen> {
                 load();
               },
         child: const ActionLabel('Refresh'),
+      ),
+      TextField(
+        decoration: const InputDecoration(labelText: 'Search current records'),
+        onChanged: (value) => setState(() => search = value),
       ),
       if (busy) const LinearProgressIndicator(),
       if (error.isNotEmpty) Text(error),
