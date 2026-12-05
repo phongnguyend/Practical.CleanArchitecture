@@ -3,6 +3,7 @@ package com.classifiedads.mobile.uitests.features.admin;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import java.util.Comparator;
@@ -18,10 +19,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     private void openPlaygrounds() {
         UiObject2 adminTab = null;
         for (int attempt = 0; attempt < 12; attempt++) {
-            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-            assertNotNull("Horizontal navigation", tabs);
+            UiObject2 tabs = navigationTabs();
             adminTab = tabs.findObject(By.desc("Admin"));
             if (adminTab == null) {
                 adminTab = tabs.findObject(By.text("Admin"));
@@ -34,10 +32,33 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
             tabs.scroll(Direction.RIGHT, .7f);
         }
         assertNotNull("Visible Admin navigation tab", adminTab);
-        actionable(adminTab).click();
+        waitFor("Admin navigation completes", () -> {
+            if (contains("Playgrounds")) {
+                return true;
+            }
+            UiObject2 tabs = navigationTabs();
+            UiObject2 currentTab = tabs.findObject(By.desc("Admin"));
+            if (currentTab == null) {
+                currentTab = tabs.findObject(By.text("Admin"));
+            }
+            if (currentTab == null) {
+                return false;
+            }
+            actionable(currentTab).click();
+            return device.wait(Until.hasObject(By.pkg(packageName).text("Playgrounds")), 1000)
+                || contains("Playgrounds");
+        });
         assertDefaultPlayground();
         click("Playgrounds");
         assertDefaultPlayground();
+    }
+
+    private UiObject2 navigationTabs() {
+        UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
+            .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
+            .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
+        assertNotNull("Horizontal navigation", tabs);
+        return tabs;
     }
 
     private void assertDefaultPlayground() {
