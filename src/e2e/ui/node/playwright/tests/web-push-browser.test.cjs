@@ -54,17 +54,17 @@ for (const app of apps) {
   });
 }
 
-for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs']) {
-  const source = fs.readFileSync(path.join(uiRoot, app, 'src/web-push.ts'), 'utf8');
-  const script = stripTypeScriptTypes(source).replaceAll('export ', '') + '\nObject.assign(exports, { supported, prepare, subscribe, saveRegistration, stopBrowserPush });';
+for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs', 'blazor/ClassifiedAds.Blazor.Modules']) {
+  const source = fs.readFileSync(path.join(uiRoot, app, app.startsWith('blazor/') ? 'wwwroot/web-push.js' : 'src/web-push.ts'), 'utf8');
+  const script = stripTypeScriptTypes(source.replaceAll('import.meta.env.BASE_URL', JSON.stringify('/'))).replaceAll('export ', '') + '\nObject.assign(exports, { supported, prepare, subscribe, saveRegistration, stopBrowserPush });';
   test(`${app}: registration stores only the server-returned ID and reuses browser subscriptions`, async () => {
     const exports = {};
     const stored = new Map();
     const subscription = { toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/example', keys: { p256dh: 'key', auth: 'auth' } }) };
     vm.runInNewContext(script, {
       exports, URL, Uint8Array, atob,
-      document: { baseURI: 'https://app.example/' },
-      window: { isSecureContext: true, PushManager: {}, Notification: {} },
+      document: { baseURI: 'https://app.example/', querySelector: () => null },
+      window: { location: { origin: 'https://app.example' }, isSecureContext: true, PushManager: {}, Notification: {} },
       Notification: { requestPermission: async () => 'granted' },
       localStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) },
       navigator: { serviceWorker: { register: async () => ({ active: true, pushManager: { getSubscription: async () => subscription } }) } },
@@ -76,12 +76,43 @@ for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs']) {
     exports.saveRegistration('server-generated-id');
     assert.equal(stored.get('classifiedads.webpush.id'), 'server-generated-id');
   });
+  for (const base of ['/', '/classifiedads/']) {
+    test(`${app}: nested playground registers the worker at application base ${base}`, async () => {
+      const exports = {};
+      const calls = [];
+      const baseURL = `https://app.example${base}`;
+      const sourceForBase = source.replaceAll('import.meta.env.BASE_URL', JSON.stringify(base));
+      const nestedScript = stripTypeScriptTypes(sourceForBase).replaceAll('export ', '') + '\nObject.assign(exports, { prepare });';
+      const registration = { pushManager: { getSubscription: async () => null } };
+      vm.runInNewContext(nestedScript, {
+        exports, URL,
+        document: {
+          baseURI: app === 'angular' || app.startsWith('blazor/') ? baseURL : `${baseURL}admin/playgrounds/web-push`,
+          querySelector: () => base === '/' ? null : { href: baseURL },
+        },
+        window: { location: { origin: 'https://app.example' }, isSecureContext: true, PushManager: {}, Notification: {} },
+        Notification: { permission: 'default' },
+        navigator: { serviceWorker: {
+          register: async (url, options) => {
+            calls.push([url, options.scope]);
+            return registration;
+          },
+          getRegistration: async scope => {
+            assert.equal(scope, `${baseURL}web-push/`);
+            return registration;
+          },
+        } },
+      });
+      assert.equal(await exports.prepare(), 'Browser notifications are not enabled on this device.');
+      assert.deepEqual(calls, [[`${baseURL}web-push/sw.js`, `${baseURL}web-push/`]]);
+    });
+  }
   test(`${app}: denied permission creates no subscription`, async () => {
     const exports = {};
     vm.runInNewContext(script, {
       exports, URL,
-      document: { baseURI: 'https://app.example/' },
-      window: { isSecureContext: true, PushManager: {}, Notification: {} },
+      document: { baseURI: 'https://app.example/', querySelector: () => null },
+      window: { location: { origin: 'https://app.example' }, isSecureContext: true, PushManager: {}, Notification: {} },
       navigator: { serviceWorker: { register: () => { assert.fail('Permission is required first'); } } },
       Notification: { requestPermission: async () => 'denied' },
     });
@@ -92,8 +123,8 @@ for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs']) {
     const calls = [];
     vm.runInNewContext(script, {
       exports, URL,
-      document: { baseURI: 'https://app.example/' },
-      window: { isSecureContext: true, PushManager: {}, Notification: {} },
+      document: { baseURI: 'https://app.example/', querySelector: () => null },
+      window: { location: { origin: 'https://app.example' }, isSecureContext: true, PushManager: {}, Notification: {} },
       localStorage: { getItem: () => 'subscription-id', removeItem: () => { calls.push('removed'); } },
       navigator: { serviceWorker: { getRegistration: async () => ({
         pushManager: { getSubscription: async () => ({ unsubscribe: async () => { calls.push('unsubscribed'); return true; } }) },

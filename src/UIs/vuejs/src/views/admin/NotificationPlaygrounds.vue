@@ -26,6 +26,7 @@ import axios from 'axios'
 import env from '../../../environments'
 import addAuthInterceptors from '../../auth/authInterceptors'
 import ActionIcon from '../../components/ActionIcon.vue'
+import * as browser from '../../web-push'
 const props = defineProps<{ channel: string }>()
 const push = computed(() => props.channel === 'mobilepush' || props.channel === 'webpush')
 const path = computed(() => props.channel === 'mobilepush' ? 'playground' : 'playgrounds/' + props.channel)
@@ -49,17 +50,22 @@ const browserStatus = ref(''), browserKey = ref('')
 async function loadBrowser() {
   try {
     const { data } = await client.get('webpush/status')
-    const browser = await import('../../web-push')
     browserKey.value = data.enabled && browser.supported() && Notification.permission !== 'denied' ? data.publicKey : ''
     browserStatus.value = data.enabled ? await browser.prepare() : 'Browser push delivery is disabled. Configure the VAPID provider to enable it.'
-  } catch {
-    browserStatus.value = 'Unable to load browser notification settings.'
+  } catch (error) {
+    browserKey.value = ''
+    browserStatus.value = browserError(error, 'Unable to load browser notification settings.')
   }
+}
+function browserError(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    return `${fallback} The API request failed${error.response ? ` (HTTP ${error.response.status})` : ''}.`
+  }
+  return error instanceof Error ? `${fallback} ${error.message}` : fallback
 }
 async function changeBrowser(enable: boolean) {
   busy.value = true
   try {
-    const browser = await import('../../web-push')
     if (enable) {
       const subscription = await browser.subscribe(browserKey.value)
       try {
@@ -76,8 +82,8 @@ async function changeBrowser(enable: boolean) {
       }
     }
     await loadBrowser()
-  } catch {
-    browserStatus.value = 'Could not update browser notifications. Check browser permissions and try again.'
+  } catch (error) {
+    browserStatus.value = browserError(error, 'Could not update browser notifications.')
   } finally {
     busy.value = false
   }

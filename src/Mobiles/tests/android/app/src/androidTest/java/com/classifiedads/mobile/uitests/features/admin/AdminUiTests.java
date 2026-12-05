@@ -3,9 +3,11 @@ package com.classifiedads.mobile.uitests.features.admin;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import java.util.Comparator;
 import org.junit.Test;
+import org.junit.Assume;
 import static org.junit.Assert.*;
 
 public abstract class AdminUiTests extends MobileUiTestSupport {
@@ -14,15 +16,45 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private void openPlaygrounds() {
-        for (int attempt = 0; attempt < 12 && find("Admin") == null; attempt++) {
+        UiObject2 adminTab = null;
+        for (int attempt = 0; attempt < 12; attempt++) {
             UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
                 .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
                 .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
             assertNotNull("Horizontal navigation", tabs);
+            adminTab = tabs.findObject(By.desc("Admin"));
+            if (adminTab == null) {
+                adminTab = tabs.findObject(By.text("Admin"));
+            }
+            if (adminTab != null && adminTab.getVisibleBounds().width() >= dp(32)
+                && adminTab.getVisibleBounds().height() >= dp(16)) {
+                break;
+            }
+            adminTab = null;
             tabs.scroll(Direction.RIGHT, .7f);
         }
-        click("Admin");
+        assertNotNull("Visible Admin navigation tab", adminTab);
+        actionable(adminTab).click();
+        assertDefaultPlayground();
         click("Playgrounds");
+        assertDefaultPlayground();
+    }
+
+    private void assertDefaultPlayground() {
+        String description = "Queue a notification for your own subscribed browsers.";
+        waitFor("Admin opens the Web Push playground by default", () -> contains(description));
+        awaitLabel("Playgrounds");
+    }
+
+    @Test
+    public void playgroundsTabReturnsToWebPush() {
+        openPlaygrounds();
+        click("SMS");
+        awaitLabel("Phone number");
+        scrollToText("Playgrounds");
+        click("Playgrounds");
+        assertDefaultPlayground();
+        capture("default-web-push-playground");
     }
 
     @Test
@@ -37,8 +69,18 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
             shortcut = homeAdminShortcut();
         }
         assertNotNull("Home must contain a full-width Admin shortcut", shortcut);
-        shortcut.click();
+        dismissDevelopmentWarning();
+        waitFor("Clickable full-width Home Admin shortcut", () -> {
+            UiObject2 currentShortcut = homeAdminShortcut();
+            if (currentShortcut == null) {
+                return false;
+            }
+            currentShortcut.click();
+            return true;
+        });
+        assertDefaultPlayground();
         click("Playgrounds");
+        assertDefaultPlayground();
         awaitLabel("Mobile Push");
         awaitLabel("Email");
         awaitLabel("SMS");
@@ -110,6 +152,26 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     @Test
     public void webPushPlaygroundNavigationAndValidation() {
         pushPlayground("Web Push");
+    }
+
+    @Test
+    public void webPushPlaygroundQueuesBrowserNotification() {
+        Assume.assumeTrue("Enable with -IncludePushDelivery; sends to the signed-in user's subscribed browsers",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));
+        String title = "Mobile Web Push test " + InstrumentationRegistry.getArguments().getString("runId", "manual");
+        openPlaygrounds();
+        click("Web Push");
+        awaitLabel("Title");
+        enterText(0, title);
+        enterText(1, "Test notification sent from the " + app + " mobile playground.");
+        scrollToText("Queue message");
+        waitFor("Queue message is ready", () -> button("Queue message").isEnabled());
+        click("Queue message");
+        waitFor("Message is accepted by the API", () -> contains("Message queued"));
+        scrollToText("Recent messages");
+        scrollToText(title);
+        assertTrue("Queued notification appears in history", contains(title));
+        capture("web-push-delivery-queued");
     }
 
     private void pushPlayground(String channel) {

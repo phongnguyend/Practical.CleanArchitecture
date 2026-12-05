@@ -26,8 +26,8 @@ function App() {
       <Nav />
       <main id="main-content" tabIndex={-1}>
       <Routes>
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/admin/playgrounds" element={<Admin view="playgrounds" />} />
+            <Route path="/admin" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
+            <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
             <Route path="/admin/playgrounds/mobile-push" element={<Admin view="mobilepush" />} />
             <Route path="/admin/playgrounds/web-push" element={<Admin view="webpush" />} />
             <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />

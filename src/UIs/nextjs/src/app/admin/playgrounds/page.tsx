@@ -1,5 +1,5 @@
-import Admin from "@/containers/Admin/Admin";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <Admin view="playgrounds" />;
+  redirect("/admin/playgrounds/web-push");
 }

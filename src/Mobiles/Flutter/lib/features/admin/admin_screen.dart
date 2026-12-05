@@ -12,7 +12,7 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> {
-  String page = 'admin';
+  String page = 'webpush';
 
   Widget tab(String value, String label, IconData icon, {bool? selected}) {
     final active = selected ?? page == value;
@@ -22,7 +22,8 @@ class _AdminScreenState extends State<AdminScreen> {
         selected: active,
         button: true,
         child: InkWell(
-          onTap: () => setState(() => page = value),
+          onTap: () =>
+              setState(() => page = value == 'playgrounds' ? 'webpush' : value),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
@@ -79,8 +80,8 @@ class _AdminScreenState extends State<AdminScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              tab('mobilepush', 'Mobile Push', Icons.notifications_outlined),
               tab('webpush', 'Web Push', Icons.language),
+              tab('mobilepush', 'Mobile Push', Icons.notifications_outlined),
             ],
           ),
         if (page != 'admin')

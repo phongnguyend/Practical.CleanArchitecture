@@ -36,16 +36,37 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<NotificationPlaygrounds>(find.byType(NotificationPlaygrounds))
+          .channel,
+      'webpush',
+    );
     await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
     await tester.pumpAndSettle();
     for (final channel in ['Mobile Push', 'Web Push', 'Email', 'SMS']) {
       await tester.tap(find.widgetWithText(InkWell, channel));
       await tester.pumpAndSettle();
-      for (final label in ['Playgrounds', 'Mobile Push', 'Web Push', 'Email', 'SMS']) {
+      for (final label in [
+        'Playgrounds',
+        'Mobile Push',
+        'Web Push',
+        'Email',
+        'SMS',
+      ]) {
         expect(find.widgetWithText(InkWell, label), findsOneWidget);
       }
       expect(find.text('Queue message'), findsOneWidget);
     }
+    await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<NotificationPlaygrounds>(find.byType(NotificationPlaygrounds))
+          .channel,
+      'webpush',
+    );
   });
 
   for (final channel in ['email', 'sms']) {
@@ -91,39 +112,46 @@ void main() {
     });
   }
   for (final channel in ['Mobile Push', 'Web Push']) {
-  testWidgets(
-    '$channel validates and queues a message for the current account',
-    (tester) async {
-      final services = PlaygroundServices();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: AdminScreen(services: services)),
+    testWidgets(
+      '$channel validates and queues a message for the current account',
+      (tester) async {
+        final services = PlaygroundServices();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: AdminScreen(services: services),
+              ),
+            ),
           ),
-        ),
-      );
-      await tester.tap(find.text('Playgrounds'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(channel));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Queue message'));
-      await tester.tap(find.text('Queue message'));
-      await tester.pumpAndSettle();
-      expect(find.text('Title and message are required.'), findsOneWidget);
-      expect(services.queued, isNull);
-      await tester.enterText(find.byType(TextField).at(0), ' Update ');
-      await tester.enterText(find.byType(TextField).at(1), ' Details ');
-      await tester.ensureVisible(find.text('Queue message'));
-      await tester.tap(find.text('Queue message'));
-      await tester.pumpAndSettle();
-      expect(services.queuedPath, channel == 'Web Push' ? 'notifications/playgrounds/webpush' : 'notifications/playground');
-      expect(services.queued, {
-        'title': 'Update',
-        'body': 'Details',
-        'section': 'notifications',
-      });
-      expect(find.text('Message queued successfully.'), findsOneWidget);
-    },
-  );
+        );
+        await tester.tap(find.text('Playgrounds'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(InkWell, channel));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Queue message'));
+        await tester.tap(find.text('Queue message'));
+        await tester.pumpAndSettle();
+        expect(find.text('Title and message are required.'), findsOneWidget);
+        expect(services.queued, isNull);
+        await tester.enterText(find.byType(TextField).at(0), ' Update ');
+        await tester.enterText(find.byType(TextField).at(1), ' Details ');
+        await tester.ensureVisible(find.text('Queue message'));
+        await tester.tap(find.text('Queue message'));
+        await tester.pumpAndSettle();
+        expect(
+          services.queuedPath,
+          channel == 'Web Push'
+              ? 'notifications/playgrounds/webpush'
+              : 'notifications/playground',
+        );
+        expect(services.queued, {
+          'title': 'Update',
+          'body': 'Details',
+          'section': 'notifications',
+        });
+        expect(find.text('Message queued successfully.'), findsOneWidget);
+      },
+    );
   }
 }

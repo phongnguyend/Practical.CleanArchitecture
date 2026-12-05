@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import type { AxiosInstance } from "axios";
 
@@ -6,17 +6,19 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
   const [status, setStatus] = useState("Loading browser notification settings...");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const browserModule = useRef<typeof import("../../web-push") | null>(null);
   useEffect(() => {
     let active = true;
     void Promise.all([client.get("webpush/status"), import("../../web-push")]).then(async ([response, browser]) => {
       const message = response.data.enabled ? await browser.prepare() : "Browser push delivery is disabled. Configure the VAPID provider to enable it.";
       if (active) {
+        browserModule.current = browser;
         setKey(response.data.enabled && browser.supported() && Notification.permission !== "denied" ? response.data.publicKey : "");
         setStatus(message);
       }
-    }).catch(() => {
+    }).catch((error: unknown) => {
       if (active) {
-        setStatus("Unable to load browser notification settings.");
+        setStatus(error instanceof Error ? `Unable to load browser notification settings. ${error.message}` : "Unable to load browser notification settings.");
       }
     });
     return () => {
@@ -26,7 +28,10 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
   async function change(enable: boolean) {
     setBusy(true);
     try {
-      const browser = await import("../../web-push");
+      const browser = browserModule.current;
+      if (!browser) {
+        throw new Error("Browser notification settings are still loading. Please try again.");
+      }
       if (enable) {
         const subscription = await browser.subscribe(key);
         try {
@@ -43,8 +48,8 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
         }
       }
       setStatus(await browser.prepare());
-    } catch {
-      setStatus("Could not update browser notifications. Check browser permissions and try again.");
+    } catch (error) {
+      setStatus(error instanceof Error ? `Could not update browser notifications. ${error.message}` : "Could not update browser notifications.");
     } finally {
       setBusy(false);
     }

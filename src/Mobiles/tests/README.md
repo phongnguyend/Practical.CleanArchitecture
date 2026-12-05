@@ -105,12 +105,20 @@ Enroll an Android emulator fingerprint and sign in normally in each app before r
 This covers enabling protection, manual locking, cancelling and retrying unlock, background locking, cold-start locking, and disabling protection. A successful run leaves biometrics disabled so the normal authenticated suite can run. If a test fails after enrollment, unlock and disable biometric login before rerunning. The `-Fingerprint` number matches Extended controls (Finger 1 through Finger 10). The runner maps it to the emulator console ID; for fingerprints enrolled directly through the console, supply the raw ID with `-FingerprintId`.
 # Mobile push playground coverage
 
-The shared `Admin` feature checks the full-width **Home → Admin** shortcut, **Admin → Playgrounds → Mobile Push / Web Push / Email / SMS**, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all four channels' payloads without contacting a delivery provider.
+The shared `Admin` feature checks the full-width **Home → Admin** shortcut, **Admin → Playgrounds → Mobile Push / Web Push / Email / SMS**, Web Push selected by default when opening Admin or returning to Playgrounds, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all four channels' payloads without contacting a delivery provider.
 
 ```powershell
 ./Run-UiTests.ps1 -App All -Feature Admin
 ./Run-UiTests.ps1 -App All -Feature Notifications
 ```
+
+To queue one real Web Push notification from an installed mobile app, explicitly opt in:
+
+```powershell
+./Run-UiTests.ps1 -App Capacitor -Feature Admin -TestMethod webPushPlaygroundQueuesBrowserNotification -IncludePushDelivery
+```
+
+This requires the VAPID provider and a browser subscription belonging to the same user as the mobile session. It verifies queue acceptance and message history; browser display also depends on provider delivery and browser/OS notification permissions. The delivery test is skipped in normal runs without `-IncludePushDelivery`.
 
 Install updated apps and start the updated API/Identity Server first. Apply the existing notification-context migration so the push queue tables exist, and sign in to each app. Actual device delivery requires separately configured Firebase/APNs credentials.
 
