@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { environment } from "../../environments/environment";
+import * as browser from "../../web-push";
 import { ActionIconComponent } from "../shared/action-icon.component";
 
 interface QueueItem { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number; createdAt: string; }
@@ -63,17 +64,16 @@ export class NotificationPlaygroundsComponent implements OnChanges {
   async loadBrowser(): Promise<void> {
     try {
       const status = await firstValueFrom(this.http.get<{ enabled: boolean; publicKey: string }>(environment.ResourceServer.Endpoint + "notifications/webpush/status"));
-      const browser = await import("../../web-push");
       this.browserKey.set(status.enabled && browser.supported() && Notification.permission !== "denied" ? status.publicKey : "");
       this.browserStatus.set(status.enabled ? await browser.prepare() : "Browser push delivery is disabled. Configure the VAPID provider to enable it.");
-    } catch {
-      this.browserStatus.set("Unable to load browser notification settings.");
+    } catch (error) {
+      this.browserKey.set("");
+      this.browserStatus.set(error instanceof Error ? `Unable to load browser notification settings. ${error.message}` : "Unable to load browser notification settings.");
     }
   }
   async changeBrowser(enable: boolean): Promise<void> {
     this.busy.set(true);
     try {
-      const browser = await import("../../web-push");
       const url = environment.ResourceServer.Endpoint + "notifications/webpush/subscriptions";
       if (enable) {
         const subscription = await browser.subscribe(this.browserKey());
@@ -91,8 +91,8 @@ export class NotificationPlaygroundsComponent implements OnChanges {
         }
       }
       await this.loadBrowser();
-    } catch {
-      this.browserStatus.set("Could not update browser notifications. Check browser permissions and try again.");
+    } catch (error) {
+      this.browserStatus.set(error instanceof Error ? `Could not update browser notifications. ${error.message}` : "Could not update browser notifications.");
     } finally {
       this.busy.set(false);
     }

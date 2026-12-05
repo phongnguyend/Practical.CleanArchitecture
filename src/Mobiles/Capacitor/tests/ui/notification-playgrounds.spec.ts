@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 
 for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
   test(`${channel} playground validates, queues, and fits a narrow screen`, async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
     await page.setViewportSize({ width: 320, height: 800 });
     await page.addInitScript(() => {
       localStorage.setItem("oidc.user:https://localhost:44367:ClassifiedAds.React", JSON.stringify({
@@ -26,9 +28,21 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
         await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items } });
         return;
       }
+      if (route.request().method() === "GET" && [
+        "/api/notifications/playground",
+        "/api/notifications/playgrounds/webpush",
+        "/api/notifications/playgrounds/email",
+        "/api/notifications/playgrounds/sms",
+      ].includes(path)) {
+        await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } });
+        return;
+      }
       await route.fulfill({ status: path.includes("/hubs/") ? 503 : 200, json: [] });
     });
     await page.goto("/admin");
+    await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
+    await expect(page.getByRole("heading", { name: "Web Push", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Queue message" })).toBeEnabled();
     await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
     await page.getByRole("link", { name: webPush ? "Web Push" : push ? "Mobile Push" : channel === "email" ? "Email" : "SMS", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Admin sections", exact: true }).getByRole("link", { name: "Playgrounds" })).toHaveClass(/active/);
@@ -72,5 +86,11 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
       expect(button.right).toBeLessThanOrEqual(320);
       expect(button.height).toBeGreaterThanOrEqual(48);
     }
+    await page.getByRole("navigation", { name: "Admin sections", exact: true }).getByRole("link", { name: "Playgrounds", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
+    await expect(page.getByRole("heading", { name: "Web Push", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Playground channels", exact: true }).getByRole("link", { name: "Web Push", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "Queue message" })).toBeEnabled();
+    expect(pageErrors).toEqual([]);
   });
 }

@@ -12,13 +12,13 @@ import androidx.compose.ui.res.painterResource
 
 @Composable
 fun AdminScreen(model: WorkspaceViewModel) {
-    var page by remember { mutableStateOf("admin") }
+    var page by remember { mutableStateOf("webpush") }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            PlaygroundTab("Playgrounds", page != "admin", Modifier.weight(1f)) { page = "playgrounds" }
+            PlaygroundTab("Playgrounds", page != "admin", Modifier.weight(1f)) { page = "webpush" }
         }
         if (page != "admin") {
-            for (channels in listOf("mobilepush" to "Mobile Push", "webpush" to "Web Push", "email" to "Email", "sms" to "SMS").chunked(2)) {
+            for (channels in listOf("webpush" to "Web Push", "mobilepush" to "Mobile Push", "email" to "Email", "sms" to "SMS").chunked(2)) {
                 Row(Modifier.fillMaxWidth()) {
                     for ((channel, label) in channels) {
                         PlaygroundTab(label, page == channel, Modifier.weight(1f)) { page = channel }

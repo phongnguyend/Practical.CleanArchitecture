@@ -33,6 +33,7 @@ test.each(["Mobile Push", "Web Push"])("%s validates fields and queues trimmed c
   const path = label === "Web Push" ? "notifications/playgrounds/webpush" : "notifications/playground";
   jest.mocked(api).mockImplementation(async (_path, method) => method === "POST" ? { id: "queued-id" } : { provider: "Fake", deviceCount: 0, items: [] });
   await render(<AdminScreen />);
+  expect(screen.getByRole("tab", { name: "Web Push", selected: true })).toBeTruthy();
   await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
   await fireEvent.press(screen.getByRole("tab", { name: label }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
@@ -52,6 +53,7 @@ test.each(["Mobile Push", "Web Push"])("%s validates fields and queues trimmed c
 test("nested tabs remain available and identify the selected channel", async () => {
   jest.mocked(api).mockImplementation(async () => ({ provider: "Fake", items: [] }));
   await render(<AdminScreen />);
+  expect(screen.getByRole("tab", { name: "Web Push", selected: true })).toBeTruthy();
   await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
   for (const label of ["Mobile Push", "Web Push", "Email", "SMS"]) {
     await fireEvent.press(screen.getByRole("tab", { name: label }));
@@ -60,4 +62,6 @@ test("nested tabs remain available and identify the selected channel", async () 
     expect(screen.getByRole("tab", { name: label, selected: true })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(5);
   }
+  await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
+  expect(screen.getByRole("tab", { name: "Web Push", selected: true })).toBeTruthy();
 });

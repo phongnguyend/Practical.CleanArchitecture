@@ -256,7 +256,7 @@ public abstract class MobileUiTestSupport {
         return original;
     }
     protected UiObject2 button(String label) { awaitLabel(label); return actionable(find(label)); }
-    protected void click(String label) {
+    protected void dismissDevelopmentWarning() {
         if (app.equals("reactnative")) {
             UiObject2 warning = device.findObject(By.pkg(packageName).descContains("Open debugger to view warnings."));
             if (warning != null) {
@@ -268,6 +268,9 @@ public abstract class MobileUiTestSupport {
                     !device.hasObject(By.pkg(packageName).descContains("Open debugger to view warnings.")));
             }
         }
+    }
+    protected void click(String label) {
+        dismissDevelopmentWarning();
         waitFor("Clickable control: " + label, () -> {
             UiObject2 target = find(label);
             if (target == null) {

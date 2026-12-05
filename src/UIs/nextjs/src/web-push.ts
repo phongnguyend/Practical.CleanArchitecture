@@ -1,6 +1,7 @@
 const storageKey = "classifiedads.webpush.id";
-const workerUrl = new URL("web-push/sw.js", document.baseURI).href;
-const workerScope = new URL("web-push/", document.baseURI).href;
+const appBaseUrl = document.querySelector("base")?.href || window.location.origin + "/";
+const workerUrl = new URL("web-push/sw.js", appBaseUrl).href;
+const workerScope = new URL("web-push/", appBaseUrl).href;
 
 export function supported() {
   return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

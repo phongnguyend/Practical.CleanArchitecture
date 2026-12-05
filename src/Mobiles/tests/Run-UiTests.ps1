@@ -5,6 +5,7 @@ param(
     [string]$Feature = 'All',
     [switch]$IncludeCrud,
     [switch]$IncludePdf,
+    [switch]$IncludePushDelivery,
     [ValidateRange(1, 10)]
     [int]$Fingerprint = 1,
     [int]$FingerprintId = 0,
@@ -71,7 +72,8 @@ $arguments = @('-p', (Join-Path $PSScriptRoot 'android'), 'connectedDebugAndroid
     "-Pandroid.testInstrumentationRunnerArguments.class=$($classes -join ',')",
     "-Pandroid.testInstrumentationRunnerArguments.runId=$run",
     "-Pandroid.testInstrumentationRunnerArguments.includeCrud=$($IncludeCrud.IsPresent.ToString().ToLowerInvariant())",
-    "-Pandroid.testInstrumentationRunnerArguments.includePdf=$($IncludePdf.IsPresent.ToString().ToLowerInvariant())")
+    "-Pandroid.testInstrumentationRunnerArguments.includePdf=$($IncludePdf.IsPresent.ToString().ToLowerInvariant())",
+    "-Pandroid.testInstrumentationRunnerArguments.includePushDelivery=$($IncludePushDelivery.IsPresent.ToString().ToLowerInvariant())")
 $env:ANDROID_HOME = $sdk
 $exitCode = 1
 $previousErrorPreference = $ErrorActionPreference

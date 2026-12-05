@@ -30,8 +30,8 @@ import { ConfigurationEntryListComponent } from "./configurationgroups/configura
 import { AuditLogListComponent } from "./auditlogs/audit-log-list.component";
 
 export const routes: Routes = [
-  { path: "admin", component: AdminComponent, data: { view: "admin" } },
-  { path: "admin/playgrounds", component: AdminComponent, data: { view: "playgrounds" } },
+  { path: "admin", redirectTo: "admin/playgrounds/web-push", pathMatch: "full" },
+  { path: "admin/playgrounds", redirectTo: "admin/playgrounds/web-push", pathMatch: "full" },
   { path: "admin/playgrounds/email", component: AdminComponent, data: { view: "email" } },
   { path: "admin/playgrounds/sms", component: AdminComponent, data: { view: "sms" } },
   { path: "admin/playgrounds/mobile-push", component: AdminComponent, data: { view: "mobilepush" } },
