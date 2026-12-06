@@ -90,6 +90,8 @@ The mobile workflows call the same preparation script. Set the appropriate repos
 - `FIREBASE_FLUTTER_IOS_CONFIG_BASE64`
 - `FIREBASE_REACTNATIVE_ANDROID_CONFIG_BASE64`
 - `FIREBASE_REACTNATIVE_IOS_CONFIG_BASE64`
+- `FIREBASE_CAPACITOR_ANDROID_CONFIG_BASE64`
+- `FIREBASE_CAPACITOR_IOS_CONFIG_BASE64`
 - `FIREBASE_MAUI_ANDROID_CONFIG_BASE64`
 - `FIREBASE_MAUI_IOS_CONFIG_BASE64`
 
@@ -143,12 +145,13 @@ Backend settings belong under `Notification.MobilePush` in Monolith and Microser
 ```json
 "MobilePush": {
   "Provider": "Fake",
-  "Firebase": { "ProjectId": "" },
+  "Firebase": { "ProjectId": "", "CredentialsPath": "" },
   "AllowTestMessages": false
 }
 ```
 
-`Fake` persists inbox messages and queued deliveries, then simulates successful delivery. It does not initialize Firebase. To enable actual delivery later, use `Provider: "Firebase"`, set `Firebase.ProjectId`, and provide Application Default Credentials to the backend through its deployment environment. `AllowTestMessages` enables the separate self-test endpoint; the playground is available with either provider and queues only for the authenticated account.
+`Fake` persists inbox messages and queued deliveries, then simulates successful delivery. It does not initialize Firebase. To enable actual delivery, use `Provider: "Firebase"` and set `Firebase.ProjectId`. Set `Firebase.CredentialsPath` to an absolute path to a server-side service-account JSON file when Mobile Push needs credentials separate from other Firebase features. An empty path uses Application Default Credentials (ADC), including `GOOGLE_APPLICATION_CREDENTIALS`. An invalid explicit file fails delivery rather than falling back to ADC. Never commit or bundle the service-account file with a mobile app.
+`AllowTestMessages` enables the separate self-test endpoint; the playground is available with either provider and queues only for the authenticated account.
 
 Persistence uses the same context and connection as EmailMessages and SmsMessages: Monolith `AdsDbContext`, ModularMonolith `NotificationDbContext`, and the Microservices Notification context. Generate and apply an EF migration in the respective existing migrator project before starting the updated API. The new tables are `PushDevices`, `PushMessages`, and `PushDeliveries`. This repository intentionally excludes generated migration files from version control; follow each backend's migration instructions. Do not create a separate push database.
 

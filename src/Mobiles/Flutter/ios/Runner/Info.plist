@@ -74,6 +74,8 @@
 	</array>
 	<key>FirebaseMessagingAutoInitEnabled</key>
 	<false/>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array><string>remote-notification</string></array>
 </dict>

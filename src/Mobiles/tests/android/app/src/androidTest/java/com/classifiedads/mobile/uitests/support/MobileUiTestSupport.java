@@ -66,7 +66,20 @@ public abstract class MobileUiTestSupport {
         String result = device.executeShellCommand("am start -W -n " + packageName + "/" + activity);
         assertFalse("Install " + app + " first: " + result, result.contains("Error"));
         waitFor("Signed-in home in " + app + ". Sign in once before running these tests; start Metro for React Native.",
-            () -> find("Practical.CleanArchitecture") != null, app.equals("reactnative") ? 120_000 : timeout);
+            () -> {
+                if ("true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery"))) {
+                    UiObject2 allow = device.findObject(By.res(Pattern.compile(".*:id/permission_allow_button")));
+                    if (allow != null && device.hasObject(By.textContains("notifications"))) {
+                        allow.click();
+                        try {
+                            device.executeShellCommand("am start -n " + packageName + "/" + activity);
+                        } catch (java.io.IOException error) {
+                            throw new AssertionError("Unable to return to the app after notification permission", error);
+                        }
+                    }
+                }
+                return find("Practical.CleanArchitecture") != null;
+            }, app.equals("reactnative") ? 120_000 : timeout);
     }
 
     protected void requiredField(String section, String message) {

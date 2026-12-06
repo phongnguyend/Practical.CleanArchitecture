@@ -112,6 +112,14 @@ The shared `Admin` feature checks the full-width **Home → Admin** shortcut, **
 ./Run-UiTests.ps1 -App All -Feature Notifications
 ```
 
+To verify real Firebase delivery to Android, install push-enabled builds and configure the backend Firebase provider and its credentials, then explicitly opt in:
+
+```powershell
+./Run-UiTests.ps1 -App All -Feature Notifications -IncludePushDelivery
+```
+
+The live test enables notification permission, registers the installation, queues a uniquely named Mobile Push message, backgrounds the app, and checks for a new Android notification belonging to that app. It also verifies queue history. Each queued message can reach all registered devices belonging to the signed-in user. The test leaves notifications enabled; it does not trigger a Crashlytics crash. Ordinary runs skip live delivery.
+
 To queue one real Web Push notification from an installed mobile app, explicitly opt in:
 
 ```powershell

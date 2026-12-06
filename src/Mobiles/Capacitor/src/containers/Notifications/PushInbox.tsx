@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { disablePush, enablePush, InboxMessage, pushApi, pushConfigured } from "../../core/push";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
+import Pagination from "../../components/Pagination/Pagination";
 
 export default function PushInbox() {
   const navigate = useNavigate();
@@ -55,10 +56,13 @@ export default function PushInbox() {
         navigate(`/${item.section === "auditlogentries" ? "auditlogs" : item.section}`);
       })}><ActionIcon action="view" />Open notification</button>
     </article>)}
-    <p>Page {page} / {total} notifications</p>
-    <div className="d-flex gap-2">
-      <button className="btn btn-secondary" disabled={busy || page <= 1} onClick={() => setPage(page - 1)}><ActionIcon action="previous" />Previous</button>
-      <button className="btn btn-secondary" disabled={busy || page * 20 >= total} onClick={() => setPage(page + 1)}><ActionIcon action="next" />Next</button>
-    </div>
+    <Pagination
+      currentPage={page}
+      totalItems={total}
+      pageSize={20}
+      pageSelected={setPage}
+      disabled={busy}
+      itemLabel="notifications"
+    />
   </section>;
 }

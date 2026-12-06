@@ -21,11 +21,13 @@ public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
 
     public FirebaseMobilePushSender(IOptions<MobilePushOptions> options)
     {
-        // ADC: workload identity or GOOGLE_APPLICATION_CREDENTIALS on the server only.
+        // Use feature-specific service-account credentials when configured; otherwise use ADC.
         _app = new Lazy<FirebaseApp>(() => FirebaseApp.Create(new AppOptions
         {
             ProjectId = options.Value.Firebase.ProjectId,
-            Credential = GoogleCredential.GetApplicationDefault(),
+            Credential = string.IsNullOrWhiteSpace(options.Value.Firebase.CredentialsPath)
+                ? GoogleCredential.GetApplicationDefault()
+                : CredentialFactory.FromFile<ServiceAccountCredential>(options.Value.Firebase.CredentialsPath).ToGoogleCredential(),
         }, "classifiedads-push-" + Guid.NewGuid()));
     }
 

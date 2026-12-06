@@ -22,4 +22,6 @@ public sealed class MobilePushOptions
 public sealed class FirebaseMobilePushOptions
 {
     public string ProjectId { get; set; } = "";
+
+    public string CredentialsPath { get; set; } = "";
 }
