@@ -19,3 +19,11 @@ if (context.User.Identity?.IsAuthenticated != true)
 
 - Store temporary build, test, and troubleshooting logs in the existing repository-root `.tmp` folder. Do not scatter `.log` files across project folders or create another folder for temporary diagnostic logs.
 - Remove temporary diagnostic files created for a task after verification when they are no longer needed. Preserve unrelated files and existing test-runner report locations.
+
+# Local mobile builds and UI tests
+
+- Build only one mobile project at a time. Wait for its build process to finish before starting another mobile build, including builds started in background sessions.
+- Do not run emulator UI tests while a mobile native build is running. Run tests for one app at a time after builds finish.
+- Avoid overlapping mobile builds with other resource-intensive builds or test suites on the local PC. Lightweight source inspection and edits may continue while a build runs.
+- Reuse existing build outputs and incremental caches when possible. Do not start duplicate builds or clean/rebuild projects without a specific reason.
+- These limits apply to work on the local PC; independent GitHub Actions runners may build projects in parallel.

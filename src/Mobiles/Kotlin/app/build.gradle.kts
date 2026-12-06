@@ -27,9 +27,9 @@ if (crashlyticsEnabled || pushEnabled) {
         "Crashlytics requires app/google-services.json"
     }
     apply(plugin = "com.google.gms.google-services")
-    if (crashlyticsEnabled) {
-        apply(plugin = "com.google.firebase.crashlytics")
-    }
+    // The bundled Crashlytics SDK initializes with Firebase even when collection is disabled.
+    // Generate its required build ID for push-only builds as well.
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 fun setting(name: String, fallback: String) = "\"" + providers.gradleProperty(name).getOrElse(fallback).replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 // Opt in to one local public certificate; generated resources are debug-only.

@@ -3,8 +3,12 @@ package com.classifiedads.mobile.uitests.features.notifications;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.Assume;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -24,6 +28,113 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         }
         click("Notifications");
         awaitLabel("Notification inbox");
+    }
+
+    @Test
+    public void mobilePushReachesAndroidNotificationTray() throws Exception {
+        Assume.assumeTrue("Enable with -IncludePushDelivery; sends to the signed-in user's mobile devices",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));
+        openNotifications();
+        assertFalse("Install a Firebase push-enabled build before running live delivery tests",
+            contains("Push notifications are not configured for this build."));
+        scrollToText("Enable notifications");
+        waitFor("Inbox loading completes and push registration is available",
+            () -> button("Enable notifications").isEnabled());
+        click("Enable notifications");
+        waitFor("Notification permission and device registration complete", () -> {
+            UiObject2 allow = device.findObject(By.res(Pattern.compile(".*:id/permission_allow_button")));
+            if (allow != null) {
+                allow.click();
+                try {
+                    device.executeShellCommand("am start -n " + packageName + "/" + activity);
+                } catch (java.io.IOException error) {
+                    throw new AssertionError("Unable to return to the app after notification permission", error);
+                }
+                return false;
+            }
+            if (!notificationPermissionGranted()) {
+                return false;
+            }
+            UiObject2 enable = find("Enable notifications");
+            return packageName.equals(device.getCurrentPackageName()) && enable != null && actionable(enable).isEnabled();
+        });
+        capture("mobile-push-registration");
+        assertFalse("Device registration must succeed before queuing a live notification",
+            contains("Notification request failed") || contains("Push notifications are not configured")
+                || contains("Allow notifications in device settings") || contains("Request failed")
+                || contains("API disabled"));
+        openAdmin();
+        click("Mobile Push");
+        awaitLabel("Title");
+        String title = "FCM UI " + app + " " + InstrumentationRegistry.getArguments().getString("runId", "manual");
+        enterText(0, title);
+        enterText(1, "Live Android delivery verification for " + app + ".");
+        scrollToText("Queue message");
+        waitFor("Mobile Push queue is ready", () -> button("Queue message").isEnabled());
+        Set<String> previous = notificationRecords();
+        click("Queue message");
+        // Android displays FCM notification payloads while the receiving app is in the background.
+        device.pressHome();
+        waitFor("A new FCM notification from " + packageName + " reaches Android", () -> {
+            Set<String> current = notificationRecords();
+            current.removeAll(previous);
+            return !current.isEmpty();
+        });
+        device.openNotification();
+        capture("mobile-push-android-delivery");
+        device.executeShellCommand("cmd statusbar collapse");
+        device.executeShellCommand("am start -n " + packageName + "/" + activity);
+        waitFor("Receiving app returns to the foreground", () -> packageName.equals(device.getCurrentPackageName()));
+        scrollToText("Recent messages");
+        scrollToText(title);
+        assertTrue("The delivered message is present in the queue history", contains(title));
+    }
+
+    private boolean notificationPermissionGranted() {
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            return true;
+        }
+        try {
+            return device.executeShellCommand("dumpsys package " + packageName)
+                .contains("android.permission.POST_NOTIFICATIONS: granted=true");
+        } catch (java.io.IOException error) {
+            throw new AssertionError("Unable to inspect notification permission", error);
+        }
+    }
+
+    private Set<String> notificationRecords() {
+        try {
+            Set<String> records = new HashSet<>();
+            for (String line : device.executeShellCommand("dumpsys notification").split("\\r?\\n")) {
+                if (line.contains("NotificationRecord(") && line.contains("pkg=" + packageName + " ")) {
+                    records.add(line.trim());
+                }
+            }
+            return records;
+        } catch (java.io.IOException error) {
+            throw new AssertionError("Unable to inspect Android notification delivery", error);
+        }
+    }
+
+    private void openAdmin() {
+        for (int attempt = 0; attempt < 12; attempt++) {
+            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
+                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
+                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
+            assertNotNull("Horizontal navigation", tabs);
+            UiObject2 admin = tabs.findObject(By.desc("Admin"));
+            if (admin == null) {
+                admin = tabs.findObject(By.text("Admin"));
+            }
+            if (admin != null && admin.getVisibleBounds().width() >= dp(32)) {
+                actionable(admin).click();
+                awaitLabel("Playgrounds");
+                awaitLabel("Mobile Push");
+                return;
+            }
+            tabs.scroll(Direction.RIGHT, .7f);
+        }
+        fail("Admin navigation tab was not reachable");
     }
 
     @Test public void disabledPushExplainsConfigurationWithoutRequestingPermission() {
@@ -49,6 +160,16 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         assertFalse("Inbox loaded successfully", contains("Unable to load notifications") || contains("Notification request failed") || contains("Request failed"));
         scrollToText("Previous");
         assertFalse("Previous is disabled on page one", button("Previous").isEnabled());
+        scrollToText("Next");
+        if (button("Previous").getVisibleBounds().height() < dp(40) || button("Next").getVisibleBounds().height() < dp(40)) {
+            UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
+                .filter(node -> node.getVisibleBounds().height() > node.getVisibleBounds().width())
+                .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
+            assertNotNull("Scrollable notification inbox", content);
+            content.scroll(Direction.DOWN, .5f);
+        }
+        assertTrue("Previous is fully visible", button("Previous").getVisibleBounds().height() >= dp(40));
+        assertTrue("Next is fully visible", button("Next").getVisibleBounds().height() >= dp(40));
         capture("push-inbox");
     }
 }

@@ -51,7 +51,7 @@ Use a native development build, not Expo Go: login requires the app's `classifie
 
 On Windows, keep the physical checkout path short for Android CMake/Ninja builds. A long checkout path caused native compilation failures during emulator testing. A `subst` drive alone did not solve this because Expo resolved dependencies back to the original path. When relocating a checkout, regenerate native projects and build caches rather than copying generated autolinking files containing absolute paths.
 
-The `withAndroidBuildPaths` config plugin also sets CMake's object-path limit to 240 so generated C++ paths are shortened before Ninja encounters Windows path-length limits. Run prebuild after changing this plugin.
+On Windows, the `withAndroidBuildPaths` config plugin stores native build files under `C:\tmp\reactnative-cxx` and sets CMake's object-path limit to 240 so generated C++ paths fit within Ninja's Windows path-length limits. App and library builds use separate subfolders. Run prebuild after changing this plugin. Build and test logs remain in the repository-root `.tmp` folder.
 
 For local Android HTTPS testing, forward ports with `adb reverse tcp:44312 tcp:44312` and `adb reverse tcp:44367 tcp:44367`. Export the public certificate actually served by the backend and configure the debug-only plugin before generating/building Android (PowerShell):
 
