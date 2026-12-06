@@ -9,7 +9,7 @@ module.exports = function withAndroidBuildPaths(config) {
 ${marker}
 android.defaultConfig.externalNativeBuild.cmake.arguments "-DCMAKE_OBJECT_PATH_MAX=240"
 if (System.getProperty("os.name").toLowerCase().contains("windows")) {
-    android.externalNativeBuild.cmake.buildStagingDirectory = rootProject.file("../../../../.tmp/reactnative-cxx/app")
+    android.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/tmp/reactnative-cxx/app")
 }
 `;
     }
@@ -24,7 +24,7 @@ subprojects { library ->
     library.plugins.withId("com.android.library") {
         library.android.defaultConfig.externalNativeBuild.cmake.arguments "-DCMAKE_OBJECT_PATH_MAX=240"
         if (System.getProperty("os.name").toLowerCase().contains("windows")) {
-            library.android.externalNativeBuild.cmake.buildStagingDirectory = rootProject.file("../../../../.tmp/reactnative-cxx/" + library.name)
+            library.android.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/tmp/reactnative-cxx/" + library.name)
         }
     }
 }
