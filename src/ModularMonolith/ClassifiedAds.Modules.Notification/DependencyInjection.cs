@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Contracts.Notification.Services;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.Notification;

@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Modules.Identity.Commands.Users;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Modules.Identity.Commands.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

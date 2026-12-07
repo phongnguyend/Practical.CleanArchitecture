@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.Notification;

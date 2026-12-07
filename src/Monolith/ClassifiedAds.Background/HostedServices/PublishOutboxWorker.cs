@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Application.FeatureToggles;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Application.FeatureToggles;
 using ClassifiedAds.Application.OutboxMessages.Commands;
 using ClassifiedAds.CrossCuttingConcerns.CircuitBreakers;
 using ClassifiedAds.CrossCuttingConcerns.Logging;

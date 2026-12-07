@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Application.FeatureToggles;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Application.FeatureToggles;
 using ClassifiedAds.Modules.Product.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

@@ -1,6 +1,8 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Domain.Infrastructure.Messaging;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.HostedServices;
+using ClassifiedAds.Infrastructure.Storages;
 using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Modules.Storage.ConfigurationOptions;
 using ClassifiedAds.Modules.Storage.DTOs;

@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Application.SmsMessages.Commands;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Application.SmsMessages.Commands;
 using ClassifiedAds.CrossCuttingConcerns.CircuitBreakers;
 using ClassifiedAds.CrossCuttingConcerns.Logging;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Identity.ConfigurationOptions;
