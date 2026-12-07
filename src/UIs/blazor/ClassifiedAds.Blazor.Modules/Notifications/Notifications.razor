@@ -1,0 +1,119 @@
+@using System.Linq
+@page "/notifications"
+@attribute [Authorize]
+@using System.Text.Json
+@using System.Threading.Tasks
+@inject NotificationInboxService Service
+@inject NotificationInboxState InboxState
+
+<section class="card">
+    <div class="card-header d-flex align-items-center justify-content-between gap-2">
+        <h1 class="h5 mb-0"><ActionIcon Name="bell" /> Notifications</h1>
+        <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="Refresh"><ActionIcon Name="reload" /> Refresh inbox</button>
+    </div>
+    <div class="card-body" aria-busy="@_busy">
+        <p>@_unreadCount unread notifications</p>
+        @if (_error != null)
+        {
+            <p role="alert" class="text-danger">@_error</p>
+        }
+        @if (!_busy && _error == null && _items.Length == 0)
+        {
+            <p>No saved notifications yet.</p>
+        }
+        @foreach (var item in _items)
+        {
+            var id = item.GetProperty("id").GetString();
+            var read = item.GetProperty("readAt").ValueKind != JsonValueKind.Null;
+            <article class="border-bottom py-3">
+                <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">@item.GetProperty("title").GetString()</h2>
+                    @if (!read)
+                    {
+                        <span class="badge bg-primary">Unread</span>
+                    }
+                </div>
+                <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">@item.GetProperty("body").GetString()</p>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <time class="text-body-secondary">@item.GetProperty("createdAt").GetDateTime().ToLocalTime().ToString("g")</time>
+                    @if (read)
+                    {
+                        <span>Read</span>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-primary" disabled="@_busy" @onclick="() => MarkRead(id)"><ActionIcon Name="check" /> Mark as read</button>
+                    }
+                </div>
+            </article>
+        }
+        <div class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Notification pagination">
+            <button class="btn btn-outline-secondary" disabled="@(_busy || _page == 1)" @onclick="() => ChangePage(-1)">Previous</button>
+            <span>Page @_page | @_total notifications</span>
+            <button class="btn btn-outline-secondary" disabled="@(_busy || _page * 20 >= _total)" @onclick="() => ChangePage(1)">Next</button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private JsonElement[] _items = Array.Empty<JsonElement>();
+    private int _page = 1;
+    private int _total;
+    private int _unreadCount;
+    private bool _busy;
+    private string _error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Refresh();
+        }
+    }
+
+    private async Task Refresh()
+    {
+        _busy = true;
+        try
+        {
+            var result = await Service.LoadAsync(_page);
+            _items = result.GetProperty("items").EnumerateArray().ToArray();
+            _total = result.GetProperty("total").GetInt32();
+            _unreadCount = result.GetProperty("unreadCount").GetInt32();
+            _error = null;
+            InboxState.NotifyChanged();
+        }
+        catch
+        {
+            _error = "Unable to load notifications. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ChangePage(int offset)
+    {
+        _page += offset;
+        await Refresh();
+    }
+
+    private async Task MarkRead(string id)
+    {
+        _busy = true;
+        try
+        {
+            await Service.MarkReadAsync(id);
+            await Refresh();
+        }
+        catch
+        {
+            _error = "Unable to mark notification as read. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

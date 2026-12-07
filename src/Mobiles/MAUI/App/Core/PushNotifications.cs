@@ -1,6 +1,6 @@
+using ClassifiedAds.Mobile.Core.Notifications;
 using System.Net.Http.Json;
 using System.Text.Json;
-using ClassifiedAds.Mobile.Core.Notifications;
 #if FIREBASE_MESSAGING
 using Plugin.Firebase.CloudMessaging;
 #endif
@@ -14,10 +14,9 @@ public sealed class PushNotifications(AppServices services)
 #else
     public static bool Configured => false;
 #endif
-    private (string Id, string Section)? pending;
+    private (string Id, string Section, string? DeliveryId)? pending;
     private int generation;
     private bool initialized;
-
     public event Action? Opened;
 
     public event Action? Received;
@@ -59,7 +58,8 @@ public sealed class PushNotifications(AppServices services)
                 var target = NotificationTarget.Parse(id, section);
                 if (target != null)
                 {
-                    pending = (target.Id.ToString(), target.Section);
+                    data.TryGetValue("deliveryId", out var deliveryId);
+                    pending = (target.Id.ToString(), target.Section, Guid.TryParseExact(deliveryId, "D", out var delivery) ? delivery.ToString() : null);
                     Opened?.Invoke();
                 }
             }
@@ -160,22 +160,26 @@ public sealed class PushNotifications(AppServices services)
 
     public async Task<string?> Consume()
     {
-        if (!services.SignedIn || pending is not { } target)
+        if (!services.SignedIn || pending == null)
         {
             return null;
         }
 
+        var deliveryId = pending.Value.DeliveryId;
         pending = null;
-        try
+        if (deliveryId != null)
         {
-            await services.Api.Write($"notifications/inbox/{target.Id}/read", HttpMethod.Put);
-        }
-        catch
-        {
-            // The inbox can be refreshed after reconnecting.
+            try
+            {
+                await services.Api.Write($"notifications/mobilepush/deliveries/{deliveryId}/opened", HttpMethod.Put);
+            }
+            catch
+            {
+                // Tracking must not prevent opening Notifications.
+            }
         }
 
-        return target.Section;
+        return "notifications";
     }
 
 #if ANDROID

@@ -2,12 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using System.Linq;
-using System.Net.Http;
-using System.Net;
-using System.Threading.Tasks;
-using System.Threading;
 using System;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.Infrastructure.Notification.WebPush;
 
@@ -68,7 +68,7 @@ public sealed class WebPushDeliveryWorker : BackgroundService
                 {
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                     timeout.CancelAfter(TimeSpan.FromSeconds(30));
-                    await sender.SendAsync(device, message, timeout.Token);
+                    await sender.SendAsync(device, message, item.Id, timeout.Token);
                     completed = true;
                 }
                 catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.NotFound || error.StatusCode == HttpStatusCode.Gone)

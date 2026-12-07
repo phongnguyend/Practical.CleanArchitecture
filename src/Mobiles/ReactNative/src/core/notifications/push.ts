@@ -5,13 +5,16 @@ import { PermissionsAndroid, Platform } from "react-native";
 import { api } from "../network/api";
 import { sessionUnlocked } from "../auth/session";
 
-export type InboxMessage = { id: string; title: string; body: string; section: string; createdAt: string; readAt: string | null };
-const sections = ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications"];
-export function pushTarget(data: Record<string, unknown> | undefined): { id: string; section: string } | undefined {
+export type InboxMessage = { id: string; title: string; body: string; messageType: string; jsonPayload: string | null; createdAt: string; readAt: string | null };
+export function pushTarget(data: Record<string, unknown> | undefined): { id: string; section: string; deliveryId?: string } | undefined {
   if (typeof data?.notificationId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.notificationId)) {
     return;
   }
-  return { id: data.notificationId, section: typeof data.section === "string" && sections.includes(data.section) ? data.section : "notifications" };
+  return {
+    id: data.notificationId,
+    section: "notifications",
+    ...(typeof data.deliveryId === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.deliveryId) ? { deliveryId: data.deliveryId } : {}),
+  };
 }
 export const pushConfigured = () => Platform.OS !== "web" && Constants.expoConfig?.extra?.push?.[Platform.OS] === true;
 const enabledKey = "push.enabled";
@@ -123,6 +126,17 @@ export async function consumePush(): Promise<string | undefined> {
   }
   const target = pending;
   pending = undefined;
-  await api(`notifications/inbox/${target.id}/read`, "PUT").catch(() => undefined);
+  await acknowledgePushOpen(target.deliveryId);
   return target.section;
+}
+
+export async function acknowledgePushOpen(id: string | undefined) {
+  if (!sessionUnlocked() || !id || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return;
+  }
+  try {
+    await api(`notifications/mobilepush/deliveries/${id}/opened`, "PUT");
+  } catch {
+    // Tracking must not prevent opening Notifications.
+  }
 }

@@ -1,3 +1,5 @@
+import { OpenNotificationComponent } from "./notifications/open-notification.component";
+import { NotificationsComponent } from "./notifications/notifications.component";
 import { AdminComponent } from "./admin/admin.component";
 import { Routes } from "@angular/router";
 import { WelcomeComponent } from "./core/welcome.component";
@@ -30,6 +32,8 @@ import { ConfigurationEntryListComponent } from "./configurationgroups/configura
 import { AuditLogListComponent } from "./auditlogs/audit-log-list.component";
 
 export const routes: Routes = [
+  { path: "notifications/open/:deliveryId", component: OpenNotificationComponent },
+  { path: "notifications", component: NotificationsComponent },
   { path: "admin", redirectTo: "admin/playgrounds/web-push", pathMatch: "full" },
   { path: "admin/playgrounds", redirectTo: "admin/playgrounds/web-push", pathMatch: "full" },
   { path: "admin/playgrounds/email", component: AdminComponent, data: { view: "email" } },

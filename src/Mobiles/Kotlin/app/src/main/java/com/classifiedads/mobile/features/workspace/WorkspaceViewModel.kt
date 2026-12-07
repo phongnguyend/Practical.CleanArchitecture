@@ -22,6 +22,8 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     val push = PushNotifications(application, session, api)
     var signedIn by mutableStateOf(session.signedIn)
     var section by mutableStateOf("home")
+    var unreadCount by mutableIntStateOf(0)
+    private var inboxPolling: Job? = null
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
     var message by mutableStateOf("")
@@ -56,6 +58,7 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             PushEvents.received.collect { timestamp ->
                 if (timestamp > 0 && session.signedIn) {
                     message = "You have a new notification."
+                    refreshUnread()
                 }
             }
         }
@@ -63,12 +66,9 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             PushEvents.target.collect { target ->
                 if (target != null && session.signedIn) {
                     PushEvents.target.value = null
-                    section = target.second
-                    try {
-                        api.json("notifications/inbox/${target.first}/read", "PUT", org.json.JSONObject())
-                    } catch (_: Exception) {
-                        // The inbox can be refreshed after reconnecting.
-                    }
+                    push.acknowledgeOpen(target)
+                    section = "notifications"
+                    refreshUnread()
                 }
             }
         }
@@ -104,7 +104,33 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    suspend fun refreshUnread() {
+        if (!session.signedIn) {
+            unreadCount = 0
+            return
+        }
+        try {
+            val result = api.json("notifications/unread-count") as org.json.JSONObject
+            if (session.signedIn) {
+                unreadCount = result.getInt("unreadCount")
+            }
+        } catch (_: Exception) {
+            // Retry on the next foreground refresh.
+        }
+    }
+
     fun setNotifications(active: Boolean) {
+        inboxPolling?.cancel()
+        if (active && signedIn) {
+            inboxPolling = viewModelScope.launch {
+                while (isActive) {
+                    refreshUnread()
+                    delay(30000)
+                }
+            }
+        } else {
+            unreadCount = 0
+        }
         if (active && signedIn && notifications?.isActive == true) {
             return
         }
@@ -118,12 +144,9 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
                 val target = PushEvents.target.value
                 if (session.signedIn && target != null) {
                     PushEvents.target.value = null
-                    section = target.second
-                    try {
-                        api.json("notifications/inbox/${target.first}/read", "PUT", org.json.JSONObject())
-                    } catch (_: Exception) {
-                        // Keep navigation available while offline.
-                    }
+                    push.acknowledgeOpen(target)
+                    section = "notifications"
+                    refreshUnread()
                 }
             }
         }

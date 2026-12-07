@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System;
-using System.Linq;
 using System.Data;
+using System.Linq;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -40,30 +40,7 @@ public static class MobilePushEndpoints
             await db.Devices.Where(x => x.Id == id && x.UserId == subject).ExecuteDeleteAsync(ct);
             return Results.NoContent();
         });
-        group.MapGet("/inbox", async (ClaimsPrincipal user, MobilePushStore db, IOptions<MobilePushOptions> options, int? page, CancellationToken ct) =>
-        {
-            var subject = UserId(user);
-            if (string.IsNullOrEmpty(subject))
-            {
-                return Results.Forbid();
-            }
-            var query = db.Messages.AsNoTracking().Where(x => x.UserId == subject);
-            var total = await query.CountAsync(ct);
-            var items = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((Math.Clamp(page ?? 1, 1, 10000) - 1) * 20)
-                .Take(20).Select(x => new { x.Id, x.Title, x.Body, x.Section, x.CreatedAt, x.ReadAt }).ToListAsync(ct);
-            return Results.Ok(new { items, total });
-        });
-        group.MapPut("/inbox/{id:guid}/read", async (Guid id, ClaimsPrincipal user, MobilePushStore db, IOptions<MobilePushOptions> options, CancellationToken ct) =>
-        {
-            var subject = UserId(user);
-            if (string.IsNullOrEmpty(subject))
-            {
-                return Results.Forbid();
-            }
-            var count = await db.Messages.Where(x => x.Id == id && x.UserId == subject).ExecuteUpdateAsync(x => x.SetProperty(m => m.ReadAt, m => m.ReadAt ?? DateTime.UtcNow), ct);
-            return count == 0 ? Results.NotFound() : Results.NoContent();
-        });
-        group.MapPost("/test", async (ClaimsPrincipal user, IOptions<MobilePushOptions> options, IMobilePushNotificationService notifications, CancellationToken ct) =>
+        group.MapPost("/test", async (ClaimsPrincipal user, IOptions<MobilePushOptions> options, IMobilePushNotificationService notifications, NotificationStore inbox, CancellationToken ct) =>
         {
             if (!options.Value.UsedFirebase() || !options.Value.AllowTestMessages)
             {
@@ -74,7 +51,10 @@ public static class MobilePushEndpoints
             {
                 return Results.Forbid();
             }
+            await using var transaction = await inbox.Database.BeginTransactionAsync(ct);
             var id = await notifications.EnqueueAsync(subject, "Push notifications are working", "This notification was requested from your mobile app.", cancellationToken: ct);
+            await inbox.CreateAsync(subject, "Push notifications are working", "This notification was requested from your mobile app.", ct: ct);
+            await transaction.CommitAsync(ct);
             return Results.Accepted(value: new { id });
         });
     }

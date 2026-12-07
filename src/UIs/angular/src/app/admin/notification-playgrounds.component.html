@@ -23,7 +23,7 @@
     <div><label for="message-subject" class="form-label">{{ push ? 'Title' : 'Subject' }}</label><input id="message-subject" name="subject" class="form-control" [maxlength]="push ? 100 : 200" [(ngModel)]="subject" [disabled]="busy()" required /></div>
   }
   <div><label for="message-body" class="form-label">Message</label><textarea id="message-body" name="body" class="form-control" rows="5" [maxlength]="push ? 500 : email ? 10000 : 1600" [(ngModel)]="body" [disabled]="busy()" required></textarea><small>{{ body.length }}/{{ push ? 500 : email ? 10000 : 1600 }} characters</small></div>
-  @if (push) { <div><label for="message-destination" class="form-label">Destination</label><select id="message-destination" name="section" class="form-select" [(ngModel)]="section" [disabled]="busy()">@for (value of destinations; track value) { <option [value]="value">{{ value }}</option> }</select></div> }
+  @if (push) { <p>Push notifications open the Notifications page.</p> }
   <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" [disabled]="busy() || !info()"><app-action-icon action="notification" />{{ busy() ? 'QueueingÃ¢â‚¬Â¦' : 'Queue message' }}</button><button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="refresh()"><app-action-icon action="refresh" />Refresh queue</button></div>
 </form>
 <h2 class="mt-4">Recent messages</h2>

@@ -1,12 +1,12 @@
-using System.Globalization;
+using ClassifiedAds.Mobile.Features.AuditLogs;
+using ClassifiedAds.Mobile.Features.ConfigurationGroups;
+using ClassifiedAds.Mobile.Features.Files;
 using ClassifiedAds.Mobile.Features.Notifications;
 using ClassifiedAds.Mobile.Features.Products;
-using ClassifiedAds.Mobile.Features.Files;
-using ClassifiedAds.Mobile.Features.Users;
 using ClassifiedAds.Mobile.Features.Roles;
-using ClassifiedAds.Mobile.Features.ConfigurationGroups;
-using ClassifiedAds.Mobile.Features.AuditLogs;
+using ClassifiedAds.Mobile.Features.Users;
 using ClassifiedAds.Mobile.Shared;
+using System.Globalization;
 
 namespace ClassifiedAds.Mobile.Features.Workspace;
 
@@ -21,6 +21,49 @@ public sealed class WorkspacePage : ContentPage
     private VerticalStackLayout messages = Ui.Stack();
     private IDispatcherTimer? timer;
     private bool initialized;
+    private readonly Label _unreadBadge = new()
+    {
+        BackgroundColor = Color.FromArgb("#b91c1c"),
+        TextColor = Colors.White,
+        FontSize = 12,
+        Padding = new Thickness(4, 1),
+        HorizontalOptions = LayoutOptions.End,
+        VerticalOptions = LayoutOptions.Start,
+        InputTransparent = true,
+        IsVisible = false,
+    };
+    private DateTime _lastInboxRefresh;
+    private bool _refreshingInbox;
+
+    private async Task RefreshUnread()
+    {
+        if (_refreshingInbox || !services.SignedIn)
+        {
+            return;
+        }
+
+        _refreshingInbox = true;
+        _lastInboxRefresh = DateTime.UtcNow;
+        try
+        {
+            var result = await services.Api.Get<System.Text.Json.JsonElement>("notifications/unread-count");
+            if (services.SignedIn)
+            {
+                var count = result.GetProperty("unreadCount").GetInt32();
+                _unreadBadge.Text = count > 99 ? "99+" : count.ToString();
+                _unreadBadge.IsVisible = count > 0;
+                SemanticProperties.SetDescription(_unreadBadge, $"{count} unread notifications");
+            }
+        }
+        catch
+        {
+            // Retry on the next foreground refresh.
+        }
+        finally
+        {
+            _refreshingInbox = false;
+        }
+    }
     private string authenticationError = "";
     public WorkspacePage()
     {
@@ -42,7 +85,11 @@ public sealed class WorkspacePage : ContentPage
         overlay.Add(toast);
         Content = overlay;
         services.Push.Opened += async () => await OpenPush();
-        services.Push.Received += () => ShowToast("You have a new notification.");
+        services.Push.Received += () =>
+        {
+            ShowToast("You have a new notification.");
+            _ = RefreshUnread();
+        };
         services.NotificationsChanged += UpdateNotifications;
         services.MessageReceived += ShowToast;
         Loaded += async (_, _) =>
@@ -150,7 +197,14 @@ public sealed class WorkspacePage : ContentPage
         return Task.CompletedTask;
     }
 
-    private void Tick(object? sender, EventArgs e) => clock.Text = ".NET MAUI \u00b7 " + DateTime.Now.ToString("M/d/yyyy, h:mm:ss tt", CultureInfo.GetCultureInfo("en-US"));
+    private void Tick(object? sender, EventArgs e)
+    {
+        clock.Text = ".NET MAUI \u00b7 " + DateTime.Now.ToString("M/d/yyyy, h:mm:ss tt", CultureInfo.GetCultureInfo("en-US"));
+        if (DateTime.UtcNow - _lastInboxRefresh >= TimeSpan.FromSeconds(30))
+        {
+            _ = RefreshUnread();
+        }
+    }
     private void Build()
     {
         header.Clear();
@@ -176,7 +230,15 @@ public sealed class WorkspacePage : ContentPage
             notificationsButton.WidthRequest = 48;
             notificationsButton.HeightRequest = 48;
             notificationsButton.Padding = 12;
-            headerActions.Add(notificationsButton);
+            var bell = new Grid();
+            bell.Add(notificationsButton);
+            if (_unreadBadge.Parent is Layout previousBadgeParent)
+            {
+                previousBadgeParent.Remove(_unreadBadge);
+            }
+            bell.Add(_unreadBadge);
+            headerActions.Add(bell);
+            _ = RefreshUnread();
         }
         var themeButton = Ui.Button("Theme", "theme", Theme);
         themeButton.Text = string.Empty;
@@ -375,7 +437,7 @@ public sealed class WorkspacePage : ContentPage
         messages = Ui.Stack();
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, NavigatePush), messages)
+            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, RefreshUnread), messages)
         };
         UpdateNotifications();
     }

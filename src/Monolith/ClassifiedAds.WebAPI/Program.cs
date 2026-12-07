@@ -20,6 +20,7 @@ using ClassifiedAds.Infrastructure.Interceptors;
 using ClassifiedAds.Infrastructure.Localization;
 using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Pdf;
@@ -55,6 +56,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 var services = builder.Services;
 var configuration = builder.Configuration;
+services.AddNotificationMessages<AdsDbContext>();
 services.AddMobilePushNotifications<AdsDbContext>(configuration.GetSection("Notification:MobilePush"));
 services.AddWebPushNotifications<AdsDbContext>(configuration.GetSection("Notification:WebPush"));
 

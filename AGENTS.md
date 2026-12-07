@@ -13,6 +13,9 @@ if (context.User.Identity?.IsAuthenticated != true)
 ```
 
 - In C#, separate each property declaration from the next with one blank line, including auto-properties.
+- Follow the applicable `.editorconfig` for C# using directives. This repository sets `dotnet_sort_system_directives_first = false`: sort namespace imports alphabetically without a separate System-first group.
+- Sort by namespace, not the complete `using ...;` line. Put a parent namespace before its children (for example, `System` before `System.Threading`, and `Microsoft.EntityFrameworkCore` before `Microsoft.EntityFrameworkCore.Infrastructure`). The trailing semicolon must not affect ordering.
+- Insert new using directives in their correct position. Preserve aliases, `using static`, conditional directives, and attached comments; do not blindly sort whole import blocks. Check using order in every added or modified C# file before finishing.
 - Apply convention to new and modified code, including tests.
 
 # Temporary diagnostic files

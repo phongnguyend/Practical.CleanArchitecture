@@ -16,11 +16,6 @@ interface QueueItem { pending?: number; completed?: number; failed?: number; id:
 })
 export class NotificationPlaygroundsComponent implements OnChanges {
   @Input() channel = "email";
-  section = "notifications";
-  readonly mobileDestinations = ["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"];
-  get destinations(): string[] {
-    return this.channel === "webpush" ? ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs"] : this.mobileDestinations;
-  }
   get push(): boolean {
     return this.channel === "mobilepush" || this.channel === "webpush";
   }
@@ -45,7 +40,6 @@ export class NotificationPlaygroundsComponent implements OnChanges {
   ngOnChanges(): void {
     this.from = this.recipient = this.subject = this.body = "";
     this.success.set("");
-    this.section = this.channel === "webpush" ? "home" : "notifications";
     void this.refresh();
     if (this.channel === "webpush") {
       void this.loadBrowser();
@@ -114,7 +108,8 @@ export class NotificationPlaygroundsComponent implements OnChanges {
     this.busy.set(true);
     this.error.set("");
     try {
-      const result = await firstValueFrom(this.http.post<{ id: string }>(this.url, this.push ? { title: this.subject.trim(), body: this.body.trim(), section: this.section } : { from: this.from.trim(), recipient: this.recipient.trim(), subject: this.subject.trim(), body: this.body.trim() }));
+      const result = await firstValueFrom(this.http.post<{ id: string }>(this.url, this.push ? { title: this.subject.trim(), body: this.body.trim() } : { from: this.from.trim(), recipient: this.recipient.trim(), subject: this.subject.trim(), body: this.body.trim() }));
+      window.dispatchEvent(new Event("notifications-changed"));
       this.success.set(`Message queued. ID: ${result.id}`);
       await this.refresh();
     } catch {

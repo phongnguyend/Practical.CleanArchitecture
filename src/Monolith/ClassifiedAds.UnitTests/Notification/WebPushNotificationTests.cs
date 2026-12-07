@@ -1,4 +1,5 @@
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Persistence;
 using ClassifiedAds.Persistence.DbConfigurations;
@@ -22,6 +23,27 @@ namespace ClassifiedAds.UnitTests.Notification;
 public sealed class WebPushNotificationTests
 {
     private static readonly IOptions<WebPushOptions> Enabled = Options.Create(new WebPushOptions { Provider = "Vapid" });
+
+    [Fact]
+    public async Task OpeningDeliveryIsRecipientScopedAndDoesNotReadInbox()
+    {
+        using var fixture = new StoreFixture();
+        var message = new WebPushMessage { UserId = "alice", Title = "Push", Body = "Body", CreatedAt = DateTime.UtcNow };
+        fixture.Store.Messages.Add(message);
+        var first = new WebPushDelivery { Message = message, UserId = "alice", NextAttemptAt = DateTime.UtcNow };
+        var second = new WebPushDelivery { SubscriptionId = Guid.Parse("22222222-2222-4222-8222-222222222222"), Message = message, UserId = "alice", NextAttemptAt = DateTime.UtcNow };
+        fixture.Store.Deliveries.AddRange(first, second);
+        await fixture.Store.SaveChangesAsync(CancellationToken.None);
+        var alice = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", "alice") }, "test"));
+        var bob = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", "bob") }, "test"));
+        Assert.Equal(404, Status(await NotificationEndpoints.MarkWebPushOpened(first.Id, bob, fixture.Store, CancellationToken.None)));
+        Assert.Equal(204, Status(await NotificationEndpoints.MarkWebPushOpened(first.Id, alice, fixture.Store, CancellationToken.None)));
+        var opened = (await fixture.Store.Deliveries.AsNoTracking().SingleAsync(x => x.Id == first.Id)).OpenedAt;
+        Assert.NotNull(opened);
+        Assert.Equal(204, Status(await NotificationEndpoints.MarkWebPushOpened(first.Id, alice, fixture.Store, CancellationToken.None)));
+        Assert.Equal(opened, (await fixture.Store.Deliveries.AsNoTracking().SingleAsync(x => x.Id == first.Id)).OpenedAt);
+        Assert.Null((await fixture.Store.Deliveries.AsNoTracking().SingleAsync(x => x.Id == second.Id)).OpenedAt);
+    }
 
     [Fact]
     public void FakeProviderIsTheDefaultAndNeedsNoCredentials()
@@ -51,7 +73,7 @@ public sealed class WebPushNotificationTests
         var id = await service.EnqueueAsync("alice", "Title", "Body");
         Assert.Equal(id, (await fixture.Store.Messages.SingleAsync()).Id);
         Assert.Empty(await fixture.Store.Deliveries.ToListAsync());
-        await new FakeWebPushSender().SendAsync(null, null, CancellationToken.None);
+        await new FakeWebPushSender().SendAsync(null, null, Guid.Empty, CancellationToken.None);
     }
 
     [Fact]
@@ -97,7 +119,7 @@ public sealed class WebPushNotificationTests
         using var fixture = new StoreFixture();
         await Register(fixture.Store, "alice", "token-a");
         await Register(fixture.Store, "bob", "token-b");
-        var id = await new WebPushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Update", "Details", "products");
+        var id = await new WebPushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Update", "Details");
         Assert.Equal(id, (await fixture.Store.Messages.SingleAsync()).Id);
         Assert.Equal("alice", (await fixture.Store.Deliveries.SingleAsync()).UserId);
         Assert.NotNull(id);
@@ -108,6 +130,7 @@ public sealed class WebPushNotificationTests
         var sender = new RecordingSender();
         await WebPushDeliveryWorker.DeliverAsync(fixture.Store, sender, CancellationToken.None);
         Assert.Equal(new[] { "alice" }, sender.Recipients);
+        Assert.Equal((await fixture.Store.Deliveries.SingleAsync()).Id, Assert.Single(sender.DeliveryIds));
         Assert.NotNull((await fixture.Store.Deliveries.AsNoTracking().SingleAsync()).CompletedAt);
         await WebPushDeliveryWorker.DeliverAsync(fixture.Store, sender, CancellationToken.None);
         Assert.Single(sender.Recipients);
@@ -128,12 +151,12 @@ public sealed class WebPushNotificationTests
     }
 
     [Theory]
-    [InlineData("https://malicious.example")]
-    [InlineData("../users")]
-    public async Task ArbitraryNotificationNavigationIsRejected(string section)
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task EmptyNotificationTitlesAreRejected(string title)
     {
         using var fixture = new StoreFixture();
-        await Assert.ThrowsAsync<ArgumentException>(() => new WebPushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", "Update", "Details", section));
+        await Assert.ThrowsAsync<ArgumentException>(() => new WebPushNotificationService(fixture.Store, Enabled).EnqueueAsync("alice", title, "Details"));
         Assert.Empty(fixture.Store.Messages);
     }
 
@@ -209,7 +232,7 @@ public sealed class WebPushNotificationTests
 
     private sealed class ExpiredSender(System.Net.HttpStatusCode status) : IWebPushSender
     {
-        public Task SendAsync(WebPushSubscription subscription, WebPushMessage message, CancellationToken cancellationToken)
+        public Task SendAsync(WebPushSubscription subscription, WebPushMessage message, Guid deliveryId, CancellationToken cancellationToken)
         {
             throw new System.Net.Http.HttpRequestException("Do not store provider response", null, status);
         }
@@ -221,7 +244,9 @@ public sealed class WebPushNotificationTests
 
         public List<string> Recipients { get; } = new();
 
-        public Task SendAsync(WebPushSubscription device, WebPushMessage message, CancellationToken cancellationToken)
+        public List<Guid> DeliveryIds { get; } = new();
+
+        public Task SendAsync(WebPushSubscription device, WebPushMessage message, Guid deliveryId, CancellationToken cancellationToken)
         {
             if (Fail)
             {
@@ -229,6 +254,7 @@ public sealed class WebPushNotificationTests
             }
 
             Recipients.Add(device.UserId);
+            DeliveryIds.Add(deliveryId);
             return Task.CompletedTask;
         }
     }
@@ -264,6 +290,8 @@ public sealed class WebPushNotificationTests
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
+            builder.ApplyConfiguration(new NotificationMessageConfiguration());
+            builder.Entity<NotificationMessage>().Property(x => x.Id).HasDefaultValueSql("(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))");
             var configuration = new WebPushNotificationConfiguration();
             builder.ApplyConfiguration<WebPushSubscription>(configuration);
             builder.ApplyConfiguration<WebPushMessage>(configuration);

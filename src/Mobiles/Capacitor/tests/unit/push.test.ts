@@ -7,7 +7,7 @@ vi.mock("@capacitor-firebase/messaging", () => ({ FirebaseMessaging: { getToken:
 vi.mock("../../src/containers/Auth/authService", () => ({ isAuthenticated: vi.fn(() => false), getAccessToken: vi.fn() }));
 vi.mock("../../src/core/auth/secure-store", () => ({ secureStore: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() } }));
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
-import { consumePush, enablePush, initializePush, pushTarget, syncPush } from "../../src/core/push";
+import { consumePush, enablePush, initializePush, pushTarget, syncPush, acknowledgePushOpen } from "../../src/core/push";
 
 describe("mobile push", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -24,9 +24,12 @@ describe("mobile push", () => {
   });
   it("accepts only known destinations and valid notification IDs", () => {
     expect(pushTarget({ notificationId: "bad" })).toBeUndefined();
+    const deliveryId = "22222222-2222-4222-8222-222222222222";
+    expect(pushTarget({ notificationId: "11111111-1111-4111-8111-111111111111", deliveryId })?.deliveryId).toBe(deliveryId);
+    expect(pushTarget({ notificationId: "11111111-1111-4111-8111-111111111111", deliveryId: "invalid" })?.deliveryId).toBeUndefined();
     const notificationId = "11111111-1111-4111-8111-111111111111";
     expect(pushTarget({ notificationId, section: "https://example.com" })?.section).toBe("notifications");
-    expect(pushTarget({ notificationId, section: "products" })?.section).toBe("products");
+    expect(pushTarget({ notificationId, section: "products" })?.section).toBe("notifications");
   });
 });
 
@@ -53,6 +56,25 @@ it("stores the server-generated registration ID and reuses it for token updates"
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    vi.mocked(isAuthenticated).mockReturnValue(false);
+  }
+});
+
+
+it("opening a push acknowledges once and tolerates tracking failure", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  vi.mocked(isAuthenticated).mockReturnValue(false);
+  const fetch = vi.fn().mockRejectedValue(new Error("offline"));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    await acknowledgePushOpen(id);
+    expect(fetch).not.toHaveBeenCalled();
+    vi.mocked(isAuthenticated).mockReturnValue(true);
+    await expect(acknowledgePushOpen(id)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toMatch(new RegExp(`mobilepush/deliveries/${id}/opened$`));
+  } finally {
+    vi.unstubAllGlobals();
     vi.mocked(isAuthenticated).mockReturnValue(false);
   }
 });

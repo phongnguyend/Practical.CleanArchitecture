@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { disablePush, enablePush, InboxMessage, pushApi, pushConfigured } from "../../core/push";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import Pagination from "../../components/Pagination/Pagination";
 
 export default function PushInbox() {
-  const navigate = useNavigate();
   const [items, setItems] = useState<InboxMessage[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -27,6 +25,7 @@ export default function PushInbox() {
     const result = await pushApi(`inbox?page=${page}`);
     setItems(result.items);
     setTotal(result.total);
+    window.dispatchEvent(new Event("notifications-changed"));
   }
   useEffect(() => {
     void run(refresh);
@@ -51,10 +50,10 @@ export default function PushInbox() {
     {items.map((item) => <article className="card p-3 mb-3" key={item.id}>
       <h3>{item.title}</h3><p>{item.body}</p>
       <p>{new Date(item.createdAt).toLocaleString()} / {item.readAt ? "Read" : "Unread"}</p>
-      <button className="btn btn-secondary" disabled={busy} onClick={() => void run(async () => {
+      <button className="btn btn-secondary" disabled={busy || !!item.readAt} onClick={() => void run(async () => {
         await pushApi(`inbox/${item.id}/read`, "PUT");
-        navigate(`/${item.section === "auditlogentries" ? "auditlogs" : item.section}`);
-      })}><ActionIcon action="view" />Open notification</button>
+        await refresh();
+      })}><ActionIcon action="view" />Mark as read</button>
     </article>)}
     <Pagination
       currentPage={page}

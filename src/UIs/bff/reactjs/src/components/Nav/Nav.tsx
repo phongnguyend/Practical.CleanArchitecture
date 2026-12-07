@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { isAuthenticated, logout } from "../../containers/Auth/authService";
 import classes from "./Nav.module.css";
 import ActionIcon from "../ActionIcon/ActionIcon";
+import NotificationBell from "../../containers/Notifications/NotificationBell";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
 
 const Nav = () => {
@@ -24,6 +25,7 @@ const Nav = () => {
             logout();
             window.location.assign("/logout");
           }} href="/logout"><ActionIcon action="logout" /> Logout</a> : null}
+          {isAuthenticated() ? <NotificationBell /> : null}
           <ThemeSwitcher />
         </div>
       </div>

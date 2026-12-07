@@ -19,7 +19,7 @@
           href="javascript:void(0)"
           ><ActionIcon action="logout" />Logout</a
         >
-        <ThemeSwitcher />
+        <NotificationBell v-if="isAuthenticated" /><ThemeSwitcher />
       </div>
     </div>
     <ul class="nav nav-tabs flex-wrap nav-pages">
@@ -93,6 +93,7 @@ defineOptions({ name: "AppNav" });
 import { ref, computed } from "vue";
 import { useStore } from "vuex";
 import { useRoute } from "vue-router";
+import NotificationBell from "../components/NotificationBell.vue";
 import ThemeSwitcher from "../components/ThemeSwitcher.vue";
 
 const store = useStore();

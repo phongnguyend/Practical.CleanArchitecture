@@ -1,1 +1,5 @@
 phong@gmail.com/v*7Un8b4rcN@<-RN
+
+git checkout master
+git pull
+git branch -D devs/xxx

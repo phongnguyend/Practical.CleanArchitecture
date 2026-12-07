@@ -26,9 +26,8 @@ public class WebPushTests : TestBase
         Assert.Equal(JsonValueKind.Array, queue.GetProperty("items").ValueKind);
         foreach (var message in new[]
         {
-            new { title = "", body = "Validation only", section = "home" },
-            new { title = "Validation only", body = "", section = "home" },
-            new { title = "Validation only", body = "Do not send", section = "https://example.com" },
+            new { title = "", body = "Validation only" },
+            new { title = "Validation only", body = "" },
         })
         {
             using var response = await _httpClient.PostAsJsonAsync("api/notifications/playgrounds/webpush", message);

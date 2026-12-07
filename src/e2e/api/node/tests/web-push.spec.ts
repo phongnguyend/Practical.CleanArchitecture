@@ -11,9 +11,8 @@ test('Web Push status, queue visibility and invalid messages', async ({ api }) =
   expect(['Fake', 'Vapid']).toContain(queue.provider);
   expect(Array.isArray(queue.items)).toBe(true);
   for (const data of [
-    { title: '', body: 'Validation only', section: 'home' },
-    { title: 'Validation only', body: '', section: 'home' },
-    { title: 'Validation only', body: 'Do not send', section: 'https://example.com' },
+    { title: '', body: 'Validation only' },
+    { title: 'Validation only', body: '' },
   ]) {
     expect((await api.post('notifications/playgrounds/webpush', { data })).status()).toBe(400);
   }

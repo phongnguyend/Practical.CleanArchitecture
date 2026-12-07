@@ -78,6 +78,31 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: body });
   });
 });
+test("inbox read state updates the header unread badge", async ({ page }) => {
+  let readAt: string | null = null;
+  await page.route("**/api/notifications/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/read")) {
+      readAt = "2026-12-08T01:00:00Z";
+      await route.fulfill({ status: 204 });
+    } else if (path.endsWith("/unread-count")) {
+      await route.fulfill({ json: { unreadCount: readAt ? 0 : 1 } });
+    } else if (path.endsWith("/inbox")) {
+      await route.fulfill({ json: { items: [{ id: "inbox-record", title: "Shared inbox message", body: "Independent of delivery records", createdAt: "2026-12-08T00:00:00Z", readAt }], total: 1, unreadCount: readAt ? 0 : 1 } });
+    } else {
+      await route.fulfill({ json: { enabled: false, allowTestMessages: false } });
+    }
+  });
+  await page.goto("/home");
+  const bell = page.getByRole("link", { name: "Notifications", exact: true });
+  await expect(bell.getByLabel("1 unread notifications", { exact: true })).toBeVisible();
+  await bell.click();
+  await expect(page.getByRole("heading", { name: "Shared inbox message" })).toBeVisible();
+  await page.getByRole("button", { name: "Mark as read", exact: true }).click();
+  await expect(page.getByText(/\/ Read$/)).toBeVisible();
+  await expect(bell.locator(".badge")).toHaveCount(0);
+});
+
 test("home, theme, sign-out cancellation and mobile width", async ({
   page,
 }) => {

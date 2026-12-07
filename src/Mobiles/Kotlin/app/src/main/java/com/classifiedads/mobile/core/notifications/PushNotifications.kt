@@ -16,19 +16,21 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.flow.MutableStateFlow
 
+data class PushTarget(val id: String, val deliveryId: String?)
+
 object PushEvents {
-    val target = MutableStateFlow<Pair<String, String>?>(null)
+    val target = MutableStateFlow<PushTarget?>(null)
     val received = MutableStateFlow(0L)
     val tokenChanged = MutableStateFlow(0L)
-    private val sections = setOf("home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications")
 
     fun open(intent: Intent?) {
         val id = intent?.getStringExtra("notificationId") ?: return
         if (!id.matches(Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"))) {
             return
         }
-        val section = intent.getStringExtra("section")
-        target.value = id to if (section in sections) section!! else "notifications"
+        val deliveryId = intent.getStringExtra("deliveryId")
+        val validDeliveryId = deliveryId?.takeIf { it.matches(Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")) }
+        target.value = PushTarget(id, validDeliveryId)
     }
 }
 
@@ -49,6 +51,14 @@ class PushNotifications(context: Context, private val session: Session, private 
     private val preferences = context.getSharedPreferences("push", Context.MODE_PRIVATE)
     private val manager = context.getSystemService(NotificationManager::class.java)
     private var generation = 0
+    suspend fun acknowledgeOpen(target: PushTarget) {
+        val id = target.deliveryId ?: return
+        try {
+            api.json("notifications/mobilepush/deliveries/$id/opened", "PUT")
+        } catch (_: Exception) {
+            // Tracking must not prevent opening Notifications.
+        }
+    }
 
     private suspend fun <T> Task<T>.result(): T = suspendCancellableCoroutine { continuation ->
         addOnSuccessListener { value ->

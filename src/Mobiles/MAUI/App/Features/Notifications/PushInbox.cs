@@ -6,15 +6,15 @@ namespace ClassifiedAds.Mobile.Features.Notifications;
 public sealed class PushInbox : ContentView
 {
     private readonly AppServices services;
-    private readonly Func<string, Task> navigate;
+    private readonly Func<Task> changed;
     private readonly VerticalStackLayout content = Ui.Stack();
     private int page = 1;
     private bool busy;
 
-    public PushInbox(AppServices services, Func<string, Task> navigate)
+    public PushInbox(AppServices services, Func<Task> changed)
     {
         this.services = services;
-        this.navigate = navigate;
+        this.changed = changed;
         Content = content;
         Loaded += async (_, _) => await Refresh();
     }
@@ -60,18 +60,20 @@ public sealed class PushInbox : ContentView
                 return;
             }
 
+            await changed();
             var items = result.GetProperty("items");
             foreach (var item in items.EnumerateArray())
             {
                 var id = item.GetProperty("id").GetString();
-                var section = item.GetProperty("section").GetString() ?? "notifications";
                 var card = Ui.Stack(Ui.Text(item.GetProperty("title").GetString() ?? "", true), Ui.Text(item.GetProperty("body").GetString() ?? ""));
                 card.Add(Ui.Text(item.GetProperty("createdAt").GetDateTime().ToLocalTime().ToString("g") + (item.GetProperty("readAt").ValueKind == JsonValueKind.Null ? " / Unread" : " / Read")));
-                card.Add(Ui.Button("Open notification", "view", async () =>
+                var markRead = Ui.Button("Mark as read", "view", async () =>
                 {
                     await services.Api.Write($"notifications/inbox/{id}/read", HttpMethod.Put);
-                    await navigate(section);
-                }));
+                    await Refresh();
+                });
+                markRead.IsEnabled = item.GetProperty("readAt").ValueKind == JsonValueKind.Null;
+                card.Add(markRead);
                 content.Add(card);
             }
 

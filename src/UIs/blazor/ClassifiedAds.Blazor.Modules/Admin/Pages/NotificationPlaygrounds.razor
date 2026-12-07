@@ -1,3 +1,4 @@
+@inject ClassifiedAds.Blazor.Modules.Notifications.NotificationInboxState InboxState
 @page "/admin/playgrounds/{Channel}"
 @attribute [Authorize]
 @using System.Text.Json
@@ -46,12 +47,7 @@
         <div><label for="message-body">Message</label><textarea id="message-body" class="form-control" rows="5" maxlength="@MaxLength" required @bind="Body" @bind:event="oninput" disabled="@Busy"></textarea><small>@Body.Length/@MaxLength characters</small></div>
         @if (Push)
         {
-            <div><label for="message-destination">Destination</label><select id="message-destination" class="form-control" @bind="Destination" disabled="@Busy">
-                @foreach (var destination in Destinations)
-                {
-                    <option value="@destination">@destination</option>
-                }
-            </select></div>
+            <p>Push notifications open the Notifications page.</p>
         }
         <div class="playground-actions">
             <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(Busy ? "Queueing..." : "Queue message")</button>
@@ -96,8 +92,6 @@
 
     private string Provider => Queue.GetProperty("provider").GetString();
 
-    private static readonly string[] MobileDestinations = { "notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries" };
-    private string[] Destinations => Channel == "web-push" ? new[] { "home", "products", "files", "users", "roles", "configurationgroups", "auditlogs" } : MobileDestinations;
 
     private JsonElement Queue;
     private bool Loaded;
@@ -106,13 +100,11 @@
     private string Recipient = "";
     private string Subject = "";
     private string Body = "";
-    private string Destination = "notifications";
     private string Error = "";
     private string Success = "";
 
     protected override async System.Threading.Tasks.Task OnParametersSetAsync()
     {
-        Destination = Channel == "web-push" ? "home" : "notifications";
         Loaded = false;
         From = Recipient = Subject = Body = Error = Success = "";
         await Refresh();
@@ -169,9 +161,10 @@
         try
         {
             object message = Push
-                ? new { title = Subject.Trim(), body = Body.Trim(), section = Destination }
+                ? new { title = Subject.Trim(), body = Body.Trim() }
                 : new { from = From.Trim(), recipient = Recipient.Trim(), subject = Subject.Trim(), body = Body.Trim() };
             var result = await Service.QueueAsync(Channel, message);
+            InboxState.NotifyChanged();
             Success = $"Message queued. ID: {result.GetProperty("id").GetString()}";
             await Refresh();
         }

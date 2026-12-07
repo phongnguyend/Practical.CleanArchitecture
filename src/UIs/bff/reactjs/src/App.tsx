@@ -1,3 +1,5 @@
+import OpenNotification from "./containers/Notifications/OpenNotification";
+import Notifications from "./containers/Notifications/Notifications";
 import Admin from "./containers/Admin/Admin";
 import { Routes, Route, Navigate } from "react-router-dom";
 
@@ -26,6 +28,8 @@ function App() {
       <Nav />
       <main id="main-content" tabIndex={-1}>
       <Routes>
+        <Route path="/notifications/open/:deliveryId" element={<OpenNotification />} />
+        <Route path="/notifications" element={<Notifications />} />
             <Route path="/admin" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
             <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
             <Route path="/admin/playgrounds/mobile-push" element={<Admin view="mobilepush" />} />

@@ -24,9 +24,7 @@ String? pushSection(Map<String, dynamic> data) {
       .hasMatch('${data['notificationId']}')) {
     return null;
   }
-  return pushSections.contains(data['section'])
-      ? data['section'] as String
-      : 'notifications';
+  return 'notifications';
 }
 
 class PushNotifications {
@@ -81,7 +79,10 @@ class PushNotifications {
         'token': token,
       },
     );
-    await _storage.write(key: 'push.installation', value: registration['id'] as String);
+    await _storage.write(
+      key: 'push.installation',
+      value: registration['id'] as String,
+    );
   }
 
   Future<void> sync() async {
@@ -142,19 +143,28 @@ class PushNotifications {
     }
     final data = _pending!.data;
     _pending = null;
+    await acknowledgeOpen(
+      data['deliveryId'] is String ? data['deliveryId'] as String : null,
+    );
     final section = pushSection(data);
-    if (section != null) {
-      try {
-        await services.api(
-          'notifications/inbox/${data['notificationId']}/read',
-          method: 'PUT',
-          body: {},
-        );
-      } catch (_) {
-        // The inbox can be refreshed after reconnecting.
-      }
-    }
     return section;
+  }
+
+  Future<void> acknowledgeOpen(String? deliveryId) async {
+    if (!services.signedIn ||
+        deliveryId == null ||
+        !RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+            .hasMatch(deliveryId)) {
+      return;
+    }
+    try {
+      await services.api(
+        'notifications/mobilepush/deliveries/$deliveryId/opened',
+        method: 'PUT',
+      );
+    } catch (_) {
+      // Tracking must not prevent opening Notifications.
+    }
   }
 
   void dispose() {

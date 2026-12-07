@@ -10,7 +10,6 @@ public sealed class NotificationPlaygrounds : ContentView
     private readonly string channel;
     private readonly bool email;
     private readonly bool push;
-    private string section = "notifications";
     private bool WebPush => channel == "webpush";
 
     private string Path => channel == "mobilepush" ? "notifications/playground" : $"notifications/playgrounds/{channel}";
@@ -70,15 +69,7 @@ public sealed class NotificationPlaygrounds : ContentView
         content.Add(editor);
         if (push)
         {
-            content.Add(Ui.Text("Destination"));
-            var picker = new Picker
-            {
-                Title = "Destination",
-                ItemsSource = new[] { "notifications", "home", "products", "files", "users", "roles", WebPush ? "configurationgroups" : "configurationentries", WebPush ? "auditlogs" : "auditlogentries" },
-                SelectedItem = section,
-            };
-            picker.SelectedIndexChanged += (_, _) => section = picker.SelectedItem as string ?? "notifications";
-            content.Add(picker);
+            content.Add(Ui.Text("Push notifications open the Notifications screen."));
         }
 
         queueButton = Ui.Button("Queue message", "notifications", Queue);
@@ -109,7 +100,7 @@ public sealed class NotificationPlaygrounds : ContentView
 
         return Run(async () =>
         {
-            object payload = push ? new { title = subject.Trim(), body = message.Trim(), section } : new { from = from.Trim(), recipient = recipient.Trim(), subject = subject.Trim(), body = message.Trim() };
+            object payload = push ? new { title = subject.Trim(), body = message.Trim() } : new { from = from.Trim(), recipient = recipient.Trim(), subject = subject.Trim(), body = message.Trim() };
             await services.Api.Write(Path, HttpMethod.Post, payload);
             feedback.Text = "Message queued successfully.";
             await Refresh();

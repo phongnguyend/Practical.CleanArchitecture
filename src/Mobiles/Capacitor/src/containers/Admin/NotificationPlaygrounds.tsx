@@ -13,7 +13,6 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
   const webPush = channel === "webpush";
   const push = channel === "mobilepush" || webPush;
   const path = channel === "mobilepush" ? "playground" : `playgrounds/${channel}`;
-  const [section, setSection] = useState("notifications");
   const email = channel === "email";
   const name = webPush ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS";
   const [from, setFrom] = useState("");
@@ -64,7 +63,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
     setBusy(true);
     setError("");
     try {
-      const result = await client.post<{ id: string }>(path, push ? { title: subject.trim(), body: body.trim(), section } : { from: from.trim(), recipient: recipient.trim(), subject: subject.trim(), body: body.trim() });
+      const result = await client.post<{ id: string }>(path, push ? { title: subject.trim(), body: body.trim() } : { from: from.trim(), recipient: recipient.trim(), subject: subject.trim(), body: body.trim() });
       setSuccess(`Message queued. ID: ${result.data.id}`);
       await refresh();
     } catch {
@@ -82,7 +81,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "mobilep
       {!push && <div><label htmlFor="message-recipient" className="form-label">{email ? "To" : "Phone number"}</label><input id="message-recipient" type={email ? "email" : "tel"} className="form-control" maxLength={email ? 254 : 16} value={recipient} onChange={event => setRecipient(event.target.value)} disabled={busy} required />{!email && <small>International format, for example +15551234567.</small>}</div>}
       {(email || push) && <div><label htmlFor="message-subject" className="form-label">{push ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={push ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
       <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={5} maxLength={push ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{push ? 500 : email ? 10000 : 1600} characters</small></div>
-      {push && <div><label htmlFor="message-destination" className="form-label">Destination</label><select id="message-destination" className="form-select" value={section} onChange={event => setSection(event.target.value)} disabled={busy}>{["notifications", "home", "products", "files", "users", "roles", webPush ? "configurationgroups" : "configurationentries", webPush ? "auditlogs" : "auditlogentries"].map(value => <option key={value} value={value}>{value}</option>)}</select></div>}
+      {push && <p>Push notifications open the Notifications page.</p>}
       <div className="action-group"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
     </form>
     {error && <p role="alert" className="alert alert-danger">{error}</p>}

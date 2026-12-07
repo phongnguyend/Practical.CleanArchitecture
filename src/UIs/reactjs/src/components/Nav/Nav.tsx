@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { isAuthenticated } from "../../containers/Auth/authService";
 import classes from "./Nav.module.css";
 import ActionIcon from "../ActionIcon/ActionIcon";
+import NotificationBell from "../../containers/Notifications/NotificationBell";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
 
 const Nav = () => {
@@ -18,6 +19,7 @@ const Nav = () => {
         <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
           {!isAuthenticated() ? <NavLink className="nav-link" to="/login"><ActionIcon action="login" /> Login</NavLink> : null}
           {isAuthenticated() ? <NavLink className="nav-link" to="/logout"><ActionIcon action="logout" /> Logout</NavLink> : null}
+          {isAuthenticated() ? <NotificationBell /> : null}
           <ThemeSwitcher />
         </div>
       </div>

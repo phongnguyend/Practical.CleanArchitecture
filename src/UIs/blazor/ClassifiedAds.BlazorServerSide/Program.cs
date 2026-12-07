@@ -1,10 +1,11 @@
 using ClassifiedAds.Blazor.Modules.Admin.Services;
-using ClassifiedAds.Blazor.Modules.Roles.Services;
 using ClassifiedAds.Blazor.Modules.AuditLogs.Services;
+using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Services;
 using ClassifiedAds.Blazor.Modules.Core.Services;
 using ClassifiedAds.Blazor.Modules.Files.Services;
+using ClassifiedAds.Blazor.Modules.Notifications;
 using ClassifiedAds.Blazor.Modules.Products.Services;
-using ClassifiedAds.Blazor.Modules.ConfigurationGroups.Services;
+using ClassifiedAds.Blazor.Modules.Roles.Services;
 using ClassifiedAds.Blazor.Modules.Users.Services;
 using ClassifiedAds.BlazorServerSide.ConfigurationOptions;
 using ClassifiedAds.BlazorServerSide.Configurations;
@@ -16,8 +17,8 @@ using ClassifiedAds.Infrastructure.Logging;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -104,6 +105,13 @@ services.AddHttpClient<NotificationPlaygroundService, NotificationPlaygroundServ
     client.Timeout = new TimeSpan(0, 0, 30);
     client.DefaultRequestHeaders.Clear();
 });
+services.AddHttpClient<NotificationInboxService, NotificationInboxService>(client =>
+{
+    client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);
+    client.Timeout = new TimeSpan(0, 0, 30);
+    client.DefaultRequestHeaders.Clear();
+});
+services.AddScoped<NotificationInboxState>();
 services.AddHttpClient<RoleService, RoleService>(client =>
 {
     client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);

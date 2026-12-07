@@ -1,13 +1,14 @@
-using ClassifiedAds.Infrastructure.Notification.WebPush;
-using ClassifiedAds.Infrastructure.Notification.MobilePush;
-using Microsoft.Extensions.Options;
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Infrastructure.Notification;
+using ClassifiedAds.Infrastructure.Notification.MobilePush;
+using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using System;
 using System.Linq;
 using System.Net.Mail;
@@ -18,9 +19,9 @@ using System.Threading.Tasks;
 
 namespace ClassifiedAds.WebAPI.Endpoints;
 
-public sealed record QueueWebPushRequest(string Title, string Body, string Section);
+public sealed record QueueWebPushRequest(string Title, string Body);
 
-public sealed record QueueMobilePushRequest(string Title, string Body, string Section);
+public sealed record QueueMobilePushRequest(string Title, string Body);
 
 public sealed record QueueEmailRequest(string From, string Recipient, string Subject, string Body);
 
@@ -48,9 +49,9 @@ public static class NotificationPlaygroundEndpoints
                     x.Id,
                     x.Title,
                     x.Body,
-                    x.Section,
                     x.CreatedAt,
                     Deliveries = db.Deliveries.Count(d => d.MessageId == x.Id),
+                    Opened = db.Deliveries.Count(d => d.MessageId == x.Id && d.OpenedAt != null),
                     Completed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError == null),
                     Failed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError != null),
                     Pending = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt == null),
@@ -58,7 +59,7 @@ public static class NotificationPlaygroundEndpoints
             return Results.Ok(new { provider = options.Value.Provider, deviceCount, items });
         });
         var group = app.MapGroup("/api/notifications/playgrounds").RequireAuthorization().RequireRateLimiting("PushNotifications").WithTags("Notification playgrounds");
-        group.MapPost("/webpush", async (QueueWebPushRequest request, ClaimsPrincipal user, IWebPushNotificationService notifications, CancellationToken ct) =>
+        group.MapPost("/webpush", async (QueueWebPushRequest request, ClaimsPrincipal user, IWebPushNotificationService notifications, NotificationStore inbox, CancellationToken ct) =>
         {
             var subject = UserId(user);
             if (string.IsNullOrWhiteSpace(subject))
@@ -68,12 +69,15 @@ public static class NotificationPlaygroundEndpoints
 
             try
             {
-                var id = await notifications.EnqueueAsync(subject, request.Title?.Trim(), request.Body?.Trim(), request.Section, ct);
+                await using var transaction = await inbox.Database.BeginTransactionAsync(ct);
+                var id = await notifications.EnqueueAsync(subject, request.Title?.Trim(), request.Body?.Trim(), ct);
+                await inbox.CreateAsync(subject, request.Title?.Trim(), request.Body?.Trim(), ct: ct);
+                await transaction.CommitAsync(ct);
                 return Results.Accepted(value: new { id });
             }
             catch (ArgumentException)
             {
-                return Results.BadRequest(new { message = "Enter a title, message, and supported destination." });
+                return Results.BadRequest(new { message = "Enter a title and message." });
             }
         });
         group.MapGet("/webpush", async (ClaimsPrincipal user, WebPushStore db, IOptions<WebPushOptions> options, CancellationToken ct) =>
@@ -92,9 +96,9 @@ public static class NotificationPlaygroundEndpoints
                     x.Id,
                     x.Title,
                     x.Body,
-                    x.Section,
                     x.CreatedAt,
                     Deliveries = db.Deliveries.Count(d => d.MessageId == x.Id),
+                    Opened = db.Deliveries.Count(d => d.MessageId == x.Id && d.OpenedAt != null),
                     Completed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError == null),
                     Failed = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt != null && d.LastError != null),
                     Pending = db.Deliveries.Count(d => d.MessageId == x.Id && d.CompletedAt == null),
@@ -131,7 +135,7 @@ public static class NotificationPlaygroundEndpoints
         });
     }
 
-    public static async Task<IResult> QueueMobilePush(QueueMobilePushRequest request, ClaimsPrincipal user, IMobilePushNotificationService notifications, CancellationToken ct)
+    public static async Task<IResult> QueueMobilePush(QueueMobilePushRequest request, ClaimsPrincipal user, IMobilePushNotificationService notifications, NotificationStore inbox, CancellationToken ct)
     {
         var subject = UserId(user);
         if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
@@ -141,13 +145,16 @@ public static class NotificationPlaygroundEndpoints
 
         var title = request.Title?.Trim();
         var body = request.Body?.Trim();
-        if (string.IsNullOrWhiteSpace(title) || title.Length > 100 || string.IsNullOrWhiteSpace(body) || body.Length > 500 || !MobilePushNotificationService.Sections.Contains(request.Section, StringComparer.Ordinal))
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 100 || string.IsNullOrWhiteSpace(body) || body.Length > 500)
         {
-            return Results.BadRequest(new { message = "Enter a title (1Ã¢â‚¬â€œ100 characters), message (1Ã¢â‚¬â€œ500 characters), and a supported destination." });
+            return Results.BadRequest(new { message = "Enter a title (1-100 characters) and message (1-500 characters)." });
         }
 
         // Recipient comes only from the authenticated principal, never from request data.
-        var id = await notifications.EnqueueAsync(subject, title, body, request.Section, ct);
+        await using var transaction = await inbox.Database.BeginTransactionAsync(ct);
+        var id = await notifications.EnqueueAsync(subject, title, body, ct);
+        await inbox.CreateAsync(subject, title, body, ct: ct);
+        await transaction.CommitAsync(ct);
         return Results.Accepted(value: new { id });
     }
 

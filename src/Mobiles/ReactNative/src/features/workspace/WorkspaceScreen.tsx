@@ -1,3 +1,4 @@
+import { api } from "../../core/network/api";
 import { sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -92,6 +93,30 @@ function Workspace({
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [inboxVersion, setInboxVersion] = useState(0);
+  useEffect(() => {
+    let active = true;
+    async function refreshCount() {
+      if (!signedIn || !foreground) {
+        return;
+      }
+      try {
+        const result = await api("notifications/unread-count");
+        if (active && sessionUnlocked()) {
+          setUnreadCount(result.unreadCount);
+        }
+      } catch {
+        // Retry on the next foreground refresh.
+      }
+    }
+    void refreshCount();
+    const timer = setInterval(() => void refreshCount(), 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [signedIn, foreground, inboxVersion]);
   useEffect(() => {
     restore()
       .then(setSignedIn)
@@ -105,7 +130,10 @@ function Workspace({
         router.setParams({ section: target });
       }
     }
-    void initializePush(() => void openNotification(), () => setToast("You have a new notification.")).catch(() => undefined);
+    void initializePush(() => void openNotification(), () => {
+      setToast("You have a new notification.");
+      setInboxVersion(value => value + 1);
+    }).catch(() => undefined);
     if (signedIn && foreground) {
       void syncPush().catch(() => undefined);
       void openNotification();
@@ -194,7 +222,7 @@ function Workspace({
           <>
             <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
             <Text style={s.text}>{status}</Text>
-            <PushInbox navigate={navigate} />
+            <PushInbox onChanged={() => setInboxVersion(value => value + 1)} />
             {!feed.length && (
               <Text style={s.muted}>
                 Live messages appear here while the app is active.
@@ -235,7 +263,10 @@ function Workspace({
         <Text style={s.heading}>CLASSIFIED ADS (React Native)</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {signedIn && (
-            <Button title="Notifications" icon="Notifications" iconOnly onPress={() => navigate("notifications")} />
+            <View>
+              <Button title="Notifications" icon="Notifications" iconOnly onPress={() => navigate("notifications")} />
+              {unreadCount > 0 && <Text pointerEvents="none" accessibilityLabel={`${unreadCount} unread notifications`} style={{ position: "absolute", top: -3, right: -3, backgroundColor: "#b91c1c", color: "white", borderRadius: 10, minWidth: 20, paddingHorizontal: 4, textAlign: "center", fontSize: 12, fontWeight: "700" }}>{unreadCount > 99 ? "99+" : unreadCount}</Text>}
+            </View>
           )}
           <Button
             title={`Theme: ${appearance}`}

@@ -32,7 +32,6 @@ test('Web Push playground shows browser controls and validates required fields',
   await page.getByLabel('Title', { exact: true }).fill('Validation only');
   await page.getByRole('button', { name: 'Queue message', exact: true }).click();
   await expect(page.getByText('Title and message are required.', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Destination', { exact: true }).locator('option[value="configurationgroups"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Refresh queue', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Recent messages', exact: true })).toBeVisible();
 });

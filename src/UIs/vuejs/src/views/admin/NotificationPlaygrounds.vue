@@ -14,7 +14,7 @@
     <div v-if="!push"><label for="message-recipient" class="form-label">{{ email ? 'To' : 'Phone number' }}</label><input id="message-recipient" :type="email ? 'email' : 'tel'" class="form-control" :maxlength="email ? 254 : 16" v-model="recipient" :disabled="busy" required /><small v-if="!email">International format, for example +15551234567.</small></div>
     <div v-if="email || push"><label for="message-subject" class="form-label">{{ push ? 'Title' : 'Subject' }}</label><input id="message-subject" class="form-control" :maxlength="push ? 100 : 200" v-model="subject" :disabled="busy" required /></div>
     <div><label for="message-body" class="form-label">Message</label><textarea id="message-body" class="form-control" rows="5" :maxlength="push ? 500 : email ? 10000 : 1600" v-model="body" :disabled="busy" required></textarea><small>{{ body.length }}/{{ push ? 500 : email ? 10000 : 1600 }} characters</small></div>
-    <div v-if="push"><label for="message-destination" class="form-label">Destination</label><select id="message-destination" class="form-select" v-model="section" :disabled="busy"><option v-for="value in (props.channel === 'webpush' ? ['home', 'products', 'files', 'users', 'roles', 'configurationgroups', 'auditlogs'] : ['notifications', 'home', 'products', 'files', 'users', 'roles', 'configurationentries', 'auditlogentries'])" :key="value" :value="value">{{ value }}</option></select></div>
+    <p v-if="push">Push notifications open the Notifications page.</p>
     <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" :disabled="busy || !info"><ActionIcon action="notification" />{{ busy ? 'QueueingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦' : 'Queue message' }}</button><button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="refresh"><ActionIcon action="refresh" />Refresh queue</button></div>
   </form>
   <h2 class="mt-4">Recent messages</h2><p v-if="info?.items.length === 0">No queued messages yet.</p>
@@ -30,7 +30,6 @@ import * as browser from '../../web-push'
 const props = defineProps<{ channel: string }>()
 const push = computed(() => props.channel === 'mobilepush' || props.channel === 'webpush')
 const path = computed(() => props.channel === 'mobilepush' ? 'playground' : 'playgrounds/' + props.channel)
-const section = ref('notifications')
 const name = computed(() => props.channel === 'webpush' ? 'Web Push' : push.value ? 'Mobile Push' : email.value ? 'Email' : 'SMS')
 const email = computed(() => props.channel === 'email')
 const client = axios.create({ baseURL: env.ResourceServer.Endpoint + 'notifications/' })
@@ -90,7 +89,6 @@ async function changeBrowser(enable: boolean) {
 }
 watch(() => props.channel, () => {
   from.value = recipient.value = subject.value = body.value = success.value = ''
-  section.value = props.channel === 'webpush' ? 'home' : 'notifications'
   void refresh()
   if (props.channel === 'webpush') {
     void loadBrowser()
@@ -113,7 +111,8 @@ async function queue() {
   busy.value = true
   error.value = ''
   try {
-    const result = await client.post(path.value, push.value ? { title: subject.value.trim(), body: body.value.trim(), section: section.value } : { from: from.value.trim(), recipient: recipient.value.trim(), subject: subject.value.trim(), body: body.value.trim() })
+    const result = await client.post(path.value, push.value ? { title: subject.value.trim(), body: body.value.trim() } : { from: from.value.trim(), recipient: recipient.value.trim(), subject: subject.value.trim(), body: body.value.trim() })
+    window.dispatchEvent(new Event("notifications-changed"))
     success.value = `Message queued. ID: ${result.data.id}`
     await refresh()
   } catch {
