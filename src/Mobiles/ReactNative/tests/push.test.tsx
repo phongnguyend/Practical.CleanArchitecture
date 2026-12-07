@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { sessionUnlocked } from "../src/core/auth/session";
 import { Platform } from "react-native";
 import { beforeEach, expect, jest, test } from "@jest/globals";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import PushInbox from "../src/features/notifications/PushInbox";
 import { api } from "../src/core/network/api";
 import { enablePush, initializePush, pushTarget, syncPush } from "../src/core/notifications/push";
@@ -39,6 +39,22 @@ test("inbox explains disabled configuration and keeps refresh available", async 
   expect(screen.getByText("No saved notifications yet.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Enable notifications" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Refresh inbox" })).toBeEnabled();
+});
+
+test("inbox pagination loads pages and disables navigation at both ends", async () => {
+  jest.mocked(api).mockImplementation(async (path) => path === "notifications/status"
+    ? { enabled: false, allowTestMessages: false }
+    : { items: [], total: 21 });
+  await render(<PushInbox navigate={jest.fn()} />);
+  await screen.findByText("Page 1 | 21 notifications");
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("notifications/inbox?page=2"));
+  expect(screen.getByText("Page 2 | 21 notifications")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  await fireEvent.press(screen.getByRole("button", { name: "Previous" }));
+  await screen.findByText("Page 1 | 21 notifications");
+  expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
 });
 
 test("registration stores the server ID and sends it on the next sync", async () => {
