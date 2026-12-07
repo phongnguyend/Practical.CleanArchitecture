@@ -164,12 +164,27 @@ public sealed class WorkspacePage : ContentPage
             ColumnSpacing = 12
         };
         titleBar.Add(title);
+        var headerActions = new HorizontalStackLayout { Spacing = 8 };
+        if (services.SignedIn)
+        {
+            var notificationsButton = Ui.Button("Notifications", "notifications", () =>
+            {
+                Notifications();
+                return Task.CompletedTask;
+            });
+            notificationsButton.Text = string.Empty;
+            notificationsButton.WidthRequest = 48;
+            notificationsButton.HeightRequest = 48;
+            notificationsButton.Padding = 12;
+            headerActions.Add(notificationsButton);
+        }
         var themeButton = Ui.Button("Theme", "theme", Theme);
         themeButton.Text = string.Empty;
         themeButton.WidthRequest = 48;
         themeButton.HeightRequest = 48;
         themeButton.Padding = 12;
-        titleBar.Add(themeButton, 1);
+        headerActions.Add(themeButton);
+        titleBar.Add(headerActions, 1);
         header.Add(titleBar);
         if (!string.IsNullOrEmpty(authenticationError))
         {
@@ -232,11 +247,6 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
         navigation.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         navigation.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        navigation.Add(Ui.Button("Notifications", "notifications", () =>
-        {
-            Notifications();
-            return Task.CompletedTask;
-        }));
         navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services))));
         foreach (var button in navigation.Children.OfType<Button>())
         {
@@ -312,11 +322,6 @@ public sealed class WorkspacePage : ContentPage
         home.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
         home.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         home.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        home.Add(Ui.Button("Notifications", "notifications", () =>
-        {
-            Notifications();
-            return Task.CompletedTask;
-        }));
         home.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services))));
         if (services.BiometricAvailable || services.BiometricEnabled)
         {

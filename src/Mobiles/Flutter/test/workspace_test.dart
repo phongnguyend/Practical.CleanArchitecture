@@ -150,6 +150,16 @@ void main() {
       isNull,
     );
   });
+  testWidgets('Notifications is a header bell before the theme switcher', (tester) async {
+    await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
+    await tester.pumpAndSettle();
+    final bell = find.byTooltip('Notifications');
+    final theme = find.byTooltip('Theme');
+    expect(bell, findsOneWidget);
+    expect(find.text('Notifications'), findsNothing);
+    expect(tester.getRect(bell).right, lessThanOrEqualTo(tester.getRect(theme).left));
+  });
+
   testWidgets('Products load and invalid edits stay open', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
     await tester.pumpAndSettle();
@@ -167,6 +177,7 @@ void main() {
     await tester.pumpWidget(ClassifiedAdsApp(services: SignedOutServices()));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byTooltip('Notifications'), findsNothing);
     expect(find.text('Add new'), findsNothing);
     final heading = find.text('Your workspace, anywhere.');
     final button = find.widgetWithText(FilledButton, 'Sign in');

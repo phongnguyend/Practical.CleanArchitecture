@@ -78,25 +78,33 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         products();
     }
 
-    @Test public void homeAuditAndNotificationShortcutsOpenTheirScreens() throws Exception {
-        for (String title : new String[]{"Audit logs", "Notifications"}) {
-            home();
-            scrollToText(title);
-            assertTrue(title + " shortcut fills the home content width",
-                button(title).getVisibleBounds().width() > device.getDisplayWidth() * .8);
-            capture("home-" + title.toLowerCase().replace(' ', '-') + "-shortcut");
-            click(title);
-            if (title.equals("Audit logs")) {
-                ready();
-                assertFalse("Audit logs load without an API error", contains("Request failed")
-                    || contains("Session expired") || contains("Network error")
-                    || contains("Error loading discovery document") || contains("Connection failure"));
-            } else {
-                waitFor("Notification hub connects", () -> findPattern("Connected(?: to NotificationHub)?") != null);
-                assertNull("Notifications replaces the home screen", find("Practical.CleanArchitecture"));
-            }
-            capture("home-shortcut-" + title.toLowerCase().replace(' ', '-'));
-        }
+    @Test public void homeAuditShortcutOpensItsScreen() throws Exception {
+        scrollToText("Audit logs");
+        assertTrue("Audit logs shortcut fills the home content width",
+            button("Audit logs").getVisibleBounds().width() > device.getDisplayWidth() * .8);
+        click("Audit logs");
+        ready();
+        assertFalse("Audit logs load without an API error", contains("Request failed")
+            || contains("Session expired") || contains("Network error")
+            || contains("Error loading discovery document") || contains("Connection failure"));
+        capture("home-shortcut-audit-logs");
+        home();
+    }
+
+    @Test public void notificationBellPrecedesThemeAndOpensInbox() throws Exception {
+        UiObject2 bell = button("Notifications");
+        UiObject2 theme = findPattern("(?i)Theme.*");
+        assertNotNull("Theme switcher is visible in the header", theme);
+        Rect bellBounds = bell.getVisibleBounds();
+        Rect themeBounds = actionable(theme).getVisibleBounds();
+        assertTrue("Notification bell is before the theme switcher", bellBounds.right <= themeBounds.left);
+        assertTrue("Header actions are on the same row", Math.abs(bellBounds.centerY() - themeBounds.centerY()) < dp(8));
+        assertTrue("Notifications is a compact icon button", bellBounds.width() <= dp(64));
+        assertTrue("Notification bell has a usable touch target", bellBounds.height() >= dp(40));
+        click("Notifications");
+        awaitLabel("Notification inbox");
+        assertNull("Notifications replaces the home screen", find("Practical.CleanArchitecture"));
+        capture("header-notifications");
         home();
     }
 

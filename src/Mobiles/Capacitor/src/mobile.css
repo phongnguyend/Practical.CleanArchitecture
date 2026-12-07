@@ -38,6 +38,11 @@ html[data-bs-theme="dark"] body {
 .mobile-header > :last-child {
   flex-shrink: 0;
 }
+.mobile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .mobile-navigation {
   background: var(--bs-body-bg);
   display: flex;

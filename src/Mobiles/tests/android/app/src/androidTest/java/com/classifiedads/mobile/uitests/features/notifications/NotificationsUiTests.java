@@ -19,13 +19,6 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
     }
 
     private void openNotifications() {
-        for (int attempt = 0; attempt < 12 && find("Notifications") == null; attempt++) {
-            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-            assertNotNull("Horizontal navigation", tabs);
-            tabs.scroll(Direction.RIGHT, .7f);
-        }
         click("Notifications");
         awaitLabel("Notification inbox");
     }

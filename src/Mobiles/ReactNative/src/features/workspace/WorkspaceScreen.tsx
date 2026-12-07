@@ -42,7 +42,6 @@ const destinations = [
   ["roles", "Roles"],
   ["configurationgroups", "Configuration Groups"],
   ["auditlogentries", "Audit logs"],
-  ["notifications", "Notifications"],
   ["admin", "Admin"],
 ];
 export default function App() {
@@ -80,7 +79,7 @@ function Workspace({
   const s = useStyles();
   const dark = useContext(Theme);
   const route = useLocalSearchParams<{ section: string }>();
-  const section = destinations.some(([key]) => key === route.section)
+  const section = route.section === "notifications" || destinations.some(([key]) => key === route.section)
     ? route.section
     : "home";
   const [signedIn, setSignedIn] = useState(false),
@@ -234,12 +233,17 @@ function Workspace({
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={s.header}>
         <Text style={s.heading}>CLASSIFIED ADS (React Native)</Text>
-        <Button
-          title={`Theme: ${appearance}`}
-          icon="Theme"
-          iconOnly
-          onPress={() => setChoosingTheme(true)}
-        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {signedIn && (
+            <Button title="Notifications" icon="Notifications" iconOnly onPress={() => navigate("notifications")} />
+          )}
+          <Button
+            title={`Theme: ${appearance}`}
+            icon="Theme"
+            iconOnly
+            onPress={() => setChoosingTheme(true)}
+          />
+        </View>
       </View>
       {initializing ? (
         <ActivityIndicator />
