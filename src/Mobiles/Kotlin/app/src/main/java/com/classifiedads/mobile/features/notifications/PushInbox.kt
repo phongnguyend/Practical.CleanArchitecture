@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.classifiedads.mobile.BuildConfig
 import com.classifiedads.mobile.features.workspace.WorkspaceViewModel
 import com.classifiedads.mobile.shared.ui.ActionLabel
+import com.classifiedads.mobile.shared.ui.Pagination
 import org.json.JSONObject
 
 @Composable
@@ -89,14 +90,8 @@ fun PushInbox(model: WorkspaceViewModel) {
                 }
             }
         }
-        Text("Page $page / $total notifications")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(modifier = Modifier.weight(1f), enabled = !model.busy && page > 1, onClick = { page-- }) {
-                ActionLabel("Previous")
-            }
-            OutlinedButton(modifier = Modifier.weight(1f), enabled = !model.busy && page * 20 < total, onClick = { page++ }) {
-                ActionLabel("Next")
-            }
+        Pagination(page, total, 20, model.busy, itemLabel = "notifications") {
+            page = it
         }
     }
 }

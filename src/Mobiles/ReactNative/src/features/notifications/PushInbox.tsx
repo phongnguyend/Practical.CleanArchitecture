@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { api } from "../../core/network/api";
 import { disablePush, enablePush, InboxMessage, pushConfigured } from "../../core/notifications/push";
 import { Button, useStyles } from "../../shared/ui/ui";
+import { Pagination } from "../../shared/ui/Pagination";
 
 export default function PushInbox({ navigate }: { navigate: (section: string) => void }) {
   const s = useStyles();
@@ -59,8 +60,6 @@ export default function PushInbox({ navigate }: { navigate: (section: string) =>
       <Text style={s.text}>{new Date(item.createdAt).toLocaleString()} · {item.readAt ? "Read" : "Unread"}</Text>
       <Button title="Open notification" icon="View" disabled={busy} onPress={() => void run(async () => { await api(`notifications/inbox/${item.id}/read`, "PUT"); navigate(item.section); })} />
     </View>)}
-    <Text style={s.text}>Page {page} · {total} notifications</Text>
-    <Button title="Previous" disabled={busy || page <= 1} onPress={() => setPage(page - 1)} />
-    <Button title="Next" disabled={busy || page * 20 >= total} onPress={() => setPage(page + 1)} />
+    <Pagination page={page} total={total} pageSize={20} busy={busy} itemLabel="notifications" onPage={setPage} />
   </View>;
 }

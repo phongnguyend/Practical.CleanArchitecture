@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 import '../../core/services/push_notifications.dart';
+import '../../shared/widgets/pagination.dart';
 
 class PushInbox extends StatefulWidget {
   const PushInbox({
@@ -134,36 +135,16 @@ class _PushInboxState extends State<PushInbox> {
             ),
           ),
         ),
-      Text('Page $page / $total notifications'),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          Expanded(
-            child: button(
-              'Previous',
-              Icons.arrow_back,
-              page <= 1
-                  ? null
-                  : () async {
-                      page--;
-                      await refresh();
-                    },
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: button(
-              'Next',
-              Icons.arrow_forward,
-              page * 20 >= total
-                  ? null
-                  : () async {
-                      page++;
-                      await refresh();
-                    },
-            ),
-          ),
-        ],
+      Pagination(
+        page: page,
+        total: total,
+        pageSize: 20,
+        busy: busy,
+        itemLabel: 'notifications',
+        onPage: (value) => run(() async {
+          page = value;
+          await refresh();
+        }),
       ),
     ],
   );

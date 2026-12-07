@@ -43,6 +43,14 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/notifications/inbox")) {
+      await route.fulfill({ json: { items: [], total: 0 } });
+      return;
+    }
+    if (url.pathname.endsWith("/notifications/status")) {
+      await route.fulfill({ json: { enabled: false, allowTestMessages: false } });
+      return;
+    }
     if (/\/configurationgroups\/?$/i.test(url.pathname)) {
       await route.fulfill({
         json: [{ id: "00000000-0000-0000-0000-000000000001", name: "Default" }],
@@ -93,7 +101,6 @@ for (const [route, label] of [
   ["roles", "Roles"],
   ["configurationgroups", "Configuration Groups"],
   ["auditlogs", "Audit logs"],
-  ["notifications", "Notifications"],
 ]) {
   test(`navigate to ${label}`, async ({ page }) => {
     await page.goto("/home");
@@ -110,6 +117,33 @@ for (const [route, label] of [
     ).toBe(true);
   });
 }
+for (const width of [320, 360, 412]) {
+  test(`notification header bell opens the inbox at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/home");
+    const header = page.getByRole("banner");
+    const bell = header.getByRole("link", { name: "Notifications", exact: true });
+    const theme = header.getByRole("button", { name: /Theme/ });
+    await expect(bell).toBeVisible();
+    await expect(page.getByRole("link", { name: "Notifications", exact: true })).toHaveCount(1);
+    await expect(page.getByRole("navigation").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
+    await expect(page.locator("main").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
+    const bellBounds = await bell.boundingBox();
+    const themeBounds = await theme.boundingBox();
+    expect(bellBounds).not.toBeNull();
+    expect(themeBounds).not.toBeNull();
+    expect(bellBounds!.width).toBeGreaterThanOrEqual(44);
+    expect(bellBounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bellBounds!.x + bellBounds!.width).toBeLessThanOrEqual(themeBounds!.x);
+    expect(Math.abs(bellBounds!.y - themeBounds!.y)).toBeLessThanOrEqual(1);
+    await bell.click();
+    await expect(page).toHaveURL(/\/notifications$/);
+    await expect(page.getByRole("heading", { name: "Notification inbox", exact: true })).toBeVisible();
+    await expect(page.getByText("No saved notifications yet.")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
 test("product search, pagination, validation and discard protection", async ({
   page,
 }) => {

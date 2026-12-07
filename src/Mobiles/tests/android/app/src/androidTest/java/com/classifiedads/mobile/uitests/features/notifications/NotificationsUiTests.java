@@ -163,6 +163,11 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         }
         assertTrue("Previous is fully visible", button("Previous").getVisibleBounds().height() >= dp(40));
         assertTrue("Next is fully visible", button("Next").getVisibleBounds().height() >= dp(40));
+        android.graphics.Rect previousBounds = button("Previous").getVisibleBounds();
+        android.graphics.Rect nextBounds = button("Next").getVisibleBounds();
+        assertTrue("Paging buttons share the same row", Math.abs(previousBounds.top - nextBounds.top) <= dp(2));
+        assertTrue("Paging buttons have equal widths", Math.abs(previousBounds.width() - nextBounds.width()) <= dp(2));
+        assertTrue("Paging buttons have at least 12dp spacing", nextBounds.left - previousBounds.right >= dp(12) - 1);
         capture("push-inbox");
     }
 }

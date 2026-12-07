@@ -81,7 +81,9 @@ public sealed class PushInbox : ContentView
             }
 
             var total = result.GetProperty("total").GetInt32();
-            content.Add(Ui.Text($"Page {page} / {total} notifications"));
+            var summary = Ui.Text($"Page {page} \u00b7 {total} notifications");
+            summary.HorizontalTextAlignment = TextAlignment.Center;
+            content.Add(summary);
             var previous = Ui.Button("Previous", "back", async () =>
             {
                 page--;
