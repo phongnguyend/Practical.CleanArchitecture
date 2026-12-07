@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Application.Users.Commands;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Application.Users.Commands;
 using ClassifiedAds.CrossCuttingConcerns.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

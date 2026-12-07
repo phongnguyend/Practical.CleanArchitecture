@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Contracts.AuditLog.Services;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.Web.Authorization;

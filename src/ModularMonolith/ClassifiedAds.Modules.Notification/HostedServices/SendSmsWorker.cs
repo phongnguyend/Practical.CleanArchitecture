@@ -1,4 +1,5 @@
-﻿using ClassifiedAds.Modules.Notification.Commands;
+﻿using ClassifiedAds.Application;
+using ClassifiedAds.Modules.Notification.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

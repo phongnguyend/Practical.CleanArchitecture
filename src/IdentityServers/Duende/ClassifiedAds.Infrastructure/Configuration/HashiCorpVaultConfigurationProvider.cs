@@ -85,11 +85,3 @@ public class HashiCorpVaultConfigurationSource : IConfigurationSource
         return new HashiCorpVaultConfigurationProvider(_options);
     }
 }
-
-public static class HashiCorpVaultConfigurationExtensions
-{
-    public static IConfigurationBuilder AddHashiCorpVault(this IConfigurationBuilder builder, HashiCorpVaultOptions options)
-    {
-        return builder.Add(new HashiCorpVaultConfigurationSource(options));
-    }
-}

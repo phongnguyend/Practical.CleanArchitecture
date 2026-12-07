@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.Contracts.Identity.Services;
 using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Modules.Identity.ConfigurationOptions;

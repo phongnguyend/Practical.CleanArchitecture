@@ -1,3 +1,4 @@
+using ClassifiedAds.Application;
 using ClassifiedAds.CrossCuttingConcerns.Csv;
 using ClassifiedAds.CrossCuttingConcerns.Html;
 using ClassifiedAds.CrossCuttingConcerns.Pdf;
@@ -5,6 +6,7 @@ using ClassifiedAds.Domain.Infrastructure.Messaging;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.Identity;
+using ClassifiedAds.Infrastructure.Messaging;
 using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Api.Endpoints;
 using ClassifiedAds.Services.Product.ConfigurationOptions;
