@@ -19,13 +19,6 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
     }
 
     private void openNotifications() {
-        for (int attempt = 0; attempt < 12 && find("Notifications") == null; attempt++) {
-            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-            assertNotNull("Horizontal navigation", tabs);
-            tabs.scroll(Direction.RIGHT, .7f);
-        }
         click("Notifications");
         awaitLabel("Notification inbox");
     }
@@ -170,6 +163,11 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         }
         assertTrue("Previous is fully visible", button("Previous").getVisibleBounds().height() >= dp(40));
         assertTrue("Next is fully visible", button("Next").getVisibleBounds().height() >= dp(40));
+        android.graphics.Rect previousBounds = button("Previous").getVisibleBounds();
+        android.graphics.Rect nextBounds = button("Next").getVisibleBounds();
+        assertTrue("Paging buttons share the same row", Math.abs(previousBounds.top - nextBounds.top) <= dp(2));
+        assertTrue("Paging buttons have equal widths", Math.abs(previousBounds.width() - nextBounds.width()) <= dp(2));
+        assertTrue("Paging buttons have at least 12dp spacing", nextBounds.left - previousBounds.right >= dp(12) - 1);
         capture("push-inbox");
     }
 }

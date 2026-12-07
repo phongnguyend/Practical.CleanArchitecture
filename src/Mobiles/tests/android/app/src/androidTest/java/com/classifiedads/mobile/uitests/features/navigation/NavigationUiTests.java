@@ -13,7 +13,7 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         super(app, packageName, activity);
     }
 
-    // Audit logs and Notifications are beyond the initially visible navigation tabs.
+    // Audit logs are beyond the initially visible navigation tabs.
     private void navigate(String title, Direction direction) {
         for (int attempt = 0; attempt < 12 && find(title) == null; attempt++) {
             UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
@@ -110,7 +110,7 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
     }
 
     @Test public void notificationsConnectAndReturnHome() {
-        navigate("Notifications", Direction.RIGHT);
+        click("Notifications");
         waitFor("Notification hub connects", () -> findPattern("Connected(?: to NotificationHub)?") != null);
         assertNull("Notifications must not leave the previous record list visible", find("Refresh"));
         capture("notifications-page");

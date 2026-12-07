@@ -11,14 +11,20 @@ export const destinations = [
   ["/configurationgroups", "Configuration Groups", "settings"],
   ["/auditlogs", "Audit logs", "audit"],
   ["/admin", "Admin", "settings"],
-  ["/notifications", "Notifications", "notification"],
 ] as const;
 export default function Nav() {
   return (
     <div className="mobile-chrome">
       <header className="mobile-header">
         <span>CLASSIFIED ADS (Capacitor)</span>
-        <ThemeSwitcher />
+        <div className="mobile-header-actions">
+          {isAuthenticated() && (
+            <NavLink to="/notifications" className="theme-switcher-trigger" aria-label="Notifications" title="Notifications">
+              <ActionIcon action="notification" />
+            </NavLink>
+          )}
+          <ThemeSwitcher />
+        </div>
       </header>
       {isAuthenticated() && (
         <nav aria-label="Main navigation" className="mobile-navigation">

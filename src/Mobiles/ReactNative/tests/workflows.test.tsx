@@ -13,6 +13,11 @@ jest.mock("../src/core/notifications/push", () => ({
   initializePush: jest.fn(async () => {}),
   syncPush: jest.fn(async () => {}),
   consumePush: jest.fn(async () => null),
+  pushConfigured: () => false,
+}));
+
+jest.mock("../src/core/network/api", () => ({
+  api: jest.fn(async () => ({ items: [], total: 0, allowTestMessages: false })),
 }));
 
 jest.mock("../src/core/auth/session", () => ({
@@ -119,6 +124,21 @@ beforeEach(() => {
     if (path.startsWith("files/")) return file;
     return path.startsWith("users/") ? user : product;
   });
+});
+
+test("Notifications is a header button instead of a home shortcut or tab", async () => {
+  mockSection = "home";
+  await render(<App />);
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Notifications" })).toHaveLength(1));
+  expect(screen.queryByRole("tab", { name: "Notifications" })).toBeNull();
+  expect(screen.queryByText("Notifications")).toBeNull();
+});
+
+test("Notifications remains a valid route without a navigation tab", async () => {
+  mockSection = "notifications";
+  await render(<App />);
+  await screen.findByText("Notification inbox");
+  expect(screen.queryByRole("tab", { name: "Notifications" })).toBeNull();
 });
 
 test("Role form validates before posting its own payload", async () => {

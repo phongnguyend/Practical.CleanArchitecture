@@ -10,9 +10,11 @@ class Pagination extends StatelessWidget {
     required this.pageSize,
     required this.onPage,
     this.busy = false,
+    this.itemLabel = 'records',
   });
   final int page, total, pageSize;
   final bool busy;
+  final String itemLabel;
   final ValueChanged<int> onPage;
   @override
   Widget build(BuildContext context) => Padding(
@@ -20,7 +22,7 @@ class Pagination extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Page $page | $total records', textAlign: TextAlign.center),
+        Text('Page $page | $total $itemLabel', textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Row(
           children: [

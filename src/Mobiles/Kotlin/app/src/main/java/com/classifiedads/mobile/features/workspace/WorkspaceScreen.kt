@@ -44,7 +44,6 @@ val destinations =
         "roles" to "Roles",
         "configurationgroups" to "Configuration Groups",
         "auditlogentries" to "Audit logs",
-        "notifications" to "Notifications",
         "admin" to "Admin",
     )
 
@@ -110,6 +109,16 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     title = { Text("CLASSIFIED ADS (Kotlin)", style = MaterialTheme.typography.titleMedium) },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     actions = {
+                        if (model.signedIn) {
+                            IconButton(onClick = { model.section = "notifications" }) {
+                                Icon(
+                                    painterResource(R.drawable.action_notifications),
+                                    contentDescription = "Notifications",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                         Box {
                             IconButton(onClick = { appearance = true }) {
                                 Icon(

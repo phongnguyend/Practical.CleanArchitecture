@@ -27,7 +27,6 @@ const destinations = {
   'roles': 'Roles',
   'configurationgroups': 'Configuration Groups',
   'auditlogentries': 'Audit logs',
-  'notifications': 'Notifications',
   'admin': 'Admin',
 };
 
@@ -255,6 +254,18 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
       actions: [
+        if (widget.services.signedIn)
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () => setState(() => section = 'notifications'),
+            icon: Image.asset(
+              'assets/icons/action_notifications.png',
+              width: 20,
+              height: 20,
+              color: Theme.of(context).colorScheme.primary,
+              excludeFromSemantics: true,
+            ),
+          ),
         PopupMenuButton<ThemeMode>(
           tooltip: 'Theme',
           initialValue: widget.themeMode,
