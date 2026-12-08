@@ -145,11 +145,17 @@ for (const [route, label] of [
 for (const width of [320, 360, 412]) {
   test(`notification header bell opens the inbox at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
+    const unreadCount = width === 320 ? 150 : 31;
+    await page.route("**/api/notifications/unread-count", route =>
+      route.fulfill({ json: { unreadCount } }),
+    );
     await page.goto("/home");
     const header = page.getByRole("banner");
     const bell = header.getByRole("link", { name: "Notifications", exact: true });
     const theme = header.getByRole("button", { name: /Theme/ });
     await expect(bell).toBeVisible();
+    const badge = bell.getByLabel(`${unreadCount} unread notifications`, { exact: true });
+    await expect(badge).toHaveText(unreadCount > 99 ? "99+" : String(unreadCount));
     await expect(page.getByRole("link", { name: "Notifications", exact: true })).toHaveCount(1);
     await expect(page.getByRole("navigation").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
     await expect(page.locator("main").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
@@ -161,7 +167,17 @@ for (const width of [320, 360, 412]) {
     expect(bellBounds!.height).toBeGreaterThanOrEqual(44);
     expect(bellBounds!.x + bellBounds!.width).toBeLessThanOrEqual(themeBounds!.x);
     expect(Math.abs(bellBounds!.y - themeBounds!.y)).toBeLessThanOrEqual(1);
-    await bell.click();
+    const badgeBounds = await badge.boundingBox();
+    expect(badgeBounds).not.toBeNull();
+    expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
+    expect(badgeBounds!.x + badgeBounds!.width).toBeLessThanOrEqual(bellBounds!.x + bellBounds!.width);
+    expect(badgeBounds!.y).toBeGreaterThanOrEqual(bellBounds!.y);
+    expect(badgeBounds!.y + badgeBounds!.height).toBeLessThanOrEqual(bellBounds!.y + bellBounds!.height);
+    expect(themeBounds!.x - badgeBounds!.x - badgeBounds!.width).toBeGreaterThanOrEqual(8);
+    await theme.click();
+    await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
+    await theme.click();
+    await badge.click();
     await expect(page).toHaveURL(/\/notifications$/);
     await expect(page.getByRole("heading", { name: "Notification inbox", exact: true })).toBeVisible();
     await expect(page.getByText("No saved notifications yet.")).toBeVisible();
