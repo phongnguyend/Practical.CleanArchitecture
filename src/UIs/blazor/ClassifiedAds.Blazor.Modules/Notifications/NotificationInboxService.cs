@@ -23,6 +23,12 @@ public sealed class NotificationInboxService : HttpService
 
     public Task<JsonElement> CountAsync() => GetAsync<JsonElement>("api/notifications/unread-count");
 
+    public Task<JsonElement> BrowserStatusAsync() => GetAsync<JsonElement>("api/notifications/webpush/status");
+
+    public Task<JsonElement> RegisterBrowserAsync(JsonElement subscription) => PostAsync<JsonElement>("api/notifications/webpush/subscriptions", subscription);
+
+    public Task RemoveBrowserAsync(string id) => DeleteAsync($"api/notifications/webpush/subscriptions/{id}");
+
     public async Task MarkPushOpenedAsync(string id)
     {
         await SetBearerToken();

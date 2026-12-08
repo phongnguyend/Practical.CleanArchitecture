@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
-import BrowserNotifications from "./BrowserNotifications";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
 const client = axios.create({
@@ -134,7 +133,6 @@ export default function NotificationPlaygrounds({
   return (
     <div>
       <h1>{name}</h1>
-      {web && <BrowserNotifications client={client} />}
       <p>
         {web
           ? "Queue a notification for your own subscribed browsers."

@@ -9,10 +9,6 @@
 <section class="card"><div class="card-body">
     <AdminTabs View="@Channel" />
     <h1>@Name</h1>
-    @if (Channel == "web-push")
-    {
-        <BrowserNotifications />
-    }
     <p>@(Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
     @if (Loaded)
     {

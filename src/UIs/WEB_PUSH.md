@@ -1,6 +1,6 @@
 # Browser push notifications
 
-Angular, React, BFF React, Vue, Next.js, Blazor Server and Blazor WebAssembly expose **Admin → Playgrounds → Web Push**. The page manages this browser's subscription and queues a message for the authenticated user's subscriptions. Recipient identity is taken from authentication, never from a form field.
+Angular, React, BFF React, Vue, Next.js, Blazor Server and Blazor WebAssembly manage this browser's subscription on the **Notifications** page. Use **Admin → Playgrounds → Web Push** to queue a test message for the authenticated user's subscriptions. Recipient identity is taken from authentication, never from a form field.
 
 Web Push is separate from SignalR (`Notification:InApp`) and native mobile push (`Notification:MobilePush`). It uses the existing notification database, alongside email and SMS. No separate DbContext is introduced.
 
@@ -34,13 +34,13 @@ Registration uses `POST /api/notifications/webpush/subscriptions` and returns `{
 
 Serve each UI over HTTPS (localhost is permitted for browser development). Each origin has its own subscription; all origins can share the backend's VAPID pair. The public `/web-push/sw.js` worker uses its own `/web-push/` scope and does not add offline caching or take over the app's main service worker. On iOS/iPadOS, add the web app to the Home Screen first.
 
-Open **Admin → Playgrounds → Web Push**, click **Enable notifications**, and grant browser permission. Permission is only requested from that action. Queue a title and message, then background the app to verify a system notification. Clicking it always opens the Notifications page. Denied permissions must be changed in browser settings.
+Open **Notifications → Browser notifications**, click **Enable notifications**, and grant browser permission. Permission is only requested from that action. In **Admin → Playgrounds → Web Push**, queue a title and message, then background the app to verify a system notification. Clicking it always opens the Notifications page. Denied permissions must be changed in browser settings.
 
 The inbox reads `NotificationMessages`, independently of `WebPushMessages` and `PushMessages`. These tables have no foreign key between them. Push services create delivery records only; the push playgrounds explicitly create both a delivery record and an inbox message in one transaction. Other callers can create either or both. IDs are database-generated independently. `Section` is no longer part of the push contract.
 
 The header bell shows unread inbox messages. `GET /api/notifications/inbox?page=1` returns `items`, `total`, and `unreadCount`; `GET /api/notifications/unread-count` supplies the badge. Each item includes `messageType` (default `General`) and optional `jsonPayload` for type-specific actions when a message is opened. `PUT /api/notifications/inbox/{id}/read` marks an owned inbox message read without changing push delivery records. Push clicks do not mark an unrelated inbox message read. Badges refresh periodically and after inbox read actions.
 
-Disable notifications to revoke the browser subscription and remove its server registration. Logout also revokes the browser subscription and clears displayed notifications; any remaining database registration is removed on a subsequent 404/410 delivery response. Expired browser permissions or cleared browser storage require opting in again. No session token or VAPID private key is stored in the service worker.
+On the Notifications page, click **Disable notifications** to revoke the browser subscription and remove its server registration. Logout also revokes the browser subscription and clears displayed notifications; any remaining database registration is removed on a subsequent 404/410 delivery response. Expired browser permissions or cleared browser storage require opting in again. No session token or VAPID private key is stored in the service worker.
 
 Automated checks (no real push delivery):
 

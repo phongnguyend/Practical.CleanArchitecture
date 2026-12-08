@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import { notificationApi, notificationsChanged, type Inbox } from "./api";
+import BrowserNotifications from "./BrowserNotifications";
 
 export default function Notifications() {
   const [page, setPage] = useState(1);
@@ -59,6 +60,7 @@ export default function Notifications() {
       <button className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh inbox</button>
     </div>
     <div className="card-body" aria-busy={busy}>
+      <BrowserNotifications />
       <p>{inbox.unreadCount} unread notifications</p>
       {error && <p role="alert" className="text-danger">{error}</p>}
       {!busy && !error && !inbox.items.length && <p>No saved notifications yet.</p>}

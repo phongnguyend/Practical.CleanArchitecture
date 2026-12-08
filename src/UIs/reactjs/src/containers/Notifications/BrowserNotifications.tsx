@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
-import type { AxiosInstance } from "axios";
+import { notificationApi } from "./api";
 
-export default function BrowserNotifications({ client }: { client: AxiosInstance }) {
+export default function BrowserNotifications() {
   const [status, setStatus] = useState("Loading browser notification settings...");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const browserModule = useRef<typeof import("../../web-push") | null>(null);
   useEffect(() => {
     let active = true;
-    void Promise.all([client.get("webpush/status"), import("../../web-push")]).then(async ([response, browser]) => {
+    void Promise.all([notificationApi.get("webpush/status"), import("../../web-push")]).then(async ([response, browser]) => {
       const message = response.data.enabled ? await browser.prepare() : "Browser push delivery is disabled. Configure the VAPID provider to enable it.";
       if (active) {
         browserModule.current = browser;
@@ -24,7 +24,7 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
     return () => {
       active = false;
     };
-  }, [client]);
+  }, []);
   async function change(enable: boolean) {
     setBusy(true);
     try {
@@ -35,7 +35,7 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
       if (enable) {
         const subscription = await browser.subscribe(key);
         try {
-          const response = await client.post<{ id: string }>("webpush/subscriptions", subscription);
+          const response = await notificationApi.post<{ id: string }>("webpush/subscriptions", subscription);
           browser.saveRegistration(response.data.id);
         } catch (error) {
           await browser.stopBrowserPush();
@@ -44,7 +44,7 @@ export default function BrowserNotifications({ client }: { client: AxiosInstance
       } else {
         const id = await browser.stopBrowserPush();
         if (id) {
-          await client.delete(`webpush/subscriptions/${id}`);
+          await notificationApi.delete(`webpush/subscriptions/${id}`);
         }
       }
       setStatus(await browser.prepare());

@@ -1,12 +1,3 @@
-@if (channel === 'webpush') {
-  <section aria-label="Browser notifications" class="border-bottom pb-3 mb-3">
-    <h2 class="h5">Browser notifications</h2><p role="status">{{ browserStatus() }}</p>
-    <div class="d-flex flex-wrap gap-2">
-      <button type="button" class="btn btn-primary" [disabled]="busy() || !browserKey()" (click)="changeBrowser(true)"><app-action-icon action="notification" />Enable notifications</button>
-      <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="changeBrowser(false)"><app-action-icon action="delete" />Disable notifications</button>
-    </div>
-  </section>
-}
 <h1>{{ name }}</h1>
 <p>{{ channel === "webpush" ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : "Queue a message for delivery by the existing " + name + " worker." }}</p>
 @if (info(); as queueInfo) {

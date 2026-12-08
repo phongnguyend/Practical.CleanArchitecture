@@ -1,11 +1,4 @@
 <template>
-  <section v-if="channel === 'webpush'" aria-label="Browser notifications" class="border-bottom pb-3 mb-3">
-    <h2 class="h5">Browser notifications</h2><p role="status">{{ browserStatus }}</p>
-    <div class="d-flex flex-wrap gap-2">
-      <button type="button" class="btn btn-primary" :disabled="busy || !browserKey" @click="changeBrowser(true)"><ActionIcon action="notification" />Enable notifications</button>
-      <button type="button" class="btn btn-outline-danger" :disabled="busy" @click="changeBrowser(false)"><ActionIcon action="delete" />Disable notifications</button>
-    </div>
-  </section>
   <h1>{{ name }}</h1><p>{{ channel === "webpush" ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : "Queue a message for delivery by the existing " + name + " worker." }}</p>
   <div v-if="info" role="status" class="alert alert-info">Provider: <strong>{{ info.provider }}</strong>. <template v-if="push">{{ channel === "webpush" ? "Browser subscriptions" : "Registered devices" }}: {{ info.deviceCount }}. </template>{{ info.provider === 'Fake' ? 'Delivery is simulated; no message is sent.' : 'Queued messages may be delivered to the specified recipient.' }}</div>
   <p v-if="error" role="alert" class="alert alert-danger">{{ error }}</p><p v-if="success" role="status" class="alert alert-success">{{ success }}</p>
@@ -26,7 +19,6 @@ import axios from 'axios'
 import env from '../../../environments'
 import addAuthInterceptors from '../../auth/authInterceptors'
 import ActionIcon from '../../components/ActionIcon.vue'
-import * as browser from '../../web-push'
 const props = defineProps<{ channel: string }>()
 const push = computed(() => props.channel === 'mobilepush' || props.channel === 'webpush')
 const path = computed(() => props.channel === 'mobilepush' ? 'playground' : 'playgrounds/' + props.channel)
@@ -45,54 +37,9 @@ async function refresh() {
     error.value = 'Unable to load the queue. Please try again.'
   }
 }
-const browserStatus = ref(''), browserKey = ref('')
-async function loadBrowser() {
-  try {
-    const { data } = await client.get('webpush/status')
-    browserKey.value = data.enabled && browser.supported() && Notification.permission !== 'denied' ? data.publicKey : ''
-    browserStatus.value = data.enabled ? await browser.prepare() : 'Browser push delivery is disabled. Configure the VAPID provider to enable it.'
-  } catch (error) {
-    browserKey.value = ''
-    browserStatus.value = browserError(error, 'Unable to load browser notification settings.')
-  }
-}
-function browserError(error: unknown, fallback: string) {
-  if (axios.isAxiosError(error)) {
-    return `${fallback} The API request failed${error.response ? ` (HTTP ${error.response.status})` : ''}.`
-  }
-  return error instanceof Error ? `${fallback} ${error.message}` : fallback
-}
-async function changeBrowser(enable: boolean) {
-  busy.value = true
-  try {
-    if (enable) {
-      const subscription = await browser.subscribe(browserKey.value)
-      try {
-        const response = await client.post('webpush/subscriptions', subscription)
-        browser.saveRegistration(response.data.id)
-      } catch (error) {
-        await browser.stopBrowserPush()
-        throw error
-      }
-    } else {
-      const id = await browser.stopBrowserPush()
-      if (id) {
-        await client.delete(`webpush/subscriptions/${id}`)
-      }
-    }
-    await loadBrowser()
-  } catch (error) {
-    browserStatus.value = browserError(error, 'Could not update browser notifications.')
-  } finally {
-    busy.value = false
-  }
-}
 watch(() => props.channel, () => {
   from.value = recipient.value = subject.value = body.value = success.value = ''
   void refresh()
-  if (props.channel === 'webpush') {
-    void loadBrowser()
-  }
 }, { immediate: true })
 async function queue() {
   if (busy.value) {

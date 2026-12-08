@@ -12,6 +12,7 @@
         <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="Refresh"><ActionIcon Name="reload" /> Refresh inbox</button>
     </div>
     <div class="card-body" aria-busy="@_busy">
+        <BrowserNotifications />
         <p>@_unreadCount unread notifications</p>
         @if (_error != null)
         {

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
-import BrowserNotifications from "./BrowserNotifications";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
 const client = axios.create({ baseURL: env.ResourceServer.Endpoint + "notifications/" });
@@ -78,7 +77,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "webpush
     }
   }
   return <div>
-    <h1>{name}</h1>{web && <BrowserNotifications client={client} />}<p>{web ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
+    <h1>{name}</h1><p>{web ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
     {info && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {push && <>{web ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
     {error && <p role="alert" className="alert alert-danger">{error}</p>}
     {success && <p role="status" className="alert alert-success">{success}</p>}

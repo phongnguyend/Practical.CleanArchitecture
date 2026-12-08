@@ -5,6 +5,7 @@
       <button class="btn btn-outline-secondary" :disabled="busy" @click="refresh"><ActionIcon action="refresh" />Refresh inbox</button>
     </div>
     <div class="card-body" :aria-busy="busy">
+      <BrowserNotifications />
       <p>{{ inbox.unreadCount }} unread notifications</p>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
       <p v-if="!busy && !error && !inbox.items.length">No saved notifications yet.</p>
@@ -30,6 +31,7 @@ defineOptions({ name: "NotificationInbox" });
 import { ref, watch } from "vue";
 import { notificationApi, notificationsChanged, type Inbox } from "../notifications";
 import ActionIcon from "../components/ActionIcon.vue";
+import BrowserNotifications from "../components/BrowserNotifications.vue";
 const page = ref(1), busy = ref(false), error = ref("");
 const inbox = ref<Inbox>({ items: [], total: 0, unreadCount: 0 });
 async function refresh() {

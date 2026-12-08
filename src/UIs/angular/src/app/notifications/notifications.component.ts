@@ -1,18 +1,20 @@
 import { Component, OnInit, inject, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ActionIconComponent } from "../shared/action-icon.component";
+import { BrowserNotificationsComponent } from "./browser-notifications.component";
 import { NotificationsService, Inbox } from "./notifications.service";
 
 @Component({
   selector: "app-notifications",
   standalone: true,
-  imports: [CommonModule, ActionIconComponent],
+  imports: [CommonModule, ActionIconComponent, BrowserNotificationsComponent],
   template: `<section class="card">
     <div class="card-header d-flex align-items-center justify-content-between gap-2">
       <h1 class="h5 mb-0"><app-action-icon action="notification" />Notifications</h1>
       <button class="btn btn-outline-secondary" [disabled]="busy()" (click)="refresh()"><app-action-icon action="refresh" />Refresh inbox</button>
     </div>
     <div class="card-body" [attr.aria-busy]="busy()">
+      <app-browser-notifications />
       <p>{{inbox().unreadCount}} unread notifications</p>
       @if (error()) { <p role="alert" class="text-danger">{{error()}}</p> }
       @if (!busy() && !error() && !inbox().items.length) { <p>No saved notifications yet.</p> }
