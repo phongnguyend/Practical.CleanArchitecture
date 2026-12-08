@@ -1,6 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
 
+test('unread badge stays inside the bell and clear of the theme switcher', async ({ app, page }) => {
+  const bell = page.getByRole('link', { name: 'Notifications', exact: true });
+  const badge = bell.locator('.badge');
+  const theme = page.getByLabel(/Choose appearance/);
+  await expect(badge, 'Use a test account with unread inbox messages').toBeVisible();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bellBounds = await bell.boundingBox();
+    const badgeBounds = await badge.boundingBox();
+    const themeBounds = await theme.boundingBox();
+    expect(bellBounds).not.toBeNull();
+    expect(badgeBounds).not.toBeNull();
+    expect(themeBounds).not.toBeNull();
+    expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
+    expect(badgeBounds!.x + badgeBounds!.width).toBeLessThanOrEqual(bellBounds!.x + bellBounds!.width);
+    expect(badgeBounds!.y).toBeGreaterThanOrEqual(bellBounds!.y);
+    expect(badgeBounds!.y + badgeBounds!.height).toBeLessThanOrEqual(bellBounds!.y + bellBounds!.height);
+    expect(badgeBounds!.x + badgeBounds!.width).toBeLessThan(themeBounds!.x);
+    await theme.click();
+    await expect(page.getByRole('button', { name: 'Dark', exact: true })).toBeVisible();
+    await theme.click();
+  }
+  await badge.click();
+  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+});
+
 test('notification bell opens the shared inbox', async ({ app, page }) => {
   await page.getByRole('link', { name: 'Notifications', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();

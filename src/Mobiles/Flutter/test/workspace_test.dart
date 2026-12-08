@@ -24,12 +24,14 @@ class SignedOutServices extends AppServices {
 }
 
 class WorkspaceServices extends SignedOutServices {
+  WorkspaceServices({this.unreadCount = 31});
+  final int unreadCount;
   @override
   bool get signedIn => true;
   @override
   Future<dynamic> api(String path, {String method = 'GET', Json? body}) async =>
       path == 'notifications/unread-count'
-      ? {'unreadCount': 31}
+      ? {'unreadCount': unreadCount}
       : [
           {
             'id': 'product-1',
@@ -178,6 +180,26 @@ void main() {
     );
     semantics.dispose();
   });
+
+  for (final count in [31, 150]) {
+    testWidgets('Unread badge $count fits inside the notification button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ClassifiedAdsApp(services: WorkspaceServices(unreadCount: count)),
+      );
+      await tester.pumpAndSettle();
+      final bell = tester.getRect(find.byTooltip('Notifications'));
+      final badge = tester.getRect(find.byType(Badge));
+      final theme = tester.getRect(find.byTooltip('Theme'));
+      expect(badge.left, greaterThanOrEqualTo(bell.left));
+      expect(badge.right, lessThanOrEqualTo(bell.right));
+      expect(badge.top, greaterThanOrEqualTo(bell.top));
+      expect(badge.bottom, lessThanOrEqualTo(bell.bottom));
+      expect(badge.right, lessThanOrEqualTo(theme.left));
+      expect(find.text(count > 99 ? '99+' : '$count'), findsOneWidget);
+    });
+  }
 
   testWidgets('Products load and invalid edits stay open', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));

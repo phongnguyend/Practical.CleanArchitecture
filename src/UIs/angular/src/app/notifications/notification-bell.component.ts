@@ -10,7 +10,7 @@ import { NotificationsService } from "./notifications.service";
   template: `<a routerLink="/notifications" class="btn btn-outline-secondary position-relative" aria-label="Notifications" [title]="service.unreadCount() + ' unread notifications'">
     <app-action-icon action="notification" />
     @if (service.unreadCount() > 0) {
-      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" [attr.aria-label]="service.unreadCount() + ' unread notifications'">{{service.unreadCount() > 99 ? '99+' : service.unreadCount()}}</span>
+      <span class="position-absolute top-0 end-0 badge rounded-pill bg-danger" [attr.aria-label]="service.unreadCount() + ' unread notifications'">{{service.unreadCount() > 99 ? '99+' : service.unreadCount()}}</span>
     }
   </a>`,
 })

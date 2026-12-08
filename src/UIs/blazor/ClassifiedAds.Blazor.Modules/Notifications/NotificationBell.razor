@@ -8,7 +8,7 @@
     <ActionIcon Name="bell" />
     @if (_count > 0)
     {
-        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" aria-label="@($"{_count} unread notifications")">@(_count > 99 ? "99+" : _count.ToString())</span>
+        <span class="notification-count badge badge-pill bg-danger" aria-label="@($"{_count} unread notifications")">@(_count > 99 ? "99+" : _count.ToString())</span>
     }
 </NavLink>
 

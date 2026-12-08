@@ -1,7 +1,7 @@
 <template>
   <router-link to="/notifications" class="btn btn-outline-secondary position-relative" aria-label="Notifications" :title="`${count} unread notifications`">
     <ActionIcon action="notification" />
-    <span v-if="count > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" :aria-label="`${count} unread notifications`">{{ count > 99 ? '99+' : count }}</span>
+    <span v-if="count > 0" class="position-absolute top-0 end-0 badge rounded-pill bg-danger" :aria-label="`${count} unread notifications`">{{ count > 99 ? '99+' : count }}</span>
   </router-link>
 </template>
 <script setup lang="ts">

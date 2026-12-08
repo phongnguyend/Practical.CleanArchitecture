@@ -32,6 +32,6 @@ export default function NotificationBell() {
   }, []);
   return <Link href="/notifications" className="btn btn-outline-secondary position-relative" aria-label="Notifications" title={`${count} unread notifications`}>
     <ActionIcon action="notification" />
-    {count > 0 && <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" aria-label={`${count} unread notifications`}>{count > 99 ? "99+" : count}</span>}
+    {count > 0 && <span className="position-absolute top-0 end-0 badge rounded-pill bg-danger" aria-label={`${count} unread notifications`}>{count > 99 ? "99+" : count}</span>}
   </Link>;
 }

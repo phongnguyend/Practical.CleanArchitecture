@@ -288,15 +288,30 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               child: IconButton(
                 tooltip: 'Notifications',
                 onPressed: showNotifications,
-                icon: Badge(
-                  isLabelVisible: unreadCount > 0,
-                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
-                  child: Image.asset(
-                    'assets/icons/action_notifications.png',
-                    width: 20,
-                    height: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                    excludeFromSemantics: true,
+                padding: EdgeInsets.zero,
+                icon: SizedBox.square(
+                  dimension: 48,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/icons/action_notifications.png',
+                        width: 20,
+                        height: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                        excludeFromSemantics: true,
+                      ),
+                      if (unreadCount > 0)
+                        PositionedDirectional(
+                          top: 0,
+                          end: 0,
+                          child: Badge(
+                            label: Text(
+                              unreadCount > 99 ? '99+' : '$unreadCount',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

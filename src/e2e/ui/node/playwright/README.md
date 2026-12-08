@@ -109,6 +109,8 @@ These overrides only affect the launched Vue process. The default Vue origin/cli
 
 ## Coverage
 
+The notification-inbox badge layout check requires an account with unread inbox messages. It checks containment within the bell, separation from the theme switcher, and both controls' interactions at 320, 390, and 1440 pixels without queuing notifications.
+
 | File | Scenarios |
 | --- | --- |
 | `auth.setup.ts` | Real OIDC login and independent authenticated state for each app |

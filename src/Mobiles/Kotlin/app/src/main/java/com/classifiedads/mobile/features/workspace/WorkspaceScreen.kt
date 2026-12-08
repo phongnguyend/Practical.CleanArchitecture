@@ -112,21 +112,20 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     actions = {
                         if (model.signedIn) {
                             IconButton(onClick = { model.section = "notifications" }) {
-                                BadgedBox(badge = {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painterResource(R.drawable.action_notifications),
+                                        contentDescription = "Notifications",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp),
+                                    )
                                     if (model.unreadCount > 0) {
-                                        Badge(modifier = Modifier.semantics {
+                                        Badge(modifier = Modifier.align(Alignment.TopEnd).semantics {
                                             contentDescription = "${model.unreadCount} unread notifications"
                                         }) {
                                             Text(if (model.unreadCount > 99) "99+" else model.unreadCount.toString())
                                         }
                                     }
-                                }) {
-                                Icon(
-                                    painterResource(R.drawable.action_notifications),
-                                    contentDescription = "Notifications",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
                                 }
                             }
                         }
