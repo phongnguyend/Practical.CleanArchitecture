@@ -170,7 +170,8 @@ for (const width of [320, 360, 412]) {
     const badgeBounds = await badge.boundingBox();
     expect(badgeBounds).not.toBeNull();
     expect(badgeBounds!.height).toBeLessThanOrEqual(13);
-    expect(badgeBounds!.width).toBeLessThanOrEqual(28);
+    expect(badgeBounds!.width, "Badge should stay compact even with different system fonts")
+      .toBeLessThanOrEqual(bellBounds!.width * 2 / 3);
     expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
     expect(badgeBounds!.x + badgeBounds!.width).toBeLessThanOrEqual(bellBounds!.x + bellBounds!.width);
     expect(badgeBounds!.y).toBeGreaterThanOrEqual(bellBounds!.y);
