@@ -294,7 +294,14 @@ public abstract class MobileUiTestSupport {
         });
     }
     protected void awaitLabel(String label) { waitFor("Visible control: " + label, () -> find(label) != null); }
-    protected UiObject2 find(String text) { return findPattern(Pattern.quote(text)); }
+    protected UiObject2 find(String text) {
+        String expression = Pattern.quote(text);
+        if (text.equals("Notifications")) {
+            // Android merges the Flutter accessibility hint into the button label.
+            expression += "(?:, [0-9]+ unread notifications)?";
+        }
+        return findPattern(expression);
+    }
     protected UiObject2 findPattern(String expression) {
         Pattern pattern = Pattern.compile(expression);
         List<UiObject2> nodes = new ArrayList<>(device.findObjects(By.text(pattern).pkg(packageName)));

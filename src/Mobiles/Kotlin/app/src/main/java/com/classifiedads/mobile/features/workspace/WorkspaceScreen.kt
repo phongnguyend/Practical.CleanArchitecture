@@ -120,7 +120,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                         modifier = Modifier.size(22.dp),
                                     )
                                     if (model.unreadCount > 0) {
-                                        Badge(modifier = Modifier.align(Alignment.TopEnd).semantics {
+                                        Badge(modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).semantics {
                                             contentDescription = "${model.unreadCount} unread notifications"
                                         }) {
                                             Text(if (model.unreadCount > 99) "99+" else model.unreadCount.toString())
