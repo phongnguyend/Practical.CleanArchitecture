@@ -265,7 +265,13 @@ function Workspace({
           {signedIn && (
             <View>
               <Button title="Notifications" icon="Notifications" iconOnly onPress={() => navigate("notifications")} />
-              {unreadCount > 0 && <Text pointerEvents="none" accessibilityLabel={`${unreadCount} unread notifications`} style={{ position: "absolute", top: 0, right: 0, backgroundColor: "#b91c1c", color: "white", borderRadius: 10, minWidth: 20, paddingHorizontal: 4, textAlign: "center", fontSize: 12, fontWeight: "700" }}>{unreadCount > 99 ? "99+" : unreadCount}</Text>}
+              {unreadCount > 0 && (
+                <View pointerEvents="none" style={{ position: "absolute", top: 4, end: 4, backgroundColor: "#b91c1c", borderRadius: 999, minWidth: 20, paddingHorizontal: 4 }}>
+                  <Text accessibilityLabel={`${unreadCount} unread notifications`} style={{ color: "white", textAlign: "center", fontSize: 12, fontWeight: "700" }}>
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </Text>
+                </View>
+              )}
             </View>
           )}
           <Button

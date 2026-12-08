@@ -4,11 +4,11 @@
 @inject NotificationInboxService Service
 @inject NotificationInboxState InboxState
 
-<NavLink href="notifications" class="btn btn-outline-secondary position-relative" aria-label="Notifications" title="@($"{_count} unread notifications")">
-    <ActionIcon Name="bell" />
+<NavLink href="notifications" class="header-icon-button position-relative" aria-label="Notifications" title="@($"{_count} unread notifications")">
+    <ActionIcon Name="bell" IconOnly="true" />
     @if (_count > 0)
     {
-        <span class="notification-count badge badge-pill bg-danger" aria-label="@($"{_count} unread notifications")">@(_count > 99 ? "99+" : _count.ToString())</span>
+        <span class="notification-count badge badge-pill bg-danger text-white" aria-label="@($"{_count} unread notifications")">@(_count > 99 ? "99+" : _count.ToString())</span>
     }
 </NavLink>
 

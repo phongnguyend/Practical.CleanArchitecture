@@ -6,6 +6,7 @@ using ClassifiedAds.Mobile.Features.Products;
 using ClassifiedAds.Mobile.Features.Roles;
 using ClassifiedAds.Mobile.Features.Users;
 using ClassifiedAds.Mobile.Shared;
+using Microsoft.Maui.Controls.Shapes;
 using System.Globalization;
 
 namespace ClassifiedAds.Mobile.Features.Workspace;
@@ -21,12 +22,18 @@ public sealed class WorkspacePage : ContentPage
     private VerticalStackLayout messages = Ui.Stack();
     private IDispatcherTimer? timer;
     private bool initialized;
-    private readonly Label _unreadBadge = new()
+    private readonly Label _unreadBadgeText = new()
     {
-        BackgroundColor = Color.FromArgb("#b91c1c"),
         TextColor = Colors.White,
         FontSize = 12,
+    };
+    private readonly Border _unreadBadge = new()
+    {
+        BackgroundColor = Color.FromArgb("#b91c1c"),
+        StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = 10 },
         Padding = new Thickness(4, 1),
+        Margin = new Thickness(0, 4, 4, 0),
         HorizontalOptions = LayoutOptions.End,
         VerticalOptions = LayoutOptions.Start,
         InputTransparent = true,
@@ -50,9 +57,9 @@ public sealed class WorkspacePage : ContentPage
             if (services.SignedIn)
             {
                 var count = result.GetProperty("unreadCount").GetInt32();
-                _unreadBadge.Text = count > 99 ? "99+" : count.ToString();
+                _unreadBadgeText.Text = count > 99 ? "99+" : count.ToString();
                 _unreadBadge.IsVisible = count > 0;
-                SemanticProperties.SetDescription(_unreadBadge, $"{count} unread notifications");
+                SemanticProperties.SetDescription(_unreadBadgeText, $"{count} unread notifications");
             }
         }
         catch
@@ -67,6 +74,7 @@ public sealed class WorkspacePage : ContentPage
     private string authenticationError = "";
     public WorkspacePage()
     {
+        _unreadBadge.Content = _unreadBadgeText;
         this.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#f3f6fb"), Color.FromArgb("#0b1220"));
         var grid = new Grid
         {

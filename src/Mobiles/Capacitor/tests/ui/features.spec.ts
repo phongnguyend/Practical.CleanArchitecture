@@ -169,10 +169,16 @@ for (const width of [320, 360, 412]) {
     expect(Math.abs(bellBounds!.y - themeBounds!.y)).toBeLessThanOrEqual(1);
     const badgeBounds = await badge.boundingBox();
     expect(badgeBounds).not.toBeNull();
+    expect(badgeBounds!.height).toBeLessThanOrEqual(13);
+    expect(badgeBounds!.width).toBeLessThanOrEqual(28);
     expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
     expect(badgeBounds!.x + badgeBounds!.width).toBeLessThanOrEqual(bellBounds!.x + bellBounds!.width);
     expect(badgeBounds!.y).toBeGreaterThanOrEqual(bellBounds!.y);
     expect(badgeBounds!.y + badgeBounds!.height).toBeLessThanOrEqual(bellBounds!.y + bellBounds!.height);
+    expect(bellBounds!.x + bellBounds!.width - badgeBounds!.x - badgeBounds!.width).toBeGreaterThanOrEqual(3);
+    expect(badgeBounds!.y - bellBounds!.y).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => badge.evaluate(element => parseFloat(getComputedStyle(element).borderTopRightRadius)))
+      .toBeGreaterThanOrEqual(badgeBounds!.height / 2);
     expect(themeBounds!.x - badgeBounds!.x - badgeBounds!.width).toBeGreaterThanOrEqual(8);
     await theme.click();
     await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();

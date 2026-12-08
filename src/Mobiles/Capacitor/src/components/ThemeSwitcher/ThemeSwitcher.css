@@ -1,32 +1,13 @@
 .theme-switcher {
   position: relative;
 }
-.theme-switcher-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  flex-shrink: 0;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
-  color: var(--bs-body-color);
-  background: var(--bs-body-bg);
-  cursor: pointer;
-  list-style: none;
-}
-.theme-switcher-trigger::-webkit-details-marker {
+.header-icon-button::-webkit-details-marker {
   display: none;
 }
-.theme-switcher-trigger:hover,
-.theme-switcher[data-open="true"] .theme-switcher-trigger {
+.theme-switcher[data-open="true"] .header-icon-button {
   color: var(--bs-primary-text-emphasis);
   background: var(--bs-primary-bg-subtle);
   border-color: var(--bs-primary-border-subtle);
-}
-.theme-switcher-trigger:focus-visible {
-  outline: 2px solid var(--bs-primary);
-  outline-offset: 2px;
 }
 .theme-switcher-menu {
   position: absolute;

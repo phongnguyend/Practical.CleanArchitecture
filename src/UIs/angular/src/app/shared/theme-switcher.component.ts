@@ -10,7 +10,7 @@ const storageKey = "classifiedads-theme";
   imports: [NgIcon],
   template: `
     <details #menu class="theme-switcher">
-      <summary class="theme-switcher-trigger" [title]="'Theme: ' + theme" [attr.aria-label]="'Theme: ' + theme + '. Choose appearance'">
+      <summary class="header-icon-button" [title]="'Theme: ' + theme" [attr.aria-label]="'Theme: ' + theme + '. Choose appearance'">
         <ng-icon [name]="currentIcon" size="20" aria-hidden="true" />
       </summary>
       <div class="theme-switcher-menu" role="group" aria-label="Appearance">

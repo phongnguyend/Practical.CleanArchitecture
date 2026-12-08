@@ -6,6 +6,10 @@
 @import "./app/shared/modal/modal.css";
 @import "./workspace.css";
 
+.header-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; color: var(--bs-body-color); background: var(--bs-body-bg); cursor: pointer; list-style: none; }
+.header-icon-button:hover { color: var(--bs-primary-text-emphasis); background: var(--bs-primary-bg-subtle); border-color: var(--bs-primary-border-subtle); }
+.header-icon-button:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+
 div.card-header {
   font-size: large;
 }

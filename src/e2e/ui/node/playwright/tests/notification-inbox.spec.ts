@@ -4,20 +4,42 @@ import { test, expect } from '../support/fixtures.js';
 test('unread badge stays inside the bell and clear of the theme switcher', async ({ app, page }) => {
   const bell = page.getByRole('link', { name: 'Notifications', exact: true });
   const badge = bell.locator('.badge');
+  const icon = bell.locator('svg, .action-icon');
   const theme = page.getByLabel(/Choose appearance/);
   await expect(badge, 'Use a test account with unread inbox messages').toBeVisible();
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.mouse.move(0, 0);
+    const frame = await theme.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { color: style.borderTopColor, radius: style.borderTopRightRadius, background: style.backgroundColor };
+    });
+    await expect(bell).toHaveCSS('border-top-color', frame.color);
+    await expect(bell).toHaveCSS('border-top-right-radius', frame.radius);
+    await expect(bell).toHaveCSS('background-color', frame.background);
     const bellBounds = await bell.boundingBox();
     const badgeBounds = await badge.boundingBox();
     const themeBounds = await theme.boundingBox();
     expect(bellBounds).not.toBeNull();
     expect(badgeBounds).not.toBeNull();
+    expect(badgeBounds!.height).toBeLessThanOrEqual(13);
+    expect(badgeBounds!.width).toBeLessThanOrEqual(28);
     expect(themeBounds).not.toBeNull();
+    expect(bellBounds!.width).toBeCloseTo(themeBounds!.width, 0);
+    expect(bellBounds!.height).toBeCloseTo(themeBounds!.height, 0);
     expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
     expect(badgeBounds!.x + badgeBounds!.width).toBeLessThanOrEqual(bellBounds!.x + bellBounds!.width);
     expect(badgeBounds!.y).toBeGreaterThanOrEqual(bellBounds!.y);
     expect(badgeBounds!.y + badgeBounds!.height).toBeLessThanOrEqual(bellBounds!.y + bellBounds!.height);
+    expect(bellBounds!.x + bellBounds!.width - badgeBounds!.x - badgeBounds!.width).toBeGreaterThanOrEqual(3);
+    expect(badgeBounds!.y - bellBounds!.y).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => badge.evaluate(element => parseFloat(getComputedStyle(element).borderTopRightRadius)))
+      .toBeGreaterThanOrEqual(badgeBounds!.height / 2);
+    const iconBounds = await icon.boundingBox();
+    expect(iconBounds).not.toBeNull();
+    expect(iconBounds!.width).toBeGreaterThanOrEqual(15);
+    expect(Math.abs(iconBounds!.x + iconBounds!.width / 2 - bellBounds!.x - bellBounds!.width / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(iconBounds!.y + iconBounds!.height / 2 - bellBounds!.y - bellBounds!.height / 2)).toBeLessThanOrEqual(1);
     expect(badgeBounds!.x + badgeBounds!.width).toBeLessThan(themeBounds!.x);
     await theme.click();
     await expect(page.getByRole('button', { name: 'Dark', exact: true })).toBeVisible();

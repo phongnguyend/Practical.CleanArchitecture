@@ -1,7 +1,7 @@
 <template>
-  <router-link to="/notifications" class="btn btn-outline-secondary position-relative" aria-label="Notifications" :title="`${count} unread notifications`">
-    <ActionIcon action="notification" />
-    <span v-if="count > 0" class="position-absolute top-0 end-0 badge rounded-pill bg-danger" :aria-label="`${count} unread notifications`">{{ count > 99 ? '99+' : count }}</span>
+  <router-link to="/notifications" class="header-icon-button position-relative" aria-label="Notifications" :title="`${count} unread notifications`">
+    <ActionIcon action="notification" icon-only />
+    <span v-if="count > 0" class="badge rounded-pill bg-danger" :aria-label="`${count} unread notifications`">{{ count > 99 ? '99+' : count }}</span>
   </router-link>
 </template>
 <script setup lang="ts">
@@ -34,3 +34,6 @@ onUnmounted(() => {
   window.removeEventListener("focus", refresh);
 });
 </script>
+<style scoped>
+.badge { position: absolute; top: 3px; inset-inline-end: 3px; font-size: 10px; line-height: 12px; padding: 0 4px; }
+</style>

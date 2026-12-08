@@ -13,7 +13,7 @@
   transform: translateY(-2px);
 }
 
-.Nav :global(.nav-link.active) {
+.Tabs :global(.nav-link.active) {
   color: var(--bs-primary-text-emphasis);
   background-color: var(--bs-primary-bg-subtle);
   border-color: var(--bs-primary-border-subtle);
@@ -21,7 +21,7 @@
   font-weight: 700;
 }
 
-.Nav :global(.nav-link.active) svg {
+.Tabs :global(.nav-link.active) svg {
   stroke-width: 2.5;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <details ref="menu" class="theme-switcher">
-    <summary class="theme-switcher-trigger" :title="`Theme: ${theme}`" :aria-label="`Theme: ${theme}. Choose appearance`">
+    <summary class="header-icon-button" :title="`Theme: ${theme}`" :aria-label="`Theme: ${theme}. Choose appearance`">
       <Monitor v-if="theme === 'system'" :size="20" aria-hidden="true" />
       <Sun v-else-if="theme === 'light'" :size="20" aria-hidden="true" />
       <Moon v-else :size="20" aria-hidden="true" />
@@ -79,10 +79,8 @@ onUnmounted(() => {
 
 <style scoped>
 .theme-switcher { position: relative; }
-.theme-switcher-trigger { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; color: var(--bs-body-color); background: var(--bs-body-bg); cursor: pointer; list-style: none; }
-.theme-switcher-trigger::-webkit-details-marker { display: none; }
-.theme-switcher-trigger:hover, .theme-switcher[open] .theme-switcher-trigger { color: var(--bs-primary-text-emphasis); background: var(--bs-primary-bg-subtle); border-color: var(--bs-primary-border-subtle); }
-.theme-switcher-trigger:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.header-icon-button::-webkit-details-marker { display: none; }
+.theme-switcher[open] .header-icon-button { color: var(--bs-primary-text-emphasis); background: var(--bs-primary-bg-subtle); border-color: var(--bs-primary-border-subtle); }
 .theme-switcher-menu { position: absolute; z-index: 1050; top: calc(100% + .375rem); right: 0; min-width: 10rem; padding: .35rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-body-bg); box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .16); }
 .theme-switcher-option { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .5rem .65rem; border: 0; border-radius: .35rem; color: var(--bs-body-color); background: transparent; text-align: left; cursor: pointer; }
 .theme-switcher-option:hover, .theme-switcher-option:focus-visible { background: var(--bs-tertiary-bg); }

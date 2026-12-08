@@ -303,8 +303,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       if (unreadCount > 0)
                         PositionedDirectional(
-                          top: 0,
-                          end: 0,
+                          top: 4,
+                          end: 4,
                           child: Badge(
                             label: Text(
                               unreadCount > 99 ? '99+' : '$unreadCount',

@@ -5,3 +5,8 @@
     font-size: 0.875em;
     pointer-events: none;
 }
+
+.action-icon.action-icon-only {
+    margin: 0;
+    font-size: 1rem;
+}

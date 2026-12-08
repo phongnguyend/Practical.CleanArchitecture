@@ -1,5 +1,8 @@
 .notification-count {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 3px;
+    inset-inline-end: 3px;
+    font-size: 10px;
+    line-height: 12px;
+    padding: 0 4px;
 }

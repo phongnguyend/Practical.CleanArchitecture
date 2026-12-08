@@ -193,8 +193,8 @@ void main() {
       final badge = tester.getRect(find.byType(Badge));
       final theme = tester.getRect(find.byTooltip('Theme'));
       expect(badge.left, greaterThanOrEqualTo(bell.left));
-      expect(badge.right, lessThanOrEqualTo(bell.right));
-      expect(badge.top, greaterThanOrEqualTo(bell.top));
+      expect(bell.right - badge.right, greaterThanOrEqualTo(3));
+      expect(badge.top - bell.top, greaterThanOrEqualTo(3));
       expect(badge.bottom, lessThanOrEqualTo(bell.bottom));
       expect(badge.right, lessThanOrEqualTo(theme.left));
       expect(find.text(count > 99 ? '99+' : '$count'), findsOneWidget);
