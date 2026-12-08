@@ -72,6 +72,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  void showNotifications() => setState(() => section = 'notifications');
+
   @override
   void initState() {
     super.initState();
@@ -277,21 +279,26 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       ),
       actions: [
         if (widget.services.signedIn)
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => setState(() => section = 'notifications'),
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text(
-                unreadCount > 99 ? '99+' : '$unreadCount',
-                semanticsLabel: '$unreadCount unread notifications',
-              ),
-              child: Image.asset(
-                'assets/icons/action_notifications.png',
-                width: 20,
-                height: 20,
-                color: Theme.of(context).colorScheme.primary,
-                excludeFromSemantics: true,
+          Semantics(
+            label: 'Notifications',
+            hint: unreadCount > 0 ? '$unreadCount unread notifications' : null,
+            button: true,
+            onTap: showNotifications,
+            child: ExcludeSemantics(
+              child: IconButton(
+                tooltip: 'Notifications',
+                onPressed: showNotifications,
+                icon: Badge(
+                  isLabelVisible: unreadCount > 0,
+                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                  child: Image.asset(
+                    'assets/icons/action_notifications.png',
+                    width: 20,
+                    height: 20,
+                    color: Theme.of(context).colorScheme.primary,
+                    excludeFromSemantics: true,
+                  ),
+                ),
               ),
             ),
           ),
