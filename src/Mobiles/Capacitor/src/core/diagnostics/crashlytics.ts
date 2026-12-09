@@ -13,8 +13,8 @@ export async function recordCrashlyticsTest() {
 }
 
 export async function crashForCrashlyticsTest() {
-  if (import.meta.env.MODE !== "development" || !crashlyticsAvailable()) {
-    throw new Error("Test crashes require a Crashlytics-enabled development build.");
+  if (!crashlyticsAvailable()) {
+    throw new Error("Crashlytics is not enabled for this build.");
   }
   await FirebaseCrashlytics.crash({ message: "Crashlytics playground test crash" });
 }

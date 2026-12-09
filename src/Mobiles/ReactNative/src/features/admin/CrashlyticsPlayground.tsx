@@ -19,11 +19,11 @@ export default function CrashlyticsPlayground() {
     <Text style={s.heading}>Crashlytics</Text>
     {!available && <Text style={s.secondaryButtonText}>Crashlytics is not enabled for this build.</Text>}
     <Button title="Record non-fatal test report" disabled={!available} onPress={record} />
-    {__DEV__ && <Button title="Trigger test crash" disabled={!available} onPress={() => Alert.alert(
+    <Button title="Trigger test crash" disabled={!available} onPress={() => Alert.alert(
       "Trigger test crash",
       "Crash this app now? Reopen it to send the test report.",
       [{ text: "Cancel", style: "cancel" }, { text: "Confirm crash", style: "destructive", onPress: crashForCrashlyticsTest }],
-    )} />}
+    )} />
     {!!status && <Text accessibilityLiveRegion="polite" style={s.secondaryButtonText}>{status}</Text>}
   </View>;
 }

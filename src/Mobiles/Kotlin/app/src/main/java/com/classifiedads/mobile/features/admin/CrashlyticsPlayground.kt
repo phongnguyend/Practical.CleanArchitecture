@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.classifiedads.mobile.BuildConfig
 import com.classifiedads.mobile.core.diagnostics.CrashlyticsReporting
 
 @Composable
@@ -35,9 +34,7 @@ fun CrashlyticsPlayground() {
                 "Could not record the Crashlytics test report."
             }
         }) { Text("Record non-fatal test report") }
-        if (BuildConfig.DEBUG) {
-            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = { confirm = true }) { Text("Trigger test crash") }
-        }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = { confirm = true }) { Text("Trigger test crash") }
         if (status.isNotEmpty()) {
             Text(status)
         }

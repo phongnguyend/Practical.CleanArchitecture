@@ -31,7 +31,7 @@ export default function CrashlyticsPlayground() {
     {!available && <p>Crashlytics is not enabled for this build.</p>}
     <div className="action-group" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
       <button type="button" className="btn btn-primary" disabled={!available || busy} onClick={() => void run(false)}>Record non-fatal test report</button>
-      {import.meta.env.MODE === "development" && <button type="button" className="btn btn-outline-danger" disabled={!available || busy} onClick={() => setConfirm(true)}>Trigger test crash</button>}
+      <button type="button" className="btn btn-outline-danger" disabled={!available || busy} onClick={() => setConfirm(true)}>Trigger test crash</button>
     </div>
     {status && <p role="status">{status}</p>}
     <Modal show={confirm} onHide={() => setConfirm(false)} aria-labelledby="confirm-test-crash">

@@ -6,7 +6,7 @@ declare const __SENTRY_CONFIG__: { SENTRY_ENABLED?: boolean; SENTRY_DSN?: string
 let enabled = false;
 export function initializeSentry() {
   const config = typeof __SENTRY_CONFIG__ === "undefined" ? {} : __SENTRY_CONFIG__;
-  if (!config.SENTRY_ENABLED || !config.SENTRY_DSN || !import.meta.env.PROD || !Capacitor.isNativePlatform()) {
+  if (!config.SENTRY_ENABLED || !config.SENTRY_DSN || !Capacitor.isNativePlatform()) {
     return;
   }
   Sentry.init({

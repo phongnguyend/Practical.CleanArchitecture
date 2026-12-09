@@ -18,10 +18,8 @@ class CrashlyticsReporting {
   }
 
   static void crashForTest() {
-    if (!kDebugMode || _client == null) {
-      throw StateError(
-        'Test crashes require a Crashlytics-enabled debug build.',
-      );
+    if (_client == null) {
+      throw StateError('Crashlytics is not enabled for this build.');
     }
     _client!.crash();
   }

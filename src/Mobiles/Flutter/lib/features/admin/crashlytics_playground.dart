@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics/crashlytics_reporting.dart';
@@ -51,21 +50,20 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
           onPressed: available && !busy ? record : null,
           child: const Text('Record non-fatal test report'),
         ),
-        if (kDebugMode)
-          OutlinedButton(
-            onPressed: available && !busy
-                ? () async {
-                    if (await confirmAction(
-                          context,
-                          'Crash this app now? Reopen it to send the test report.',
-                        ) &&
-                        mounted) {
-                      CrashlyticsReporting.crashForTest();
-                    }
+        OutlinedButton(
+          onPressed: available && !busy
+              ? () async {
+                  if (await confirmAction(
+                        context,
+                        'Crash this app now? Reopen it to send the test report.',
+                      ) &&
+                      mounted) {
+                    CrashlyticsReporting.crashForTest();
                   }
-                : null,
-            child: const Text('Trigger test crash'),
-          ),
+                }
+              : null,
+          child: const Text('Trigger test crash'),
+        ),
         if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       ],
     );

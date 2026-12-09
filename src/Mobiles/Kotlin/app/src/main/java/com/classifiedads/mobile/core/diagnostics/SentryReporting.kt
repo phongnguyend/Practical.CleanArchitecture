@@ -13,7 +13,7 @@ object SentryReporting {
     val available: Boolean get() = Sentry.isEnabled()
 
     fun initialize(context: Context) {
-        if (!BuildConfig.SENTRY_ENABLED || BuildConfig.SENTRY_DSN.isBlank() || BuildConfig.DEBUG) {
+        if (!BuildConfig.SENTRY_ENABLED || BuildConfig.SENTRY_DSN.isBlank()) {
             return
         }
         SentryAndroid.init(context) { options ->

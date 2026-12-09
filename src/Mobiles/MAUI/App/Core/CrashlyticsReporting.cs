@@ -21,7 +21,6 @@ public static class CrashlyticsReporting
 #endif
     }
 
-#if DEBUG
     public static void CrashForTest()
     {
         if (!Available)
@@ -38,7 +37,6 @@ public static class CrashlyticsReporting
         Environment.FailFast("Crashlytics playground test crash");
 #endif
     }
-#endif
 
     public static void Initialize()
     {

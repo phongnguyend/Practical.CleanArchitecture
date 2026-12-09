@@ -26,8 +26,7 @@ class SentryReporting {
 
   static Future<void> run(VoidCallback appRunner) async {
     if (const bool.fromEnvironment('SENTRY_ENABLED') &&
-        const String.fromEnvironment('SENTRY_DSN').isNotEmpty &&
-        kReleaseMode) {
+        const String.fromEnvironment('SENTRY_DSN').isNotEmpty) {
       await SentryFlutter.init((options) {
         options.dsn = const String.fromEnvironment('SENTRY_DSN');
         options.environment = const String.fromEnvironment(

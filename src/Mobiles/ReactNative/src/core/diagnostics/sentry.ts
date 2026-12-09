@@ -3,7 +3,7 @@ import * as Sentry from "@sentry/react-native";
 let enabled = false;
 export function initializeSentry(): void {
   const config = Constants.expoConfig?.extra?.sentry;
-  if (__DEV__ || !config?.SENTRY_ENABLED || !config.SENTRY_DSN || enabled) {
+  if (!config?.SENTRY_ENABLED || !config.SENTRY_DSN || enabled) {
     return;
   }
   Sentry.init({

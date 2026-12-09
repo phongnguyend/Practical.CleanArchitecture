@@ -16,7 +16,7 @@ object CrashlyticsReporting {
     }
 
     fun crashForTest(): Nothing {
-        check(BuildConfig.DEBUG && available) { "Test crashes require a Crashlytics-enabled debug build." }
+        check(available) { "Crashlytics is not enabled for this build." }
         throw IllegalStateException("Crashlytics playground test crash")
     }
 

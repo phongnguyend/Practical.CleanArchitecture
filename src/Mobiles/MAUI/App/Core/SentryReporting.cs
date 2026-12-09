@@ -28,7 +28,6 @@ public static class SentryReporting
 
     public static void Configure(MauiAppBuilder builder)
     {
-#if !DEBUG
         using var stream = typeof(SentryReporting).Assembly.GetManifestResourceStream("sentry.config.json");
         if (stream == null)
         {
@@ -76,7 +75,6 @@ public static class SentryReporting
                 return sentryEvent;
             });
         });
-#endif
     }
 
     public static void CrashForTest()

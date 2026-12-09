@@ -82,9 +82,8 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         assertEquals("Disabled reporting is explained in the playground", !available,
             contains("Crashlytics is not enabled for this build."));
         UiObject2 crash = find("Trigger test crash");
-        if (crash != null) {
-            assertEquals("The crash action requires Crashlytics", available, actionable(crash).isEnabled());
-        }
+        assertNotNull("The crash action is offered next to the test report", crash);
+        assertEquals("The crash action requires Crashlytics", available, actionable(crash).isEnabled());
         capture("crashlytics-playground");
         click("Playgrounds");
         assertDefaultPlayground();
@@ -107,7 +106,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     public void crashlyticsTestCrashCanBeCancelled() {
         openCrashlytics();
         UiObject2 crash = find("Trigger test crash");
-        Assume.assumeTrue("Requires a Crashlytics-enabled development build with the test crash action",
+        Assume.assumeTrue("Requires a build with Crashlytics configured",
             crash != null && actionable(crash).isEnabled());
         click("Trigger test crash");
         String warning = "Crash this app now? Reopen it to send the test report.";
@@ -154,7 +153,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
             "true".equals(InstrumentationRegistry.getArguments().getString("includeSentryReports")));
         openSentry();
         String record = "Record non-fatal test event";
-        assertTrue("Install a release build with Sentry configured to test recording", button(record).isEnabled());
+        assertTrue("Install a build with Sentry configured to test recording", button(record).isEnabled());
         click(record);
         awaitLabel("Test event recorded locally. Check Sentry for delivery.");
         assertEquals("Recording a non-fatal event leaves the app open", packageName, device.getCurrentPackageName());
@@ -165,7 +164,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     public void sentryTestCrashCanBeCancelled() {
         openSentry();
         UiObject2 crash = find("Trigger test crash");
-        Assume.assumeTrue("Requires a release build with Sentry configured",
+        Assume.assumeTrue("Requires a build with Sentry configured",
             crash != null && actionable(crash).isEnabled());
         click("Trigger test crash");
         String warning = "Crash this app now? Reopen it to send the test report.";

@@ -66,7 +66,7 @@ dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-android -p:EnableFirebas
 dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:EnableFirebaseCrashlytics=true
 ```
 
-React Native enables each platform when its config exists. Provide both files before prebuilding both platforms. `FIREBASE_ANDROID_CONFIG` and `FIREBASE_IOS_CONFIG` can instead point to EAS file environment variables. RNFirebase v27 uses Swift Package Manager and dynamic iOS frameworks, configured by `app.config.js`. JavaScript and native crash reporting are active in configured release builds; debug builds require the local playground opt-in below.
+React Native enables each platform when its config exists. Provide both files before prebuilding both platforms. `FIREBASE_ANDROID_CONFIG` and `FIREBASE_IOS_CONFIG` can instead point to EAS file environment variables. RNFirebase v27 uses Swift Package Manager and dynamic iOS frameworks, configured by `app.config.js`. JavaScript and native crash reporting are active in any configured build, including debug and development clients.
 
 For local UI tests, leave Kotlin's Gradle property MAUI, and Capacitor's MSBuild property unset, omit Flutter's `--dart-define-from-file`, and build React Native with `CRASHLYTICS_ENABLED=false`. Rebuild after changing configuration. When switching a previously reporting installation to tests, uninstall/clear app data first: Firebase collection preferences and unsent reports can persist between launches. This also clears the login session.
 
@@ -101,7 +101,7 @@ For example, copy a local file's encoded contents to the secret value:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:/Downloads/google-services.json')) | Set-Clipboard
 ```
 
-Missing secrets leave reporting disabled, including fork pull requests. Invalid supplied configuration fails the build. These changes do not change existing CI signing or simulator/debug build choices. React Native's existing release CI builds can report; its development builds do not.
+Missing secrets leave reporting disabled, including fork pull requests. Invalid supplied configuration fails the build. These changes do not change existing CI signing or simulator/debug build choices. React Native's CI builds report when configured.
 
 The manually triggered Expo workflow prepares both files before submitting the cloud build. `.easignore` includes these two client config files in the build archive. For direct EAS builds outside GitHub Actions, prepare the files locally first, or supply the two EAS file environment variables above. Never upload service-account keys.
 
@@ -121,7 +121,7 @@ After real configuration is available:
 
 1. Build and install a reporting-enabled app against the development Firebase project.
 2. Open **Admin → Playgrounds → Crashlytics** and select **Record non-fatal test report**. The app records a synthetic event with no user input. Check the Firebase console for delivery.
-3. To verify fatal reports, use a development build without a debugger attached. Select **Trigger test crash**, confirm, then relaunch the app to allow the pending report to upload. Flutter, Kotlin, and MAUI require a Crashlytics-enabled debug build. For React Native, temporarily set `crashlytics_debug_enabled` to `true` in the local `firebase.json` and set `CRASHLYTICS_PLAYGROUND_ENABLED=true` before prebuilding, rebuilding the configured development client, and starting Metro. Do not commit that Firebase override. For Capacitor, create the native development bundle with `npm run build -- --mode development`, then sync and build the debug app. Do not distribute that bundle in a release.
+3. To verify fatal reports, use a Crashlytics-enabled build without a debugger attached. The **Trigger test crash** action is available in any build type where Crashlytics is configured. Select it, confirm, then relaunch the app to allow the pending report to upload. React Native's native collection in debug builds also depends on `crashlytics_debug_enabled` in the local `firebase.json`; do not commit that override. Only use a development Firebase project and do not hand builds with the crash action to end users.
 4. Verify useful stacks and correct app/version in Firebase, then remove the temporary crash action. Repeat for every platform registration; iOS needs macOS/device or simulator testing.
 
 Configuration preparation is tested with `python -m unittest discover -s src/Mobiles/tools -p test_prepare_firebase.py`. React Native's `npm test` also tests configured and disabled Expo settings. No reports can be verified in the Firebase console until a project and real configuration files exist.

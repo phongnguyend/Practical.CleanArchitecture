@@ -89,7 +89,6 @@ public sealed class AdminView : ContentView
         });
         record.IsEnabled = CrashlyticsReporting.Available;
         content.Add(record);
-#if DEBUG
         var crash = Ui.Button("Trigger test crash", "configuration", async () =>
         {
             if (await Dialog.Confirm("Crash this app now? Reopen it to send the test report."))
@@ -106,7 +105,6 @@ public sealed class AdminView : ContentView
         }, danger: true);
         crash.IsEnabled = CrashlyticsReporting.Available;
         content.Add(crash);
-#endif
         content.Add(status);
     }
 

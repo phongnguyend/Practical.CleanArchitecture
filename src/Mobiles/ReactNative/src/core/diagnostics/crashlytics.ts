@@ -5,7 +5,7 @@ let client: typeof import("@react-native-firebase/crashlytics") | undefined;
 
 export async function initializeCrashlytics(): Promise<void> {
   const configured = Constants.expoConfig?.extra?.crashlytics?.[Platform.OS] === true;
-  if (!configured || (__DEV__ && Constants.expoConfig?.extra?.crashlyticsPlayground !== true) || Platform.OS === "web") {
+  if (!configured || Platform.OS === "web") {
     return;
   }
 
@@ -30,8 +30,8 @@ export function recordCrashlyticsTest(): void {
 }
 
 export function crashForCrashlyticsTest(): void {
-  if (!__DEV__ || !client) {
-    throw new Error("Test crashes require a Crashlytics-enabled debug build.");
+  if (!client) {
+    throw new Error("Crashlytics is not enabled for this build.");
   }
   client.crash(client.getCrashlytics());
 }
