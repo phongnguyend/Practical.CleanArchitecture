@@ -91,6 +91,7 @@ function App() {
             <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />
             <Route path="/admin/playgrounds/sms" element={<Admin view="sms" />} />
             <Route path="/admin/playgrounds/crashlytics" element={<Admin view="crashlytics" />} />
+            <Route path="/admin/playgrounds/sentry" element={<Admin view="sentry" />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/home" element={<Home />} />
             <Route

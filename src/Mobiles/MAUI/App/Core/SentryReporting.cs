@@ -1,10 +1,31 @@
-using System.Text.Json;
 using Sentry;
+using System.Runtime.ExceptionServices;
+using System.Text.Json;
 
 namespace ClassifiedAds.Mobile.Core;
 
+public sealed class SentryPlaygroundTestException : Exception
+{
+    public SentryPlaygroundTestException()
+        : base("Sentry playground test")
+    {
+    }
+}
+
 public static class SentryReporting
 {
+    public static bool Available => SentrySdk.IsEnabled;
+
+    public static void RecordTest()
+    {
+        if (!Available)
+        {
+            throw new InvalidOperationException("Sentry is not enabled for this build.");
+        }
+
+        SentrySdk.CaptureException(ExceptionDispatchInfo.SetCurrentStackTrace(new SentryPlaygroundTestException()));
+    }
+
     public static void Configure(MauiAppBuilder builder)
     {
 #if !DEBUG
@@ -23,8 +44,10 @@ public static class SentryReporting
         }
 
         var dsnValue = dsn.GetString();
-        var environment = config.GetProperty("SENTRY_ENVIRONMENT").GetString();
-        var release = config.GetProperty("SENTRY_RELEASE").GetString();
+        var environment = config.TryGetProperty("SENTRY_ENVIRONMENT", out var environmentValue) && !string.IsNullOrWhiteSpace(environmentValue.GetString())
+            ? environmentValue.GetString()
+            : "development";
+        var release = config.TryGetProperty("SENTRY_RELEASE", out var releaseValue) ? releaseValue.GetString() : null;
         builder.UseSentry(options =>
         {
             options.Dsn = dsnValue;
@@ -54,6 +77,16 @@ public static class SentryReporting
             });
         });
 #endif
+    }
+
+    public static void CrashForTest()
+    {
+        if (!Available)
+        {
+            throw new InvalidOperationException("Sentry is not enabled for this build.");
+        }
+
+        SentrySdk.CauseCrash(CrashType.Managed);
     }
 
     public static void Record(Exception exception)

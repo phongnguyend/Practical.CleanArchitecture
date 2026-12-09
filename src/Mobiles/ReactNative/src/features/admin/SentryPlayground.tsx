@@ -1,0 +1,29 @@
+import { useState } from "react";
+import { Alert, Text, View } from "react-native";
+import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../../core/diagnostics/sentry";
+import { Button, useStyles } from "../../shared/ui/ui";
+
+export default function SentryPlayground() {
+  const s = useStyles();
+  const available = sentryAvailable();
+  const [status, setStatus] = useState("");
+  function record() {
+    try {
+      recordSentryTest();
+      setStatus("Test event recorded locally. Check Sentry for delivery.");
+    } catch {
+      setStatus("Could not record the Sentry test event.");
+    }
+  }
+  return <View style={s.card}>
+    <Text style={s.heading}>Sentry</Text>
+    {!available && <Text style={s.secondaryButtonText}>Sentry is not enabled for this build.</Text>}
+    <Button title="Record non-fatal test event" disabled={!available} onPress={record} />
+    <Button title="Trigger test crash" disabled={!available} onPress={() => Alert.alert(
+      "Trigger test crash",
+      "Crash this app now? Reopen it to send the test report.",
+      [{ text: "Cancel", style: "cancel" }, { text: "Confirm crash", style: "destructive", onPress: crashForSentryTest }],
+    )} />
+    {!!status && <Text accessibilityLiveRegion="polite" style={s.secondaryButtonText}>{status}</Text>}
+  </View>;
+}

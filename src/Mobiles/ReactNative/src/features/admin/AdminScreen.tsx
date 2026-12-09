@@ -4,8 +4,9 @@ import { useStyles } from "../../shared/ui/ui";
 import { actionIcons } from "../../shared/ui/action-icons";
 import NotificationPlaygrounds from "./NotificationPlaygrounds";
 import CrashlyticsPlayground from "./CrashlyticsPlayground";
+import SentryPlayground from "./SentryPlayground";
 
-type Page = "admin" | "playgrounds" | "mobilepush" | "webpush" | "email" | "sms" | "crashlytics";
+type Page = "admin" | "playgrounds" | "mobilepush" | "webpush" | "email" | "sms" | "crashlytics" | "sentry";
 export default function AdminScreen() {
   const s = useStyles();
   const [page, setPage] = useState<Page>("webpush");
@@ -24,8 +25,9 @@ export default function AdminScreen() {
       {tab("email", "Email", "Email")}
       {tab("sms", "SMS", "SMS")}
       {tab("crashlytics", "Crashlytics", "Admin")}
+      {tab("sentry", "Sentry", "Admin")}
     </View>}
-    {page === "crashlytics" ? <CrashlyticsPlayground /> : page === "admin" || page === "playgrounds" ? <View style={s.card}>
+    {page === "crashlytics" ? <CrashlyticsPlayground /> : page === "sentry" ? <SentryPlayground /> : page === "admin" || page === "playgrounds" ? <View style={s.card}>
       <Text style={s.heading}>{page === "admin" ? "Admin" : "Playgrounds"}</Text>
       <Text style={s.secondaryButtonText}>Choose a playground to inspect its queue and compose a message.</Text>
     </View> : <NotificationPlaygrounds key={page} channel={page} />}

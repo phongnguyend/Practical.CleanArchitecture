@@ -1,0 +1,42 @@
+import { useState } from "react";
+import Modal from "react-bootstrap/Modal";
+import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../../core/diagnostics/sentry";
+
+export default function SentryPlayground() {
+  const available = sentryAvailable();
+  const [status, setStatus] = useState("");
+  const [confirm, setConfirm] = useState(false);
+
+  function run(crash: boolean) {
+    setConfirm(false);
+    setStatus("");
+    try {
+      if (crash) {
+        crashForSentryTest();
+      } else {
+        recordSentryTest();
+        setStatus("Test event recorded locally. Check Sentry for delivery.");
+      }
+    } catch {
+      setStatus(crash ? "Could not trigger the Sentry test crash." : "Could not record the Sentry test event.");
+    }
+  }
+
+  return <>
+    <h1>Sentry</h1>
+    {!available && <p>Sentry is not enabled for this build.</p>}
+    <div className="action-group" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <button type="button" className="btn btn-primary" disabled={!available} onClick={() => run(false)}>Record non-fatal test event</button>
+      <button type="button" className="btn btn-outline-danger" disabled={!available} onClick={() => setConfirm(true)}>Trigger test crash</button>
+    </div>
+    {status && <p role="status">{status}</p>}
+    <Modal show={confirm} onHide={() => setConfirm(false)} aria-labelledby="confirm-test-crash">
+      <Modal.Header><Modal.Title id="confirm-test-crash">Trigger test crash</Modal.Title></Modal.Header>
+      <Modal.Body>Crash this app now? Reopen it to send the test report.</Modal.Body>
+      <Modal.Footer>
+        <button type="button" className="btn btn-secondary" onClick={() => setConfirm(false)}>Cancel</button>
+        <button type="button" className="btn btn-danger" onClick={() => run(true)}>Confirm crash</button>
+      </Modal.Footer>
+    </Modal>
+  </>;
+}

@@ -45,14 +45,18 @@ public sealed class AdminView : ContentView
             tabs.Add(Tab("Email", "mail", "email", page == "email"), 0, 1);
             tabs.Add(Tab("SMS", "notifications", "sms", page == "sms"), 1, 1);
             var crashlytics = Tab("Crashlytics", "configuration", "crashlytics", page == "crashlytics");
-            Grid.SetColumnSpan(crashlytics, 2);
             tabs.Add(crashlytics, 0, 2);
+            tabs.Add(Tab("Sentry", "configuration", "sentry", page == "sentry"), 1, 2);
             content.Add(tabs);
         }
 
         if (page == "crashlytics")
         {
             RenderCrashlytics();
+        }
+        else if (page == "sentry")
+        {
+            RenderSentry();
         }
         else if (page != "admin" && page != "playgrounds")
         {
@@ -68,12 +72,12 @@ public sealed class AdminView : ContentView
     private void RenderCrashlytics()
     {
         content.Add(Ui.Text("Crashlytics", true));
-        var status = Ui.Text(CrashReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
+        var status = Ui.Text(CrashlyticsReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
         var record = Ui.Button("Record non-fatal test report", "configuration", () =>
         {
             try
             {
-                CrashReporting.RecordTest();
+                CrashlyticsReporting.RecordTest();
                 status.Text = "Test report recorded locally. Check Firebase for delivery.";
             }
             catch (Exception)
@@ -83,7 +87,7 @@ public sealed class AdminView : ContentView
 
             return Task.CompletedTask;
         });
-        record.IsEnabled = CrashReporting.Available;
+        record.IsEnabled = CrashlyticsReporting.Available;
         content.Add(record);
 #if DEBUG
         var crash = Ui.Button("Trigger test crash", "configuration", async () =>
@@ -92,7 +96,7 @@ public sealed class AdminView : ContentView
             {
                 try
                 {
-                    CrashReporting.CrashForTest();
+                    CrashlyticsReporting.CrashForTest();
                 }
                 catch (Exception)
                 {
@@ -100,9 +104,41 @@ public sealed class AdminView : ContentView
                 }
             }
         }, danger: true);
-        crash.IsEnabled = CrashReporting.Available;
+        crash.IsEnabled = CrashlyticsReporting.Available;
         content.Add(crash);
 #endif
+        content.Add(status);
+    }
+
+    private void RenderSentry()
+    {
+        content.Add(Ui.Text("Sentry", true));
+        var status = Ui.Text(SentryReporting.Available ? string.Empty : "Sentry is not enabled for this build.");
+        var record = Ui.Button("Record non-fatal test event", "configuration", () =>
+        {
+            try
+            {
+                SentryReporting.RecordTest();
+                status.Text = "Test event recorded locally. Check Sentry for delivery.";
+            }
+            catch (Exception)
+            {
+                status.Text = "Could not record the Sentry test event.";
+            }
+
+            return Task.CompletedTask;
+        });
+        record.IsEnabled = SentryReporting.Available;
+        content.Add(record);
+        var crash = Ui.Button("Trigger test crash", "configuration", async () =>
+        {
+            if (await Dialog.Confirm("Crash this app now? Reopen it to send the test report."))
+            {
+                SentryReporting.CrashForTest();
+            }
+        }, danger: true);
+        crash.IsEnabled = SentryReporting.Available;
+        content.Add(crash);
         content.Add(status);
     }
 

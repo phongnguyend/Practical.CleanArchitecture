@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/diagnostics/crash_reporting.dart';
+import '../../core/diagnostics/crashlytics_reporting.dart';
 import '../../shared/widgets/record_page.dart';
 
 class CrashlyticsPlayground extends StatefulWidget {
@@ -18,7 +18,7 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
   Future<void> record() async {
     setState(() => busy = true);
     try {
-      await CrashReporting.recordTest();
+      await CrashlyticsReporting.recordTest();
       if (mounted) {
         setState(
           () => status =
@@ -40,7 +40,7 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
 
   @override
   Widget build(BuildContext context) {
-    final available = CrashReporting.available;
+    final available = CrashlyticsReporting.available;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -60,7 +60,7 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
                           'Crash this app now? Reopen it to send the test report.',
                         ) &&
                         mounted) {
-                      CrashReporting.crashForTest();
+                      CrashlyticsReporting.crashForTest();
                     }
                   }
                 : null,

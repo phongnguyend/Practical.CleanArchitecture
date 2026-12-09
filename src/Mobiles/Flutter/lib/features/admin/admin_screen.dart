@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/services/app_services.dart';
 import 'notification_playgrounds.dart';
 import 'crashlytics_playground.dart';
+import 'sentry_playground.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key, required this.services});
@@ -97,10 +98,13 @@ class _AdminScreenState extends State<AdminScreen> {
           Row(
             children: [
               tab('crashlytics', 'Crashlytics', Icons.bug_report_outlined),
+              tab('sentry', 'Sentry', Icons.bug_report_outlined),
             ],
           ),
         if (page == 'crashlytics')
           const CrashlyticsPlayground()
+        else if (page == 'sentry')
+          const SentryPlayground()
         else if (page == 'admin' || page == 'playgrounds') ...[
           Text(
             page == 'admin' ? 'Admin' : 'Playgrounds',

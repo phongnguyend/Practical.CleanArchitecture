@@ -72,10 +72,10 @@ For local UI tests, leave Kotlin's Gradle property MAUI, and Capacitor's MSBuild
 
 ## Captured errors
 
-- Kotlin: native JVM crashes and ANRs through the Android SDK; `CrashReporting.record(error)` is available for unexpected caught failures.
-- Flutter: framework errors and uncaught asynchronous platform errors; `CrashReporting.record(error, stack)` for unexpected caught failures.
+- Kotlin: native JVM crashes and ANRs through the Android SDK; `ErrorReporting.record(error)` is available for unexpected caught failures and reports to both Sentry and Crashlytics.
+- Flutter: framework errors and uncaught asynchronous platform errors; `ErrorReporting.record(error, stack)` for unexpected caught failures.
 - React Native: RNFirebase's JavaScript exception handler and native crash handling; `recordUnexpectedError(error)` for unexpected caught failures.
-- MAUI: native SDK reporting plus managed unhandled and unobserved task exception forwarding; `CrashReporting.Record(exception)` for unexpected caught failures. Managed reports are recorded as non-fatal by the community binding, even when the process is terminating.
+- MAUI: native SDK reporting plus managed unhandled and unobserved task exception forwarding; `ErrorReporting.Record(exception)` for unexpected caught failures. Managed reports are recorded as non-fatal by the community binding, even when the process is terminating.
 
 The adapters attach the framework name. The explicit record helpers strip exception messages and preserve stack frames; they do not attach request bodies, tokens, account IDs, or user input. Native SDK automatic reports can contain exception messages, so do not put sensitive data in thrown exception messages or native logs. Expected validation errors, cancellations, and ordinary HTTP failures should not be reported as crashes. No deliberate crash is part of the normal UI test suite.
 

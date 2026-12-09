@@ -1,12 +1,12 @@
 import { initializeSentry, wrapWithSentry } from "../core/diagnostics/sentry";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
-import { initializeCrashReporting } from "../core/diagnostics/crash-reporting";
+import { initializeCrashlytics } from "../core/diagnostics/crashlytics";
 initializeSentry();
 
 function Layout() {
   useEffect(() => {
-    void initializeCrashReporting().catch(() => {
+    void initializeCrashlytics().catch(() => {
       console.warn("Crash reporting could not be initialized.");
     });
   }, []);

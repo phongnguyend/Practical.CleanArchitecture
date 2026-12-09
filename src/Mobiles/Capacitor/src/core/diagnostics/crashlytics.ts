@@ -1,4 +1,3 @@
-import { reportSentryFailure } from "./sentry";
 import { Capacitor } from "@capacitor/core";
 import { FirebaseCrashlytics } from "@capacitor-firebase/crashlytics";
 
@@ -13,20 +12,20 @@ export async function recordCrashlyticsTest() {
   await FirebaseCrashlytics.recordException({ message: "Crashlytics playground test" });
 }
 
-export async function crashForTest() {
+export async function crashForCrashlyticsTest() {
   if (import.meta.env.MODE !== "development" || !crashlyticsAvailable()) {
     throw new Error("Test crashes require a Crashlytics-enabled development build.");
   }
   await FirebaseCrashlytics.crash({ message: "Crashlytics playground test crash" });
 }
 // Never forward response bodies, URLs, tokens, field values, or raw error messages.
-export async function reportFailure(
+export async function recordCrashlyticsError(
   source: "javascript" | "promise" | "react",
   error?: unknown,
 ) {
-  // Window errors are captured automatically by Sentry; only forward caught React failures.
-  if (source === "react") {
-    reportSentryFailure(error);
+  // Cancelled requests are expected and are not failures.
+  if (error instanceof Error && error.name === "AbortError") {
+    return;
   }
   if (
     !Capacitor.isNativePlatform() ||
@@ -59,10 +58,20 @@ export async function reportFailure(
   }
 }
 export function initializeCrashlytics() {
+  if (crashlyticsAvailable()) {
+    void (async () => {
+      try {
+        await FirebaseCrashlytics.setCustomKey({ key: "framework", value: "Capacitor", type: "string" });
+        await FirebaseCrashlytics.setEnabled({ enabled: true });
+      } catch {
+        // Reporting must never prevent application startup.
+      }
+    })();
+  }
   window.addEventListener("error", (event) => {
-    void reportFailure("javascript", event.error);
+    void recordCrashlyticsError("javascript", event.error);
   });
   window.addEventListener("unhandledrejection", (event) => {
-    void reportFailure("promise", event.reason);
+    void recordCrashlyticsError("promise", event.reason);
   });
 }

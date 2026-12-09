@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { crashForTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/crashlytics";
+import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
 
 export default function CrashlyticsPlayground() {
   const available = crashlyticsAvailable();
@@ -14,7 +14,7 @@ export default function CrashlyticsPlayground() {
     setStatus("");
     try {
       if (crash) {
-        await crashForTest();
+        await crashForCrashlyticsTest();
       } else {
         await recordCrashlyticsTest();
         setStatus("Test report recorded locally. Check Firebase for delivery.");

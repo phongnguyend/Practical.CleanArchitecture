@@ -1,10 +1,9 @@
-import { recordSentryError } from "./sentry";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 let client: typeof import("@react-native-firebase/crashlytics") | undefined;
 
-export async function initializeCrashReporting(): Promise<void> {
+export async function initializeCrashlytics(): Promise<void> {
   const configured = Constants.expoConfig?.extra?.crashlytics?.[Platform.OS] === true;
   if (!configured || (__DEV__ && Constants.expoConfig?.extra?.crashlyticsPlayground !== true) || Platform.OS === "web") {
     return;
@@ -30,24 +29,16 @@ export function recordCrashlyticsTest(): void {
   client.recordError(client.getCrashlytics(), new Error("Crashlytics playground test"));
 }
 
-export function crashForTest(): void {
+export function crashForCrashlyticsTest(): void {
   if (!__DEV__ || !client) {
     throw new Error("Test crashes require a Crashlytics-enabled debug build.");
   }
   client.crash(client.getCrashlytics());
 }
 
-// Unexpected caught failures only; omit response bodies, tokens, and user input.
-export function recordUnexpectedError(error: unknown): void {
-  if (!(error instanceof Error) || error.name === "AbortError") {
-    return;
-  }
-  const safeError = new Error(error.name);
-  safeError.name = error.name;
-  // Preserve frames without copying the original message at the top of the stack.
-  safeError.stack = [error.name, ...(error.stack?.split("\n").slice(1) || [])].join("\n");
-  recordSentryError(safeError);
+// Never forward response bodies, tokens, or user input; keep only the error type and stack frames.
+export function recordCrashlyticsError(error: Error): void {
   if (client) {
-    client.recordError(client.getCrashlytics(), safeError);
+    client.recordError(client.getCrashlytics(), error);
   }
 }

@@ -206,6 +206,20 @@ test("Crashlytics playground is reachable but cannot report or crash in the brow
   await expect(page.getByRole("button", { name: "Queue message" })).toHaveCount(0);
 });
 
+test("Sentry playground is reachable but cannot send events in the browser", async ({ page }) => {
+  await page.route("**/api/notifications/playgrounds/webpush", route =>
+    route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } }),
+  );
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Sentry", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/playgrounds\/sentry$/);
+  await expect(page.getByRole("heading", { name: "Sentry", exact: true })).toBeVisible();
+  await expect(page.getByText("Sentry is not enabled for this build.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record non-fatal test event" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Trigger test crash" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Queue message" })).toHaveCount(0);
+});
+
 test("product search, pagination, validation and discard protection", async ({
   page,
 }) => {

@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:sentry_flutter/sentry_flutter.dart';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
-class CrashReporting {
+class CrashlyticsReporting {
   static FirebaseCrashlytics? _client;
 
   static bool get available => _client != null;
@@ -58,30 +56,22 @@ class CrashReporting {
           details.exception,
           details.stack ?? StackTrace.current,
           fatal: true,
-          forwardToSentry: false,
         ),
       );
     };
     final previousPlatformHandler = PlatformDispatcher.instance.onError;
     PlatformDispatcher.instance.onError = (error, stack) {
-      unawaited(record(error, stack, fatal: true, forwardToSentry: false));
+      unawaited(record(error, stack, fatal: true));
       return previousPlatformHandler?.call(error, stack) ?? true;
     };
   }
 
-  // Unexpected failures only. Never send exception messages or API bodies.
+  // Never send exception messages or API bodies.
   static Future<void> record(
     Object error,
     StackTrace stack, {
     bool fatal = false,
-    bool forwardToSentry = true,
   }) async {
-    if (forwardToSentry && Sentry.isEnabled) {
-      await Sentry.captureException(
-        error.runtimeType.toString(),
-        stackTrace: stack,
-      );
-    }
     await _client?.recordError(
       error.runtimeType.toString(),
       stack,

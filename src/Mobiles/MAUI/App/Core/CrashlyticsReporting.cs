@@ -2,7 +2,7 @@ using System.Runtime.ExceptionServices;
 
 namespace ClassifiedAds.Mobile.Core;
 
-public static class CrashReporting
+public static class CrashlyticsReporting
 {
     private static bool enabled = false;
 
@@ -56,20 +56,15 @@ public static class CrashReporting
         {
             if (args.ExceptionObject is Exception exception)
             {
-                Record(exception, forwardToSentry: false);
+                Record(exception);
             }
         };
-        TaskScheduler.UnobservedTaskException += (_, args) => Record(args.Exception, forwardToSentry: false);
+        TaskScheduler.UnobservedTaskException += (_, args) => Record(args.Exception);
 #endif
     }
 
-    public static void Record(Exception exception, bool forwardToSentry = true)
+    public static void Record(Exception exception)
     {
-        if (forwardToSentry)
-        {
-            SentryReporting.Record(exception);
-        }
-
         if (!enabled || exception is OperationCanceledException)
         {
             return;

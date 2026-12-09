@@ -11,7 +11,7 @@ export function initializeSentry() {
   }
   Sentry.init({
     dsn: config.SENTRY_DSN,
-    environment: config.SENTRY_ENVIRONMENT,
+    environment: config.SENTRY_ENVIRONMENT || "development",
     release: config.SENTRY_RELEASE || undefined,
     sendDefaultPii: false,
     maxBreadcrumbs: 0,
@@ -30,8 +30,25 @@ export function initializeSentry() {
   }, SentryReact.init);
   enabled = true;
 }
-export function reportSentryFailure(error: unknown) {
-  if (enabled) {
+export function recordSentryError(error: unknown) {
+  if (enabled && !(error instanceof Error && error.name === "AbortError")) {
     Sentry.captureException(error instanceof Error ? error : new Error("Unexpected React failure"));
   }
+}
+export function sentryAvailable() {
+  return enabled;
+}
+export function crashForSentryTest() {
+  if (!enabled) {
+    throw new Error("Sentry is not enabled for this build.");
+  }
+  Sentry.nativeCrash();
+}
+export function recordSentryTest() {
+  if (!enabled) {
+    throw new Error("Sentry is not enabled for this build.");
+  }
+  const error = new Error("Sentry playground test");
+  error.name = "SentryPlaygroundTestException";
+  Sentry.captureException(error);
 }

@@ -1,11 +1,13 @@
 package com.classifiedads.mobile
 
 import android.app.Application
-import com.classifiedads.mobile.core.diagnostics.CrashReporting
+import com.classifiedads.mobile.core.diagnostics.CrashlyticsReporting
+import com.classifiedads.mobile.core.diagnostics.SentryReporting
 
 class MobileApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        CrashReporting.initialize(this)
+        SentryReporting.initialize(this)
+        CrashlyticsReporting.initialize(this)
     }
 }

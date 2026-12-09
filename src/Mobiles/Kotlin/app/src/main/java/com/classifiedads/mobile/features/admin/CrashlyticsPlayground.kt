@@ -15,13 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.classifiedads.mobile.BuildConfig
-import com.classifiedads.mobile.core.diagnostics.CrashReporting
+import com.classifiedads.mobile.core.diagnostics.CrashlyticsReporting
 
 @Composable
 fun CrashlyticsPlayground() {
     var confirm by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    val available = CrashReporting.available
+    val available = CrashlyticsReporting.available
     Column {
         Text("Crashlytics", style = MaterialTheme.typography.titleLarge)
         if (!available) {
@@ -29,7 +29,7 @@ fun CrashlyticsPlayground() {
         }
         Button(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = {
             status = try {
-                CrashReporting.recordTest()
+                CrashlyticsReporting.recordTest()
                 "Test report recorded locally. Check Firebase for delivery."
             } catch (_: Exception) {
                 "Could not record the Crashlytics test report."
@@ -48,7 +48,7 @@ fun CrashlyticsPlayground() {
             title = { Text("Trigger test crash") },
             text = { Text("Crash this app now? Reopen it to send the test report.") },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
-            confirmButton = { TextButton(onClick = { CrashReporting.crashForTest() }) { Text("Confirm crash") } },
+            confirmButton = { TextButton(onClick = { CrashlyticsReporting.crashForTest() }) { Text("Confirm crash") } },
         )
     }
 }

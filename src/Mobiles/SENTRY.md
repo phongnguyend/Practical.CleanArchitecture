@@ -10,16 +10,26 @@ Record each project's **client DSN**, organization slug, and project slug. The c
 
 ## Local configuration
 
-From the repository root, prepare an app's ignored `sentry.config.json`:
+Each app folder contains a committed `sentry.config.json.sample`. Copy it to the ignored `sentry.config.json` and edit the values:
 
 ```powershell
-$env:SENTRY_DSN = 'https://PUBLIC_KEY@HOST/PROJECT_ID'
-$env:SENTRY_ENVIRONMENT = 'development'
-$env:SENTRY_RELEASE = 'mobile-flutter@1.0.0+1'
-python src/Mobiles/tools/prepare_sentry.py --app Flutter
+Copy-Item src/Mobiles/Flutter/sentry.config.json.sample src/Mobiles/Flutter/sentry.config.json
 ```
 
-Repeat with `Kotlin`, `ReactNative`, `MAUI`, or `Capacitor` and the corresponding DSN/release. The generator validates HTTPS DSNs and only writes four public settings: `SENTRY_ENABLED`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, and `SENTRY_RELEASE`. Set `SENTRY_ENABLED=false` and rerun to disable reporting; rerunning without a DSN also overwrites stale configuration with a disabled configuration. Rebuild after changing settings.
+Repeat for `Kotlin`, `ReactNative`, `MAUI`, or `Capacitor` using that folder. Then replace the placeholder DSN with the project's HTTPS client DSN (`https://PUBLIC_KEY@HOST/PROJECT_ID`) and adjust `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`:
+
+```json
+{
+  "SENTRY_ENABLED": true,
+  "SENTRY_DSN": "https://PUBLIC_KEY@HOST/PROJECT_ID",
+  "SENTRY_ENVIRONMENT": "development",
+  "SENTRY_RELEASE": "mobile-flutter@1.0.0+1"
+}
+```
+
+The file holds only four public settings: `SENTRY_ENABLED`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, and `SENTRY_RELEASE`. Never add upload credentials. Set `SENTRY_ENABLED` to `false` (or delete the file) to disable reporting. Rebuild after changing settings.
+
+`tools/prepare_sentry.py` is retained for the GitHub Actions workflows, which generate the same file from repository secrets and variables. It is not needed for local configuration.
 
 | App | How configuration reaches the app | When reporting runs |
 | --- | --- | --- |
@@ -80,6 +90,15 @@ Simulator/debug builds do not generate all symbols available in signed device re
 
 ## Errors and privacy
 
+All five apps share the same reporting contract:
+
+- Sentry starts only when `SENTRY_ENABLED` is true, a DSN is present, and the build is not a debug/development build (Capacitor instead requires a production web bundle on a native platform). The environment defaults to `development`; the release is optional.
+- Options are identical: no default PII, zero breadcrumbs, zero tracing sampling, and a `beforeSend` filter that removes user, request, message, breadcrumbs and extras and reduces each exception value to its type name while keeping stack frames. MAUI cannot clear extras (the .NET event exposes them read-only), but the app never attaches any.
+- The explicit record helper ignores cancellations (`CancellationException`, `AbortError`, `OperationCanceledException`; Dart has no equivalent). It sends the original error to Sentry, where the filter scrubs it, and a type-name-only copy with the stack to Crashlytics. Unhandled errors reach Sentry through its automatic handlers and Crashlytics through the app's handlers, never twice.
+- The Crashlytics and Sentry playgrounds offer the same actions and messages. The Crashlytics test crash exists only in debug/development builds; the Sentry test crash exists wherever Sentry is active. Test events use the exception type `SentryPlaygroundTestException`.
+
+Known differences: Capacitor's JavaScript errors reach Crashlytics as non-fatal events with a fixed `Unhandled <source> failure` message, and caught React failures are forwarded to Sentry explicitly because the error boundary hides them from its global handlers. The Sentry test crash is a JVM exception in Kotlin, a managed crash in MAUI, and a native crash through `nativeCrash()` elsewhere.
+
 Automatic SDK handlers capture unhandled errors. Existing explicit error-reporting helpers also send unexpected caught failures to Sentry when enabled. Firebase automatic-handler forwarding avoids calling Sentry's explicit helper a second time. If both providers are enabled, each dashboard can receive the same failure by design.
 
 Reporting starts with error monitoring only: tracing sampling is zero, replay is not enabled, default PII collection is off, and breadcrumb capacity is zero. Application-level event filters remove user/request/message data and replace exception messages while preserving stack frames. Native crash reports in hybrid SDKs do not necessarily pass through JavaScript or Dart filters: configure Sentry server-side scrubbing as well, and never include credentials or user input in native exception messages. This integration does not attach account identities or API bodies.
@@ -87,8 +106,8 @@ Reporting starts with error monitoring only: tracing sampling is zero, replay is
 ## Verification after provisioning
 
 1. Build a configured release against a development Sentry project, with matching upload settings.
-2. Invoke the app's caught-error helper with a fixed, non-sensitive test exception; confirm one event and readable stack frames in Sentry.
-3. In a separate disposable test build, trigger a native crash, relaunch the app, and verify delivery. Do not include intentional crashes in the regular UI suite.
+2. Open **Admin → Playgrounds → Sentry** and select **Record non-fatal test event**. The app captures a synthetic `SentryPlaygroundTestException` exception with no user input; confirm one event and readable stack frames in Sentry. The playground reports "Sentry is not enabled for this build." and keeps both buttons disabled unless Sentry initialized, which only happens in the build types listed above (not Kotlin/Flutter/MAUI debug builds, React Native development builds, or browser previews). Alternatively, invoke the app's caught-error helper with a fixed, non-sensitive test exception.
+3. In the same playground, select **Trigger test crash**, confirm, then relaunch the app so the pending crash uploads. Kotlin throws an uncaught `SentryPlaygroundTestCrashException`; Flutter, React Native, and Capacitor call the SDK's `nativeCrash()`; MAUI calls `SentrySdk.CauseCrash(CrashType.Managed)`. Because this button exists in any build where Sentry is active, only use it against a development Sentry project and do not hand release builds with it to end users. Native crash reports may bypass the JavaScript/Dart event filters. Do not include intentional crashes in the regular UI suite.
 4. Verify both providers separately if enabling Sentry and Crashlytics together.
 5. Rebuild without configuration and confirm normal startup and UI tests still pass.
 
