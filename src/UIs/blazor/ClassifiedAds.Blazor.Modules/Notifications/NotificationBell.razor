@@ -1,0 +1,72 @@
+@implements IDisposable
+@using PollTimer = System.Threading.Timer
+@using System.Threading.Tasks
+@inject NotificationInboxService Service
+@inject NotificationInboxState InboxState
+
+<NavLink href="notifications" class="header-icon-button position-relative" aria-label="Notifications" title="@($"{_count} unread notifications")">
+    <ActionIcon Name="bell" IconOnly="true" />
+    @if (_count > 0)
+    {
+        <span class="notification-count badge badge-pill bg-danger text-white" aria-label="@($"{_count} unread notifications")">@(_count > 99 ? "99+" : _count.ToString())</span>
+    }
+</NavLink>
+
+@code {
+    private int _count;
+    private PollTimer _timer;
+    private bool _disposed;
+    private bool _loading;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            InboxState.Changed += Changed;
+            _timer = new PollTimer(_ => Changed(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+            await Refresh();
+        }
+    }
+
+    private void Changed()
+    {
+        if (!_disposed)
+        {
+            _ = InvokeAsync(Refresh);
+        }
+    }
+
+    private async Task Refresh()
+    {
+        if (_loading || _disposed)
+        {
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var result = await Service.CountAsync();
+            if (!_disposed)
+            {
+                _count = result.GetProperty("unreadCount").GetInt32();
+                StateHasChanged();
+            }
+        }
+        catch
+        {
+            // Preserve the last count during temporary connection failures.
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer?.Dispose();
+        InboxState.Changed -= Changed;
+    }
+}

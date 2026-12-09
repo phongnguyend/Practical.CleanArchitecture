@@ -103,7 +103,7 @@ const ThemeSwitcher = () => {
   return (
     <details className="theme-switcher" ref={menu}>
       <summary
-        className="theme-switcher-trigger"
+        className="header-icon-button"
         title={`Theme: ${theme}`}
         aria-label={`Theme: ${theme}. Choose appearance`}
       >

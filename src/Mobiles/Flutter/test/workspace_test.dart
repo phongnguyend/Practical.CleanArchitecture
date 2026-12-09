@@ -24,23 +24,27 @@ class SignedOutServices extends AppServices {
 }
 
 class WorkspaceServices extends SignedOutServices {
+  WorkspaceServices({this.unreadCount = 31});
+  final int unreadCount;
   @override
   bool get signedIn => true;
+  @override
+  Future<dynamic> api(String path, {String method = 'GET', Json? body}) async =>
+      path == 'notifications/unread-count'
+      ? {'unreadCount': unreadCount}
+      : [
+          {
+            'id': 'product-1',
+            'name': 'Sample product',
+            'code': 'P01',
+            'description': 'Example',
+          },
+        ];
   @override
   Future<void> startNotifications(
     void Function(String) received, {
     void Function(String)? status,
   }) async {}
-  @override
-  Future<dynamic> api(String path, {String method = 'GET', Json? body}) async =>
-      [
-        {
-          'id': 'product-1',
-          'name': 'Sample product',
-          'code': 'P01',
-          'description': 'Example',
-        },
-      ];
 }
 
 void main() {
@@ -150,15 +154,52 @@ void main() {
       isNull,
     );
   });
-  testWidgets('Notifications is a header bell before the theme switcher', (tester) async {
+  testWidgets('Notifications is a header bell before the theme switcher', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
     await tester.pumpAndSettle();
     final bell = find.byTooltip('Notifications');
     final theme = find.byTooltip('Theme');
     expect(bell, findsOneWidget);
+    expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Notifications')),
+      matchesSemantics(
+        label: 'Notifications',
+        hint: '31 unread notifications',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
     expect(find.text('Notifications'), findsNothing);
-    expect(tester.getRect(bell).right, lessThanOrEqualTo(tester.getRect(theme).left));
+    expect(
+      tester.getRect(bell).right,
+      lessThanOrEqualTo(tester.getRect(theme).left),
+    );
+    semantics.dispose();
   });
+
+  for (final count in [31, 150]) {
+    testWidgets('Unread badge $count fits inside the notification button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ClassifiedAdsApp(services: WorkspaceServices(unreadCount: count)),
+      );
+      await tester.pumpAndSettle();
+      final bell = tester.getRect(find.byTooltip('Notifications'));
+      final badge = tester.getRect(find.byType(Badge));
+      final theme = tester.getRect(find.byTooltip('Theme'));
+      expect(badge.left, greaterThanOrEqualTo(bell.left));
+      expect(bell.right - badge.right, greaterThanOrEqualTo(3));
+      expect(badge.top - bell.top, greaterThanOrEqualTo(3));
+      expect(badge.bottom, lessThanOrEqualTo(bell.bottom));
+      expect(badge.right, lessThanOrEqualTo(theme.left));
+      expect(find.text(count > 99 ? '99+' : '$count'), findsOneWidget);
+    });
+  }
 
   testWidgets('Products load and invalid edits stay open', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));

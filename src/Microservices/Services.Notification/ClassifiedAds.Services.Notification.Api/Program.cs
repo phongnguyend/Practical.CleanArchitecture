@@ -2,6 +2,7 @@ using ClassifiedAds.Application;
 using ClassifiedAds.Infrastructure.DateTimes;
 using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
+using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Web.ExceptionHandlers;
@@ -29,6 +30,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 var services = builder.Services;
 var configuration = builder.Configuration;
+services.AddNotificationMessages<NotificationDbContext>();
 services.AddMobilePushNotifications<NotificationDbContext>(configuration.GetSection("Notification:MobilePush"));
 services.AddWebPushNotifications<NotificationDbContext>(configuration.GetSection("Notification:WebPush"));
 
@@ -218,6 +220,7 @@ app.UseRateLimiter();
 app.MapHub<NotificationHub>("/hubs/notification").RequireCors("SignalRHubs");
 
 MobilePushEndpoints.Map(app);
+        NotificationEndpoints.Map(app);
         WebPushEndpoints.Map(app);
 ClassifiedAds.Services.Notification.Api.Endpoints.NotificationPlaygroundEndpoints.Map(app);
 

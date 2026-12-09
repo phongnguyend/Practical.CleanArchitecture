@@ -66,11 +66,9 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
     expect(payload?.body).toBe("Message");
     if (webPush) {
       await expect(page.getByText(/Browser subscriptions: 0/)).toBeVisible();
-      await expect(page.getByLabel("Destination").locator('option[value="configurationgroups"]')).toHaveCount(1);
-      await expect(page.getByLabel("Destination").locator('option[value="auditlogs"]')).toHaveCount(1);
     }
     if (push) {
-      expect(payload).toEqual({ title: "Title", body: "Message", section: "notifications" });
+      expect(payload).toEqual({ title: "Title", body: "Message" });
     } else {
       expect(payload?.recipient).toBe(channel === "email" ? "recipient@example.com" : "+15551234567");
     }

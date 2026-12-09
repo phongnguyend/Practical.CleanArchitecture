@@ -86,16 +86,16 @@ public sealed class WebPushProtocolTests
             Vapid = new VapidOptions { PublicKey = Sender, PrivateKey = SenderPrivate, Subject = "mailto:test@example.com" },
         }));
         var subscription = new WebPushSubscription { Endpoint = "https://fcm.googleapis.com/wp/test", P256dh = Receiver, Auth = Auth };
-        var message = new WebPushMessage { Title = "Test", Body = "Private message", Section = "home" };
+        var message = new WebPushMessage { Title = "Test", Body = "Private message" };
         if (status == HttpStatusCode.Gone)
         {
-            var error = await Assert.ThrowsAsync<HttpRequestException>(() => sender.SendAsync(subscription, message, CancellationToken.None));
+            var error = await Assert.ThrowsAsync<HttpRequestException>(() => sender.SendAsync(subscription, message, Guid.Empty, CancellationToken.None));
             Assert.Equal(status, error.StatusCode);
             Assert.DoesNotContain("provider-secret", error.Message);
         }
         else
         {
-            await sender.SendAsync(subscription, message, CancellationToken.None);
+            await sender.SendAsync(subscription, message, Guid.Empty, CancellationToken.None);
         }
 
         Assert.Equal(1, handler.Calls);

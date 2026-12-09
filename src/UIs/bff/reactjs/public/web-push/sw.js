@@ -7,26 +7,21 @@ self.addEventListener("push", event => {
   } catch {
     message = {};
   }
-  const origin = self.location.origin;
-  let destination = new URL("/home", origin);
-  try {
-    const requested = new URL(message.url || "/home", origin);
-    if (requested.origin === origin && requested.protocol === "https:") {
-      destination = requested;
-    }
-  } catch {
-    // Keep the safe home destination.
-  }
+  const destination = new URL("/notifications", self.location.origin);
   event.waitUntil(self.registration.showNotification(message.title || "Classified Ads", {
     body: message.body || "You have a new notification.",
     tag: message.notificationId,
-    data: { url: destination.href },
+    data: { url: destination.href, deliveryId: message.deliveryId },
   }));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
-    const destination = new URL(event.notification.data?.url || "/home", self.location.origin);
+    const destination = new URL("/notifications", self.location.origin);
+    const id = event.notification.data?.deliveryId;
+    if (typeof id === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+      destination.pathname = `/notifications/open/${id}`;
+    }
     if (destination.origin !== self.location.origin) {
       return;
     }

@@ -29,11 +29,7 @@ public sealed class MobilePushMessage
 
     public string Body { get; set; } = "";
 
-    public string Section { get; set; } = "notifications";
-
     public DateTime CreatedAt { get; set; }
-
-    public DateTime? ReadAt { get; set; }
 }
 
 public sealed class MobilePushDelivery
@@ -53,6 +49,8 @@ public sealed class MobilePushDelivery
     public DateTime NextAttemptAt { get; set; }
 
     public DateTime? CompletedAt { get; set; }
+
+    public DateTime? OpenedAt { get; set; }
 
     public string? LastError { get; set; }
 }

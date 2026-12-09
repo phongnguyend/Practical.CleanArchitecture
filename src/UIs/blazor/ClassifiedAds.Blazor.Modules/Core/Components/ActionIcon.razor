@@ -1,6 +1,9 @@
-<span class="oi oi-@Name action-icon" aria-hidden="true"></span>
+<span class="oi oi-@Name action-icon @(IconOnly ? "action-icon-only" : "")" aria-hidden="true"></span>
 
 @code {
     [Parameter, EditorRequired]
     public string Name { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IconOnly { get; set; }
 }

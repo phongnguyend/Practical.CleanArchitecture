@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
-import BrowserNotifications from "./BrowserNotifications";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
 const client = axios.create({ baseURL: env.ResourceServer.Endpoint + "notifications/" });
@@ -17,7 +16,6 @@ export default function NotificationPlaygrounds({ channel }: { channel: "webpush
   const web = channel === "webpush";
   const push = web || channel === "mobilepush";
   const path = channel === "mobilepush" ? "playground" : `playgrounds/${channel}`;
-  const [section, setSection] = useState(web ? "home" : "notifications");
   const email = channel === "email";
   const name = web ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS";
   const [from, setFrom] = useState("");
@@ -68,9 +66,10 @@ export default function NotificationPlaygrounds({ channel }: { channel: "webpush
     setBusy(true);
     setError("");
     try {
-      const result = await client.post<{ id: string }>(path, push ? { title: subject.trim(), body: body.trim(), section } : { from: from.trim(), recipient: recipient.trim(), subject: subject.trim(), body: body.trim() });
+      const result = await client.post<{ id: string }>(path, push ? { title: subject.trim(), body: body.trim() } : { from: from.trim(), recipient: recipient.trim(), subject: subject.trim(), body: body.trim() });
       setSuccess(`Message queued. ID: ${result.data.id}`);
-      await refresh();
+      window.dispatchEvent(new Event("notifications-changed"));
+    await refresh();
     } catch {
       setError("Unable to queue the message. Check the fields and try again.");
     } finally {
@@ -78,7 +77,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "webpush
     }
   }
   return <div>
-    <h1>{name}</h1>{web && <BrowserNotifications client={client} />}<p>{web ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
+    <h1>{name}</h1><p>{web ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
     {info && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {push && <>{web ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
     {error && <p role="alert" className="alert alert-danger">{error}</p>}
     {success && <p role="status" className="alert alert-success">{success}</p>}
@@ -87,7 +86,7 @@ export default function NotificationPlaygrounds({ channel }: { channel: "webpush
       {!push && <div><label htmlFor="message-recipient" className="form-label">{email ? "To" : "Phone number"}</label><input id="message-recipient" type={email ? "email" : "tel"} className="form-control" maxLength={email ? 254 : 16} value={recipient} onChange={event => setRecipient(event.target.value)} disabled={busy} required />{!email && <small>International format, for example +15551234567.</small>}</div>}
       {(email || push) && <div><label htmlFor="message-subject" className="form-label">{push ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={push ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
       <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={5} maxLength={push ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{push ? 500 : email ? 10000 : 1600} characters</small></div>
-      {push && <div><label htmlFor="message-destination" className="form-label">Destination</label><select id="message-destination" className="form-select" value={section} onChange={event => setSection(event.target.value)} disabled={busy}>{(web ? ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs"] : ["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"]).map(value => <option key={value} value={value}>{value}</option>)}</select></div>}
+      {push && <p>Push notifications open the Notifications page.</p>}
       <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{busy ? "QueueingÃ¢â‚¬Â¦" : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh queue</button></div>
     </form>
     <h2 className="mt-4">Recent messages</h2>

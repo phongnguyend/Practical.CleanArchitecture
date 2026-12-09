@@ -145,11 +145,7 @@ void main() {
               ? 'notifications/playgrounds/webpush'
               : 'notifications/playground',
         );
-        expect(services.queued, {
-          'title': 'Update',
-          'body': 'Details',
-          'section': 'notifications',
-        });
+        expect(services.queued, {'title': 'Update', 'body': 'Details'});
         expect(find.text('Message queued successfully.'), findsOneWidget);
       },
     );

@@ -101,6 +101,14 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         assertTrue("Header actions are on the same row", Math.abs(bellBounds.centerY() - themeBounds.centerY()) < dp(8));
         assertTrue("Notifications is a compact icon button", bellBounds.width() <= dp(64));
         assertTrue("Notification bell has a usable touch target", bellBounds.height() >= dp(40));
+        UiObject2 badge = findPattern("[0-9]+ unread notifications");
+        if (badge != null) {
+            Rect badgeBounds = badge.getVisibleBounds();
+            assertTrue("Unread badge stays within the bell's horizontal bounds",
+                badgeBounds.left >= bellBounds.left && badgeBounds.right <= bellBounds.right);
+            assertTrue("Unread badge does not overlap the theme switcher", badgeBounds.right <= themeBounds.left);
+        }
+        capture("notification-badge-layout");
         click("Notifications");
         awaitLabel("Notification inbox");
         assertNull("Notifications replaces the home screen", find("Practical.CleanArchitecture"));

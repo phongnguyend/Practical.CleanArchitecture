@@ -1,3 +1,4 @@
+import { NotificationBellComponent } from "../notifications/notification-bell.component";
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 import { RouterModule } from "@angular/router";
@@ -11,7 +12,7 @@ import { ThemeSwitcherComponent } from "../shared/theme-switcher.component";
   styleUrls: ["./nav.component.css"],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterModule, ActionIconComponent, ThemeSwitcherComponent],
+  imports: [NotificationBellComponent, RouterModule, ActionIconComponent, ThemeSwitcherComponent],
 })
 export class NavComponent {
   pageTitle = "ClassifiedAds.Angular";

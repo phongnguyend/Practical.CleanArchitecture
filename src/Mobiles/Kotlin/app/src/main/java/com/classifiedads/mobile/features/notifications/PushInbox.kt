@@ -26,6 +26,7 @@ fun PushInbox(model: WorkspaceViewModel) {
         val array = data.getJSONArray("items")
         items = (0 until array.length()).map { array.getJSONObject(it) }
         total = data.getInt("total")
+        model.refreshUnread()
     }
     LaunchedEffect(page) {
         model.run {
@@ -79,13 +80,13 @@ fun PushInbox(model: WorkspaceViewModel) {
                     Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
                     Text(item.getString("body"))
                     Text(item.getString("createdAt") + if (item.isNull("readAt")) " / Unread" else " / Read")
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy && item.isNull("readAt"), onClick = {
                         model.run {
                             model.api.json("notifications/inbox/${item.getString("id")}/read", "PUT", JSONObject())
-                            model.section = item.getString("section")
+                            refresh()
                         }
                     }) {
-                        ActionLabel("Open notification")
+                        ActionLabel("Mark as read")
                     }
                 }
             }

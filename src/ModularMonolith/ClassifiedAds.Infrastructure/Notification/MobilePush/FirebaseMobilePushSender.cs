@@ -12,7 +12,7 @@ namespace ClassifiedAds.Infrastructure.Notification.MobilePush;
 
 public interface IMobilePushSender
 {
-    Task SendAsync(MobilePushDevice device, MobilePushMessage message, CancellationToken cancellationToken);
+    Task SendAsync(MobilePushDevice device, MobilePushMessage message, Guid deliveryId, CancellationToken cancellationToken);
 }
 
 public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
@@ -31,14 +31,14 @@ public sealed class FirebaseMobilePushSender : IMobilePushSender, IDisposable
         }, "classifiedads-push-" + Guid.NewGuid()));
     }
 
-    public Task SendAsync(MobilePushDevice device, MobilePushMessage message, CancellationToken cancellationToken)
+    public Task SendAsync(MobilePushDevice device, MobilePushMessage message, Guid deliveryId, CancellationToken cancellationToken)
     {
         return FirebaseMessaging.GetMessaging(_app.Value).SendAsync(new Message
         {
             Token = device.Token,
             // Generic lock-screen text; private inbox content is fetched after authentication/unlock.
             Notification = new FirebaseAdmin.Messaging.Notification { Title = "Classified Ads", Body = "You have a new notification." },
-            Data = new Dictionary<string, string> { ["notificationId"] = message.Id.ToString(), ["section"] = message.Section },
+            Data = new Dictionary<string, string> { ["notificationId"] = message.Id.ToString(), ["deliveryId"] = deliveryId.ToString() },
             Android = new AndroidConfig { Priority = Priority.High, TimeToLive = TimeSpan.FromHours(24), Notification = new AndroidNotification { ChannelId = "classifiedads_updates", Tag = message.Id.ToString() } },
             Apns = new ApnsConfig { Aps = new Aps { Sound = "default" } },
         }, cancellationToken);

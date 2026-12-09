@@ -15,8 +15,6 @@ import org.json.JSONObject
 fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
     val webPush = channel == "webpush"
     val push = channel == "mobilepush" || webPush
-    var section by remember { mutableStateOf("notifications") }
-    var choosing by remember { mutableStateOf(false) }
     val email = channel == "email"
     val path = if (channel == "mobilepush") "notifications/playground" else "notifications/playgrounds/$channel"
     var from by remember { mutableStateOf("") }
@@ -56,19 +54,7 @@ fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
         OutlinedTextField(value = body, onValueChange = { body = it.take(if (push) 500 else if (email) 10000 else 1600) }, label = { Text("Message") }, minLines = 3, enabled = !model.busy, modifier = Modifier.fillMaxWidth())
         Text("${body.length}/${if (push) 500 else if (email) 10000 else 1600} characters")
         if (push) {
-            Box {
-                OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = { choosing = true }) {
-                    ActionLabel("Destination: $section")
-                }
-                DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
-                    for (value in listOf("notifications", "home", "products", "files", "users", "roles", if (webPush) "configurationgroups" else "configurationentries", if (webPush) "auditlogs" else "auditlogentries")) {
-                        DropdownMenuItem(text = { Text(value) }, onClick = {
-                            section = value
-                            choosing = false
-                        })
-                    }
-                }
-            }
+            Text("Push notifications open the Notifications screen.")
         }
         Button(modifier = Modifier.fillMaxWidth(), enabled = !model.busy && info != null, onClick = {
             feedback = ""
@@ -79,7 +65,7 @@ fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
                 feedback = if (email) "Enter valid From and To email addresses." else "Enter a phone number in international format, for example +15551234567."
             } else {
                 model.run {
-                    model.api.json(path, "POST", if (push) JSONObject().put("title", subject.trim()).put("body", body.trim()).put("section", section) else JSONObject().put("from", from.trim()).put("recipient", recipient.trim()).put("subject", subject.trim()).put("body", body.trim()))
+                    model.api.json(path, "POST", if (push) JSONObject().put("title", subject.trim()).put("body", body.trim()) else JSONObject().put("from", from.trim()).put("recipient", recipient.trim()).put("subject", subject.trim()).put("body", body.trim()))
                     feedback = "Message queued successfully."
                     refresh()
                 }

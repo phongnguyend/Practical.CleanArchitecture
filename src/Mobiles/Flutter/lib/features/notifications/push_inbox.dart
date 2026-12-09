@@ -9,11 +9,11 @@ class PushInbox extends StatefulWidget {
     super.key,
     required this.services,
     required this.push,
-    required this.navigate,
+    required this.onChanged,
   });
   final AppServices services;
   final PushNotifications push;
-  final void Function(String) navigate;
+  final VoidCallback onChanged;
   @override
   State<PushInbox> createState() => _PushInboxState();
 }
@@ -56,6 +56,7 @@ class _PushInboxState extends State<PushInbox> {
     final result = await widget.services.api('notifications/inbox?page=$page');
     items = result['items'] as List<dynamic>;
     total = result['total'] as int;
+    widget.onChanged();
   }
 
   Widget button(String label, IconData icon, Future<void> Function()? action) =>
@@ -119,17 +120,13 @@ class _PushInboxState extends State<PushInbox> {
                 Text(
                   '${item['createdAt']} / ${item['readAt'] == null ? 'Unread' : 'Read'}',
                 ),
-                button('Open notification', Icons.open_in_new, () async {
+                button('Mark as read', Icons.open_in_new, item['readAt'] != null ? null : () async {
                   await widget.services.api(
                     'notifications/inbox/${item['id']}/read',
                     method: 'PUT',
                     body: {},
                   );
-                  widget.navigate(
-                    pushSections.contains(item['section'])
-                        ? item['section'] as String
-                        : 'notifications',
-                  );
+                  await refresh();
                 }),
               ],
             ),

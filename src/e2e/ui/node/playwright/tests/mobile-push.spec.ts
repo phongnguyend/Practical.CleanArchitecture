@@ -24,7 +24,6 @@ test.describe('Admin / Playgrounds / Mobile Push', () => {
     const title = `Playwright push ${Date.now()}`;
     await page.getByLabel('Title', { exact: true }).fill(title);
     await page.getByLabel('Message', { exact: true }).fill('Automated mobile push playground verification.');
-    await page.getByLabel('Destination', { exact: true }).selectOption('notifications');
     await page.getByRole('button', { name: 'Queue message', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Message queued. ID:' })).toBeVisible();
     await page.getByRole('button', { name: 'Refresh queue', exact: true }).click();

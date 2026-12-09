@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
-import BrowserNotifications from "./BrowserNotifications";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
 const client = axios.create({
@@ -33,7 +32,6 @@ export default function NotificationPlaygrounds({
   const push = web || channel === "mobilepush";
   const path =
     channel === "mobilepush" ? "playground" : `playgrounds/${channel}`;
-  const [section, setSection] = useState(web ? "home" : "notifications");
   const email = channel === "email";
   const name = web
     ? "Web Push"
@@ -115,7 +113,7 @@ export default function NotificationPlaygrounds({
       const result = await client.post<{ id: string }>(
         path,
         push
-          ? { title: subject.trim(), body: body.trim(), section }
+          ? { title: subject.trim(), body: body.trim() }
           : {
               from: from.trim(),
               recipient: recipient.trim(),
@@ -124,7 +122,8 @@ export default function NotificationPlaygrounds({
             },
       );
       setSuccess(`Message queued. ID: ${result.data.id}`);
-      await refresh();
+      window.dispatchEvent(new Event("notifications-changed"));
+    await refresh();
     } catch {
       setError("Unable to queue the message. Check the fields and try again.");
     } finally {
@@ -134,7 +133,6 @@ export default function NotificationPlaygrounds({
   return (
     <div>
       <h1>{name}</h1>
-      {web && <BrowserNotifications client={client} />}
       <p>
         {web
           ? "Queue a notification for your own subscribed browsers."
@@ -243,46 +241,7 @@ export default function NotificationPlaygrounds({
             {body.length}/{push ? 500 : email ? 10000 : 1600} characters
           </small>
         </div>
-        {push && (
-          <div>
-            <label htmlFor="message-destination" className="form-label">
-              Destination
-            </label>
-            <select
-              id="message-destination"
-              className="form-select"
-              value={section}
-              onChange={(event) => setSection(event.target.value)}
-              disabled={busy}
-            >
-              {(web
-                ? [
-                    "home",
-                    "products",
-                    "files",
-                    "users",
-                    "roles",
-                    "configurationgroups",
-                    "auditlogs",
-                  ]
-                : [
-                    "notifications",
-                    "home",
-                    "products",
-                    "files",
-                    "users",
-                    "roles",
-                    "configurationentries",
-                    "auditlogentries",
-                  ]
-              ).map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        {push && <p>Push notifications open the Notifications page.</p>}
         <div className="d-flex flex-wrap gap-2">
           <button
             type="submit"

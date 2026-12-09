@@ -3,6 +3,8 @@ import Home from "../views/Home.vue";
 import OidcLoginRedirect from "../auth/OidcLoginRedirect.vue";
 
 const routes = [
+  { path: "/notifications/open/:deliveryId", component: () => import("../views/OpenNotification.vue") },
+  { path: "/notifications", component: () => import("../views/Notifications.vue") },
   { path: "/admin", redirect: "/admin/playgrounds/web-push" },
   { path: "/admin/playgrounds", redirect: "/admin/playgrounds/web-push" },
   { path: "/admin/playgrounds/email", component: () => import("../views/admin/Admin.vue") },

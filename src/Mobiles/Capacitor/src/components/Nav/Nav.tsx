@@ -1,3 +1,4 @@
+import NotificationBell from "../../containers/Notifications/NotificationBell";
 import { NavLink } from "react-router-dom";
 import { isAuthenticated } from "../../containers/Auth/authService";
 import ActionIcon from "../ActionIcon/ActionIcon";
@@ -19,9 +20,7 @@ export default function Nav() {
         <span>CLASSIFIED ADS (Capacitor)</span>
         <div className="mobile-header-actions">
           {isAuthenticated() && (
-            <NavLink to="/notifications" className="theme-switcher-trigger" aria-label="Notifications" title="Notifications">
-              <ActionIcon action="notification" />
-            </NavLink>
+            <NotificationBell />
           )}
           <ThemeSwitcher />
         </div>

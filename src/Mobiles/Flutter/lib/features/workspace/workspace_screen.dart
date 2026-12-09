@@ -47,6 +47,22 @@ class Workspace extends StatefulWidget {
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   String section = 'home', error = '', status = 'Connecting...';
   bool ready = false, busy = false;
+  int unreadCount = 0;
+  Timer? inboxTimer;
+  Future<void> refreshUnread() async {
+    if (!widget.services.signedIn) {
+      return;
+    }
+    try {
+      final result = await widget.services.api('notifications/unread-count');
+      if (mounted && widget.services.signedIn) {
+        setState(() => unreadCount = result['unreadCount'] as int);
+      }
+    } catch (_) {
+      // Retry on the next foreground refresh.
+    }
+  }
+
   final List<String> feed = [];
   late final PushNotifications push = PushNotifications(widget.services);
   Future<void> openPush() async {
@@ -56,11 +72,18 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  void showNotifications() => setState(() => section = 'notifications');
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     initialize();
+    inboxTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        unawaited(refreshUnread());
+      }
+    });
   }
 
   Future<void> initialize() async {
@@ -68,6 +91,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       widget.services.beforeSessionChange = () =>
           push.disable().catchError((Object _) {});
       await push.initialize(() => unawaited(openPush()), () {
+        unawaited(refreshUnread());
         if (mounted && widget.services.signedIn) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('You have a new notification.')),
@@ -83,6 +107,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> connect() async {
+    unawaited(refreshUnread());
     await push.sync().catchError((Object _) {});
     await openPush();
     await widget.services.startNotifications(
@@ -122,6 +147,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    inboxTimer?.cancel();
     push.dispose();
     widget.services.beforeSessionChange = null;
     WidgetsBinding.instance.removeObserver(this);
@@ -188,7 +214,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         PushInbox(
           services: widget.services,
           push: push,
-          navigate: (target) => setState(() => section = target),
+          onChanged: () => unawaited(refreshUnread()),
         ),
         if (feed.isEmpty)
           const Text('Live messages appear here while the app is active.'),
@@ -206,9 +232,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       spacing: 12,
       children: [
         HomeInfo(openProject: widget.services.openProject),
-        for (final entry in destinations.entries.where(
-          (e) => e.key != 'home',
-        ))
+        for (final entry in destinations.entries.where((e) => e.key != 'home'))
           HomeButton(
             onPressed: () => setState(() => section = entry.key),
             label: entry.value,
@@ -255,15 +279,42 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       ),
       actions: [
         if (widget.services.signedIn)
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () => setState(() => section = 'notifications'),
-            icon: Image.asset(
-              'assets/icons/action_notifications.png',
-              width: 20,
-              height: 20,
-              color: Theme.of(context).colorScheme.primary,
-              excludeFromSemantics: true,
+          Semantics(
+            label: 'Notifications',
+            hint: unreadCount > 0 ? '$unreadCount unread notifications' : null,
+            button: true,
+            onTap: showNotifications,
+            child: ExcludeSemantics(
+              child: IconButton(
+                tooltip: 'Notifications',
+                onPressed: showNotifications,
+                padding: EdgeInsets.zero,
+                icon: SizedBox.square(
+                  dimension: 48,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/icons/action_notifications.png',
+                        width: 20,
+                        height: 20,
+                        color: Theme.of(context).colorScheme.primary,
+                        excludeFromSemantics: true,
+                      ),
+                      if (unreadCount > 0)
+                        PositionedDirectional(
+                          top: 4,
+                          end: 4,
+                          child: Badge(
+                            label: Text(
+                              unreadCount > 99 ? '99+' : '$unreadCount',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         PopupMenuButton<ThemeMode>(

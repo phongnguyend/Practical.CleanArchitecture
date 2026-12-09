@@ -44,7 +44,7 @@ test.each(["Mobile Push", "Web Push"])("%s validates fields and queues trimmed c
   await fireEvent.changeText(screen.getByLabelText("Message"), " Details ");
   await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
   await waitFor(() => expect(api).toHaveBeenCalledWith(path, "POST", {
-    title: "Update", body: "Details", section: "notifications",
+    title: "Update", body: "Details",
   }));
   expect(screen.getByText("Message queued successfully.")).toBeTruthy();
 });

@@ -21,12 +21,14 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
       subject = TextEditingController(),
       body = TextEditingController();
   bool busy = false;
-  String error = '', message = '', section = 'notifications';
+  String error = '', message = '';
   Map<String, dynamic>? info;
   bool get webPush => widget.channel == 'webpush';
   bool get push => widget.channel == 'mobilepush' || webPush;
   bool get email => widget.channel == 'email';
-  String get name => webPush ? 'Web Push' : push
+  String get name => webPush
+      ? 'Web Push'
+      : push
       ? 'Mobile Push'
       : email
       ? 'Email'
@@ -104,11 +106,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
         path,
         method: 'POST',
         body: push
-            ? {
-                'title': subject.text.trim(),
-                'body': body.text.trim(),
-                'section': section,
-              }
+            ? {'title': subject.text.trim(), 'body': body.text.trim()}
             : {
                 'from': from.text.trim(),
                 'recipient': recipient.text.trim(),
@@ -128,7 +126,9 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
     children: [
       Text(name, style: Theme.of(context).textTheme.titleLarge),
       Text(
-        webPush ? 'Queue a notification for your own subscribed browsers.' : push
+        webPush
+            ? 'Queue a notification for your own subscribed browsers.'
+            : push
             ? 'Queue a notification for your own registered devices.'
             : 'Queue a message for delivery by the existing $name worker.',
       ),
@@ -174,25 +174,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
         maxLines: 6,
         decoration: const InputDecoration(labelText: 'Message'),
       ),
-      if (push)
-        DropdownButtonFormField<String>(
-          initialValue: section,
-          decoration: const InputDecoration(labelText: 'Destination'),
-          items: [
-            for (final value in [
-              'notifications',
-              'home',
-              'products',
-              'files',
-              'users',
-              'roles',
-              webPush ? 'configurationgroups' : 'configurationentries',
-              webPush ? 'auditlogs' : 'auditlogentries',
-            ])
-              DropdownMenuItem(value: value, child: Text(value)),
-          ],
-          onChanged: busy ? null : (value) => setState(() => section = value!),
-        ),
+      if (push) const Text('Push notifications open the Notifications screen.'),
       FilledButton.icon(
         onPressed: busy || info == null ? null : queue,
         icon: const Icon(Icons.send_outlined),

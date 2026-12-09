@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.classifiedads.mobile.R
@@ -111,12 +112,21 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     actions = {
                         if (model.signedIn) {
                             IconButton(onClick = { model.section = "notifications" }) {
-                                Icon(
-                                    painterResource(R.drawable.action_notifications),
-                                    contentDescription = "Notifications",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painterResource(R.drawable.action_notifications),
+                                        contentDescription = "Notifications",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                    if (model.unreadCount > 0) {
+                                        Badge(modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 3.dp).semantics {
+                                            contentDescription = "${model.unreadCount} unread notifications"
+                                        }) {
+                                            Text(if (model.unreadCount > 99) "99+" else model.unreadCount.toString())
+                                        }
+                                    }
+                                }
                             }
                         }
                         Box {

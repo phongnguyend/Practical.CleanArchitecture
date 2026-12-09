@@ -29,7 +29,7 @@ for (const app of apps) {
     await pending;
     assert.equal(shown.title, 'Configuration changed');
     assert.equal(shown.options.tag, 'message-1');
-    assert.equal(shown.options.data.url, 'https://app.example/home');
+    assert.equal(shown.options.data.url, 'https://app.example/notifications');
   });
   test(`${app}: notification click focuses an existing app window`, async () => {
     const handlers = {};
@@ -49,7 +49,7 @@ for (const app of apps) {
     });
     handlers.notificationclick({ notification: { close() {}, data: { url: 'https://app.example/configurationgroups' } }, waitUntil: promise => { pending = promise; } });
     await pending;
-    assert.equal(navigated, 'https://app.example/configurationgroups');
+    assert.equal(navigated, 'https://app.example/notifications');
     assert.equal(focused, true);
   });
 }
@@ -133,5 +133,27 @@ for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs', 'blaz
     });
     assert.equal(await exports.stopBrowserPush(), 'subscription-id');
     assert.deepEqual(calls, ['unsubscribed', 'closed', 'removed']);
+  });
+}
+
+for (const app of apps) {
+  test(`${app}: clicking a popup opens the delivery acknowledgement route`, async () => {
+    const publicDir = app === 'angular' ? 'src' : app.startsWith('blazor/') ? 'wwwroot' : 'public';
+    const script = fs.readFileSync(path.join(uiRoot, app, publicDir, 'web-push/sw.js'), 'utf8');
+    const handlers = {};
+    const calls = [];
+    let work;
+    const id = '11111111-1111-4111-8111-111111111111';
+    vm.runInNewContext(script, {
+      URL, Response,
+      self: {
+        location: { origin: 'https://app.example' },
+        addEventListener: (name, handler) => { handlers[name] = handler; },
+        clients: { matchAll: async () => [], openWindow: async url => calls.push(['open', url]) },
+      },
+    });
+    handlers.notificationclick({ notification: { close() {}, data: { deliveryId: id } }, waitUntil: value => { work = value; } });
+    await work;
+    assert.deepEqual(calls, [['open', `https://app.example/notifications/open/${id}`]]);
   });
 }

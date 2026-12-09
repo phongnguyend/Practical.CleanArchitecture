@@ -5,7 +5,7 @@ import { disablePush, enablePush, InboxMessage, pushConfigured } from "../../cor
 import { Button, useStyles } from "../../shared/ui/ui";
 import { Pagination } from "../../shared/ui/Pagination";
 
-export default function PushInbox({ navigate }: { navigate: (section: string) => void }) {
+export default function PushInbox({ onChanged }: { onChanged: () => void }) {
   const s = useStyles();
   const [items, setItems] = useState<InboxMessage[]>([]);
   const [error, setError] = useState("");
@@ -28,6 +28,7 @@ export default function PushInbox({ navigate }: { navigate: (section: string) =>
     const data = await api(`notifications/inbox?page=${page}`);
     setItems(data.items);
     setTotal(data.total);
+    onChanged();
   }
   useEffect(() => {
     let active = true;
@@ -58,7 +59,7 @@ export default function PushInbox({ navigate }: { navigate: (section: string) =>
     {items.map((item) => <View key={item.id} style={s.card}>
       <Text style={s.heading}>{item.title}</Text><Text style={s.text}>{item.body}</Text>
       <Text style={s.text}>{new Date(item.createdAt).toLocaleString()} · {item.readAt ? "Read" : "Unread"}</Text>
-      <Button title="Open notification" icon="View" disabled={busy} onPress={() => void run(async () => { await api(`notifications/inbox/${item.id}/read`, "PUT"); navigate(item.section); })} />
+      <Button title="Mark as read" icon="View" disabled={busy || !!item.readAt} onPress={() => void run(async () => { await api(`notifications/inbox/${item.id}/read`, "PUT"); await refresh(); })} />
     </View>)}
     <Pagination page={page} total={total} pageSize={20} busy={busy} itemLabel="notifications" onPage={setPage} />
   </View>;

@@ -8,6 +8,9 @@
       @if (auth.isAuthenticated()) {
         <a class="nav-link" (click)="logout()" href="javascript:void(0)"><app-action-icon action="logout" />Logout</a>
       }
+      @if (auth.isAuthenticated()) {
+        <app-notification-bell />
+      }
       <app-theme-switcher />
     </div>
   </div>

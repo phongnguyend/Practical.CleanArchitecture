@@ -28,7 +28,6 @@ public sealed class WebPushNotificationConfiguration : IEntityTypeConfiguration<
         messages.Property(x => x.UserId).HasMaxLength(200);
         messages.Property(x => x.Title).HasMaxLength(100);
         messages.Property(x => x.Body).HasMaxLength(500);
-        messages.Property(x => x.Section).HasMaxLength(40);
         messages.HasIndex(x => new { x.UserId, x.CreatedAt });
     }
 

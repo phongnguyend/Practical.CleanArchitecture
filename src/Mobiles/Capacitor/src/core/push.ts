@@ -6,13 +6,16 @@ import env from "../environments";
 import { updateNotifications } from "./notifications";
 
 export const pushConfigured = () => Capacitor.isNativePlatform() && import.meta.env.VITE_PUSH_NOTIFICATIONS_ENABLED === "true";
-export type InboxMessage = { id: string; title: string; body: string; section: string; createdAt: string; readAt: string | null };
-const sections = ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogentries", "notifications"];
+export type InboxMessage = { id: string; title: string; body: string; messageType: string; jsonPayload: string | null; createdAt: string; readAt: string | null };
 export function pushTarget(data: Record<string, unknown> | undefined) {
   if (typeof data?.notificationId !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.notificationId)) {
     return undefined;
   }
-  return { id: data.notificationId, section: typeof data.section === "string" && sections.includes(data.section) ? data.section : "notifications" };
+  return {
+    id: data.notificationId,
+    section: "notifications",
+    ...(typeof data.deliveryId === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.deliveryId) ? { deliveryId: data.deliveryId } : {}),
+  };
 }
 export async function pushApi(path: string, method = "GET", body?: unknown) {
   const response = await fetch(`${env.ResourceServer.Endpoint}notifications/${path}`, {
@@ -105,6 +108,17 @@ export async function consumePush() {
   }
   const target = pending;
   pending = undefined;
-  await pushApi(`inbox/${target.id}/read`, "PUT").catch(() => undefined);
+  await acknowledgePushOpen(target.deliveryId);
   return target.section === "auditlogentries" ? "auditlogs" : target.section;
+}
+
+export async function acknowledgePushOpen(id: string | undefined) {
+  if (!isAuthenticated() || !id || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return;
+  }
+  try {
+    await pushApi(`mobilepush/deliveries/${id}/opened`, "PUT");
+  } catch {
+    // Tracking must not prevent opening Notifications.
+  }
 }

@@ -1,5 +1,6 @@
-using ClassifiedAds.Infrastructure.Notification.WebPush;
+using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Infrastructure.Notification.MobilePush;
+using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Modules.AuditLog.Endpoints;
 using ClassifiedAds.Modules.Configuration.Endpoints;
 using ClassifiedAds.Modules.Identity.Endpoints;
@@ -14,6 +15,7 @@ public static class DependencyInjection
     public static void MapApplicationEndpoints(this WebApplication app)
     {
         MobilePushEndpoints.Map(app);
+        NotificationEndpoints.Map(app);
         WebPushEndpoints.Map(app);
         ClassifiedAds.WebAPI.Endpoints.NotificationPlaygroundEndpoints.Map(app);
         AuditLogEntriesEndpoints.Map(app);

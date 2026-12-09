@@ -15,12 +15,12 @@ public sealed class NotificationTargetTests
     }
 
     [Theory]
-    [InlineData("products", "products")]
-    [InlineData("auditlogentries", "auditlogentries")]
+    [InlineData("products", "notifications")]
+    [InlineData("auditlogentries", "notifications")]
     [InlineData("https://example.com", "notifications")]
     [InlineData("../users", "notifications")]
     [InlineData(null, "notifications")]
-    public void OnlyKnownSectionsAreAccepted(string? section, string expected)
+    public void EveryPushOpensNotifications(string? section, string expected)
     {
         Assert.Equal(expected, NotificationTarget.Parse("11111111-1111-4111-8111-111111111111", section)!.Section);
     }

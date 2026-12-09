@@ -44,12 +44,13 @@ const iconNames = {
   selector: "app-action-icon",
   standalone: true,
   imports: [NgIcon],
-  template: `<ng-icon [name]="iconName" size="16" class="me-1" aria-hidden="true" />`,
+  template: `<ng-icon [name]="iconName" size="16" [class.me-1]="!iconOnly" aria-hidden="true" />`,
   styles: [":host { display: inline-flex; align-items: center; vertical-align: middle; }"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionIconComponent {
   @Input({ required: true }) action: ActionIconName;
+  @Input() iconOnly = false;
 
   get iconName(): (typeof iconNames)[ActionIconName] {
     return iconNames[this.action];

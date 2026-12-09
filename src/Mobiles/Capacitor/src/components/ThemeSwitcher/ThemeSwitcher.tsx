@@ -85,7 +85,7 @@ const ThemeSwitcher = () => {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="theme-switcher-trigger"
+        className="header-icon-button"
         title={`Theme: ${theme}`}
         aria-label={`Theme: ${theme}. Choose appearance`}
       >

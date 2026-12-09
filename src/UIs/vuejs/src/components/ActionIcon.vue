@@ -1,5 +1,5 @@
 <template>
-  <component :is="icon" :size="16" class="me-1 align-middle" aria-hidden="true" />
+  <component :is="icon" :size="16" class="align-middle" :class="{ 'me-1': !iconOnly }" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
@@ -23,6 +23,6 @@ const icons = {
   view: Eye,
 }
 
-const props = defineProps<{ action: keyof typeof icons }>()
+const props = defineProps<{ action: keyof typeof icons; iconOnly?: boolean }>()
 const icon = computed(() => icons[props.action])
 </script>

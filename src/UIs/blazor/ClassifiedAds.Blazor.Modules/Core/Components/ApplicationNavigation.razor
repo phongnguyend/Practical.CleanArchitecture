@@ -1,7 +1,8 @@
+@using ClassifiedAds.Blazor.Modules.Notifications
 <nav aria-label="Main navigation" class="application-nav">
     <div class="application-header">
         <a class="navbar-brand" href="/">@Title</a>
-        <div class="application-utilities">@Authentication<ThemeSwitcher /></div>
+        <div class="application-utilities">@Authentication<AuthorizeView><Authorized><NotificationBell /></Authorized></AuthorizeView><ThemeSwitcher /></div>
     </div>
     <ul class="nav nav-tabs application-tabs">
         @foreach (var item in Items)

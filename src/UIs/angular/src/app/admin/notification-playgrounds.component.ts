@@ -4,7 +4,6 @@ import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 import { environment } from "../../environments/environment";
-import * as browser from "../../web-push";
 import { ActionIconComponent } from "../shared/action-icon.component";
 
 interface QueueItem { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number; createdAt: string; }
@@ -16,11 +15,6 @@ interface QueueItem { pending?: number; completed?: number; failed?: number; id:
 })
 export class NotificationPlaygroundsComponent implements OnChanges {
   @Input() channel = "email";
-  section = "notifications";
-  readonly mobileDestinations = ["notifications", "home", "products", "files", "users", "roles", "configurationentries", "auditlogentries"];
-  get destinations(): string[] {
-    return this.channel === "webpush" ? ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs"] : this.mobileDestinations;
-  }
   get push(): boolean {
     return this.channel === "mobilepush" || this.channel === "webpush";
   }
@@ -45,11 +39,7 @@ export class NotificationPlaygroundsComponent implements OnChanges {
   ngOnChanges(): void {
     this.from = this.recipient = this.subject = this.body = "";
     this.success.set("");
-    this.section = this.channel === "webpush" ? "home" : "notifications";
     void this.refresh();
-    if (this.channel === "webpush") {
-      void this.loadBrowser();
-    }
   }
   async refresh(): Promise<void> {
     try {
@@ -57,44 +47,6 @@ export class NotificationPlaygroundsComponent implements OnChanges {
       this.error.set("");
     } catch {
       this.error.set("Unable to load the queue. Please try again.");
-    }
-  }
-  browserStatus = signal("");
-  browserKey = signal("");
-  async loadBrowser(): Promise<void> {
-    try {
-      const status = await firstValueFrom(this.http.get<{ enabled: boolean; publicKey: string }>(environment.ResourceServer.Endpoint + "notifications/webpush/status"));
-      this.browserKey.set(status.enabled && browser.supported() && Notification.permission !== "denied" ? status.publicKey : "");
-      this.browserStatus.set(status.enabled ? await browser.prepare() : "Browser push delivery is disabled. Configure the VAPID provider to enable it.");
-    } catch (error) {
-      this.browserKey.set("");
-      this.browserStatus.set(error instanceof Error ? `Unable to load browser notification settings. ${error.message}` : "Unable to load browser notification settings.");
-    }
-  }
-  async changeBrowser(enable: boolean): Promise<void> {
-    this.busy.set(true);
-    try {
-      const url = environment.ResourceServer.Endpoint + "notifications/webpush/subscriptions";
-      if (enable) {
-        const subscription = await browser.subscribe(this.browserKey());
-        try {
-          const response = await firstValueFrom(this.http.post<{ id: string }>(url, subscription));
-          browser.saveRegistration(response.id);
-        } catch (error) {
-          await browser.stopBrowserPush();
-          throw error;
-        }
-      } else {
-        const id = await browser.stopBrowserPush();
-        if (id) {
-          await firstValueFrom(this.http.delete(url + "/" + id));
-        }
-      }
-      await this.loadBrowser();
-    } catch (error) {
-      this.browserStatus.set(error instanceof Error ? `Could not update browser notifications. ${error.message}` : "Could not update browser notifications.");
-    } finally {
-      this.busy.set(false);
     }
   }
   async queue(): Promise<void> {
@@ -114,7 +66,8 @@ export class NotificationPlaygroundsComponent implements OnChanges {
     this.busy.set(true);
     this.error.set("");
     try {
-      const result = await firstValueFrom(this.http.post<{ id: string }>(this.url, this.push ? { title: this.subject.trim(), body: this.body.trim(), section: this.section } : { from: this.from.trim(), recipient: this.recipient.trim(), subject: this.subject.trim(), body: this.body.trim() }));
+      const result = await firstValueFrom(this.http.post<{ id: string }>(this.url, this.push ? { title: this.subject.trim(), body: this.body.trim() } : { from: this.from.trim(), recipient: this.recipient.trim(), subject: this.subject.trim(), body: this.body.trim() }));
+      window.dispatchEvent(new Event("notifications-changed"));
       this.success.set(`Message queued. ID: ${result.id}`);
       await this.refresh();
     } catch {

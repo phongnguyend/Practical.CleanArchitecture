@@ -24,6 +24,38 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
     }
 
     @Test
+    public void playgroundMessageAppearsInNotificationInbox() {
+        openAdmin();
+        click("Mobile Push");
+        awaitLabel("Title");
+        scrollToText("Queue message");
+        waitFor("Mobile Push queue is ready", () -> button("Queue message").isEnabled());
+        Assume.assumeTrue("Use the Fake provider or explicitly enable live push delivery",
+            contains("Fake") || "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));
+        String title = "Inbox UI " + app + " " + System.currentTimeMillis();
+        scrollToText("Title");
+        enterText(0, title);
+        enterText(1, "Independent inbox message verification.");
+        scrollToText("Queue message");
+        click("Queue message");
+        waitFor("The playground creates the message", () -> contains("Message queued"));
+        openNotifications();
+        scrollToText("Refresh inbox");
+        waitFor("Inbox is ready", () -> button("Refresh inbox").isEnabled());
+        click("Refresh inbox");
+        scrollToText(title);
+        assertTrue("Push playground messages are available in the shared inbox", contains(title));
+        scrollToText("Mark as read");
+        click("Mark as read");
+        scrollToText("Refresh inbox");
+        waitFor("Read status has been refreshed", () -> button("Refresh inbox").isEnabled());
+        scrollToText("Mark as read");
+        assertFalse("The inbox message is marked read", button("Mark as read").isEnabled());
+        assertFalse("Marking read does not navigate to another feature", contains("Recent messages"));
+        capture("notification-inbox-read");
+    }
+
+    @Test
     public void mobilePushReachesAndroidNotificationTray() throws Exception {
         Assume.assumeTrue("Enable with -IncludePushDelivery; sends to the signed-in user's mobile devices",
             "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));

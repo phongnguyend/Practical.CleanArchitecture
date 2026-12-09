@@ -13,7 +13,9 @@ app { display: block; }
 .card, .modal-content, .form-control, .table { color: var(--app-text); background: var(--app-surface); border-color: var(--app-border); }
 .card { margin-bottom: 1rem; }
 .theme-switcher { position: relative; }
-.theme-switcher summary { cursor: pointer; padding: .5rem; border: 1px solid var(--app-border); border-radius: .35rem; list-style: none; }
+.header-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--app-border); border-radius: .5rem; color: var(--app-text); background: var(--app-surface); cursor: pointer; list-style: none; }
+.header-icon-button::-webkit-details-marker { display: none; }
+.header-icon-button:hover { color: var(--app-text); background: var(--app-bg); }
 .theme-options { position: absolute; right: 0; top: 100%; z-index: 1100; display: grid; gap: .25rem; padding: .5rem; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: .5rem; box-shadow: 0 4px 16px #0002; }
 .playground-form { display: grid; gap: 1rem; max-width: 720px; }
 .playground-actions, .admin-links { display: flex; flex-wrap: wrap; gap: .75rem; }

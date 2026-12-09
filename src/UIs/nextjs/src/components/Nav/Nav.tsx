@@ -4,6 +4,7 @@ import Link from "next/link";
 import classes from "./Nav.module.css";
 import { usePathname } from "next/navigation";
 import ActionIcon from "../ActionIcon/ActionIcon";
+import NotificationBell from "../../containers/Notifications/NotificationBell";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
 
 interface NavProps {
@@ -50,6 +51,7 @@ const Nav = ({ isAuthenticated }: NavProps) => {
               <ActionIcon action="logout" /> Logout
             </Link>
           ) : null}
+          {isAuthenticated ? <NotificationBell /> : null}
           <ThemeSwitcher />
         </div>
       </div>

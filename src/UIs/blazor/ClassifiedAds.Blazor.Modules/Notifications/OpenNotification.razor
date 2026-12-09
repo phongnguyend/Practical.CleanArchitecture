@@ -1,0 +1,31 @@
+@page "/notifications/open/{DeliveryId:guid}"
+@attribute [Authorize]
+@using System.Threading.Tasks
+@inject NotificationInboxService Service
+@inject NavigationManager Navigation
+
+<p role="status">Opening notification...</p>
+
+@code {
+    [Parameter]
+    public Guid DeliveryId { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            await Service.MarkPushOpenedAsync(DeliveryId.ToString());
+        }
+        catch
+        {
+            // Tracking failure must not prevent opening Notifications.
+        }
+
+        Navigation.NavigateTo("notifications", replace: true);
+    }
+}
