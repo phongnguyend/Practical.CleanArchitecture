@@ -23,7 +23,7 @@ module.exports = ({ config }) => {
     ...config,
     android: { ...config.android, ...(android ? { googleServicesFile: androidFile } : {}) },
     ios: { ...config.ios, infoPlist: { ...config.ios?.infoPlist, NSFaceIDUsageDescription: "Unlock your Classified Ads session with Face ID." }, ...(ios ? { googleServicesFile: iosFile } : {}) },
-    extra: { ...config.extra, sentry, push: { android: push && android, ios: push && ios }, crashlytics: { android: allowed && android, ios: allowed && ios } },
+    extra: { ...config.extra, sentry, push: { android: push && android, ios: push && ios }, crashlytics: { android: allowed && android, ios: allowed && ios }, crashlyticsPlayground: process.env.CRASHLYTICS_PLAYGROUND_ENABLED === "true" },
     plugins: [
       ...(config.plugins || []),
       ...(sentry.SENTRY_ENABLED ? [["@sentry/react-native/expo", { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT, disableAutoUpload: process.env.SENTRY_DISABLE_AUTO_UPLOAD === "true" || !(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT) }]] : []),

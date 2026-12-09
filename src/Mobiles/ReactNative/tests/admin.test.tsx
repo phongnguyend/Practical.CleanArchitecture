@@ -1,11 +1,18 @@
 import React from "react";
 import { expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import AdminScreen from "../src/features/admin/AdminScreen";
+import { crashForTest, crashlyticsAvailable, recordCrashlyticsTest } from "../src/core/diagnostics/crash-reporting";
 import { api } from "../src/core/network/api";
 import NotificationPlaygrounds from "../src/features/admin/NotificationPlaygrounds";
 
 jest.mock("../src/core/network/api", () => ({ api: jest.fn() }));
+jest.mock("../src/core/diagnostics/crash-reporting", () => ({
+  crashlyticsAvailable: jest.fn(() => false),
+  recordCrashlyticsTest: jest.fn(),
+  crashForTest: jest.fn(),
+}));
 
 test.each(["email", "sms"] as const)("%s playground validates fields and queues trimmed data", async (channel) => {
   jest.mocked(api).mockClear();
@@ -60,8 +67,38 @@ test("nested tabs remain available and identify the selected channel", async () 
     await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
     expect(screen.getByRole("tab", { name: "Playgrounds", selected: true })).toBeTruthy();
     expect(screen.getByRole("tab", { name: label, selected: true })).toBeTruthy();
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
   }
   await fireEvent.press(screen.getByRole("tab", { name: "Playgrounds" }));
   expect(screen.getByRole("tab", { name: "Web Push", selected: true })).toBeTruthy();
+});
+
+test("Crashlytics playground does not offer executable actions without reporting", async () => {
+  jest.mocked(api).mockImplementation(async () => ({ provider: "Fake", items: [] }));
+  await render(<AdminScreen />);
+  await fireEvent.press(screen.getByRole("tab", { name: "Crashlytics" }));
+  expect(screen.getByRole("tab", { name: "Crashlytics", selected: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Record non-fatal test report" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Trigger test crash" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Queue message" })).toBeNull();
+});
+
+test("Crashlytics records a non-fatal test without crashing and requires confirmation for a crash", async () => {
+  jest.mocked(crashlyticsAvailable).mockReturnValue(true);
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  try {
+    await render(<AdminScreen />);
+    await fireEvent.press(screen.getByRole("tab", { name: "Crashlytics" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Record non-fatal test report" }));
+    expect(recordCrashlyticsTest).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Trigger test crash" }));
+    expect(crashForTest).not.toHaveBeenCalled();
+    const actions = alert.mock.calls[0][2];
+    expect(actions?.find(action => action.text === "Cancel")?.style).toBe("cancel");
+    actions?.find(action => action.text === "Confirm crash")?.onPress?.();
+    expect(crashForTest).toHaveBeenCalledTimes(1);
+  } finally {
+    alert.mockRestore();
+    jest.mocked(crashlyticsAvailable).mockReturnValue(false);
+  }
 });

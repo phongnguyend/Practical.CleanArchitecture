@@ -6,6 +6,7 @@ param(
     [switch]$IncludeCrud,
     [switch]$IncludePdf,
     [switch]$IncludePushDelivery,
+    [switch]$IncludeCrashlyticsReports,
     [ValidateRange(1, 10)]
     [int]$Fingerprint = 1,
     [int]$FingerprintId = 0,
@@ -73,7 +74,8 @@ $arguments = @('-p', (Join-Path $PSScriptRoot 'android'), 'connectedDebugAndroid
     "-Pandroid.testInstrumentationRunnerArguments.runId=$run",
     "-Pandroid.testInstrumentationRunnerArguments.includeCrud=$($IncludeCrud.IsPresent.ToString().ToLowerInvariant())",
     "-Pandroid.testInstrumentationRunnerArguments.includePdf=$($IncludePdf.IsPresent.ToString().ToLowerInvariant())",
-    "-Pandroid.testInstrumentationRunnerArguments.includePushDelivery=$($IncludePushDelivery.IsPresent.ToString().ToLowerInvariant())")
+    "-Pandroid.testInstrumentationRunnerArguments.includePushDelivery=$($IncludePushDelivery.IsPresent.ToString().ToLowerInvariant())",
+    "-Pandroid.testInstrumentationRunnerArguments.includeCrashlyticsReports=$($IncludeCrashlyticsReports.IsPresent.ToString().ToLowerInvariant())")
 $env:ANDROID_HOME = $sdk
 $exitCode = 1
 $previousErrorPreference = $ErrorActionPreference

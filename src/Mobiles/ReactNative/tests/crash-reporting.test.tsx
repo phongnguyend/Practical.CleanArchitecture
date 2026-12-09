@@ -1,8 +1,8 @@
 jest.mock("@sentry/react-native", () => ({ init: jest.fn(), captureException: jest.fn(), wrap: jest.fn() }));
 import { expect, jest, test } from "@jest/globals";
 import Constants from "expo-constants";
-import { initializeCrashReporting, recordUnexpectedError } from "../src/core/diagnostics/crash-reporting";
-import { recordError, setCrashlyticsCollectionEnabled } from "@react-native-firebase/crashlytics";
+import { crashForTest, initializeCrashReporting, recordCrashlyticsTest, recordUnexpectedError } from "../src/core/diagnostics/crash-reporting";
+import { crash, recordError, setCrashlyticsCollectionEnabled } from "@react-native-firebase/crashlytics";
 
 jest.mock("expo-constants", () => ({ __esModule: true, default: {
   expoConfig: { extra: { crashlytics: { android: false } } },
@@ -13,6 +13,7 @@ jest.mock("@react-native-firebase/crashlytics", () => ({
   setAttribute: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
   setCrashlyticsCollectionEnabled: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
   recordError: jest.fn(),
+  crash: jest.fn(),
 }));
 
 test("unconfigured and debug builds do not enable reporting; release reports omit messages", async () => {
@@ -39,7 +40,17 @@ test("unconfigured and debug builds do not enable reporting; release reports omi
     cancellation.name = "AbortError";
     recordUnexpectedError(cancellation);
     expect(recordError).toHaveBeenCalledTimes(1);
+    expect(() => crashForTest()).toThrow("debug build");
+    expect(crash).not.toHaveBeenCalled();
+    recordCrashlyticsTest();
+    expect(jest.mocked(recordError).mock.calls[1][1].message).toBe("Crashlytics playground test");
+    Constants.expoConfig!.extra!.crashlyticsPlayground = true;
+    Object.defineProperty(globalThis, "__DEV__", { value: true, writable: true });
+    await initializeCrashReporting();
+    crashForTest();
+    expect(crash).toHaveBeenCalledTimes(1);
   } finally {
+    delete Constants.expoConfig!.extra!.crashlyticsPlayground;
     Object.defineProperty(globalThis, "__DEV__", { value: oldDebug, writable: true });
   }
 });

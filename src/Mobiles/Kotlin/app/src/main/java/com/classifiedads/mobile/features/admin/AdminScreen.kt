@@ -18,7 +18,7 @@ fun AdminScreen(model: WorkspaceViewModel) {
             PlaygroundTab("Playgrounds", page != "admin", Modifier.weight(1f)) { page = "webpush" }
         }
         if (page != "admin") {
-            for (channels in listOf("webpush" to "Web Push", "mobilepush" to "Mobile Push", "email" to "Email", "sms" to "SMS").chunked(2)) {
+            for (channels in listOf("webpush" to "Web Push", "mobilepush" to "Mobile Push", "email" to "Email", "sms" to "SMS", "crashlytics" to "Crashlytics").chunked(2)) {
                 Row(Modifier.fillMaxWidth()) {
                     for ((channel, label) in channels) {
                         PlaygroundTab(label, page == channel, Modifier.weight(1f)) { page = channel }
@@ -26,7 +26,9 @@ fun AdminScreen(model: WorkspaceViewModel) {
                 }
             }
         }
-        if (page == "admin" || page == "playgrounds") {
+        if (page == "crashlytics") {
+            CrashlyticsPlayground()
+        } else if (page == "admin" || page == "playgrounds") {
             Text(if (page == "admin") "Admin" else "Playgrounds", style = MaterialTheme.typography.titleLarge)
             Text("Choose a playground to inspect its queue and compose a message.")
         } else {

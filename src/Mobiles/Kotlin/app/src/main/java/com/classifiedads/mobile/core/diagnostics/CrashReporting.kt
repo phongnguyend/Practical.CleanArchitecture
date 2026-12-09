@@ -11,6 +11,18 @@ import java.util.concurrent.CancellationException
 object CrashReporting {
     private var client: FirebaseCrashlytics? = null
 
+    val available: Boolean get() = client != null
+
+    fun recordTest() {
+        checkNotNull(client) { "Crashlytics is not enabled for this build." }
+            .recordException(IllegalStateException("Crashlytics playground test"))
+    }
+
+    fun crashForTest(): Nothing {
+        check(BuildConfig.DEBUG && available) { "Test crashes require a Crashlytics-enabled debug build." }
+        throw IllegalStateException("Crashlytics playground test crash")
+    }
+
     fun initialize(context: Context) {
         if (BuildConfig.SENTRY_ENABLED && BuildConfig.SENTRY_DSN.isNotBlank() && !BuildConfig.DEBUG) {
             SentryAndroid.init(context) { options ->

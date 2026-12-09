@@ -67,6 +67,65 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         awaitLabel("Playgrounds");
     }
 
+    private void openCrashlytics() {
+        openPlaygrounds();
+        scrollToControl("Crashlytics");
+        click("Crashlytics");
+        scrollToControl("Record non-fatal test report");
+    }
+
+    @Test
+    public void crashlyticsPlaygroundReplacesNotificationQueue() {
+        openCrashlytics();
+        assertNull("Crashlytics is not a notification queue", find("Queue message"));
+        boolean available = button("Record non-fatal test report").isEnabled();
+        assertEquals("Disabled reporting is explained in the playground", !available,
+            contains("Crashlytics is not enabled for this build."));
+        UiObject2 crash = find("Trigger test crash");
+        if (crash != null) {
+            assertEquals("The crash action requires Crashlytics", available, actionable(crash).isEnabled());
+        }
+        capture("crashlytics-playground");
+        click("Playgrounds");
+        assertDefaultPlayground();
+    }
+
+    @Test
+    public void crashlyticsRecordsNonFatalTestReport() {
+        Assume.assumeTrue("Enable with -IncludeCrashlyticsReports; queues a synthetic Firebase report",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includeCrashlyticsReports")));
+        openCrashlytics();
+        String record = "Record non-fatal test report";
+        assertTrue("Install a Crashlytics-enabled build to test recording", button(record).isEnabled());
+        click(record);
+        awaitLabel("Test report recorded locally. Check Firebase for delivery.");
+        assertEquals("Recording a non-fatal report leaves the app open", packageName, device.getCurrentPackageName());
+        capture("crashlytics-non-fatal-report");
+    }
+
+    @Test
+    public void crashlyticsTestCrashCanBeCancelled() {
+        openCrashlytics();
+        UiObject2 crash = find("Trigger test crash");
+        Assume.assumeTrue("Requires a Crashlytics-enabled development build with the test crash action",
+            crash != null && actionable(crash).isEnabled());
+        click("Trigger test crash");
+        String warning = "Crash this app now? Reopen it to send the test report.";
+        awaitLabel(warning);
+        capture("crashlytics-crash-confirmation");
+        waitFor("Clickable Cancel in the crash confirmation", () -> {
+            UiObject2 cancel = findPattern("(?i)^Cancel$");
+            if (cancel == null) {
+                return false;
+            }
+            actionable(cancel).click();
+            return true;
+        });
+        waitFor("Crash confirmation closes without terminating the app", () ->
+            !contains(warning) && packageName.equals(device.getCurrentPackageName())
+                && find("Record non-fatal test report") != null);
+    }
+
     @Test
     public void playgroundsTabReturnsToWebPush() {
         openPlaygrounds();

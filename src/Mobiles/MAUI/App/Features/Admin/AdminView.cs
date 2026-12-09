@@ -1,3 +1,4 @@
+using ClassifiedAds.Mobile.Core;
 using ClassifiedAds.Mobile.Shared;
 
 namespace ClassifiedAds.Mobile.Features.Admin;
@@ -33,7 +34,7 @@ public sealed class AdminView : ContentView
         {
             var tabs = new Grid
             {
-                RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto), new(GridLength.Auto) },
+                RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto) },
                 ColumnDefinitions = new ColumnDefinitionCollection
                 {
                     new(GridLength.Star), new(GridLength.Star)
@@ -43,10 +44,17 @@ public sealed class AdminView : ContentView
             tabs.Add(Tab("Web Push", "notifications", "webpush", page == "webpush"), 0);
             tabs.Add(Tab("Email", "mail", "email", page == "email"), 0, 1);
             tabs.Add(Tab("SMS", "notifications", "sms", page == "sms"), 1, 1);
+            var crashlytics = Tab("Crashlytics", "configuration", "crashlytics", page == "crashlytics");
+            Grid.SetColumnSpan(crashlytics, 2);
+            tabs.Add(crashlytics, 0, 2);
             content.Add(tabs);
         }
 
-        if (page != "admin" && page != "playgrounds")
+        if (page == "crashlytics")
+        {
+            RenderCrashlytics();
+        }
+        else if (page != "admin" && page != "playgrounds")
         {
             content.Add(new NotificationPlaygrounds(services, page));
         }
@@ -55,6 +63,47 @@ public sealed class AdminView : ContentView
             content.Add(Ui.Text(page == "admin" ? "Admin" : "Playgrounds", true));
             content.Add(Ui.Text("Choose a playground to inspect its queue and compose a message."));
         }
+    }
+
+    private void RenderCrashlytics()
+    {
+        content.Add(Ui.Text("Crashlytics", true));
+        var status = Ui.Text(CrashReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
+        var record = Ui.Button("Record non-fatal test report", "configuration", () =>
+        {
+            try
+            {
+                CrashReporting.RecordTest();
+                status.Text = "Test report recorded locally. Check Firebase for delivery.";
+            }
+            catch (Exception)
+            {
+                status.Text = "Could not record the Crashlytics test report.";
+            }
+
+            return Task.CompletedTask;
+        });
+        record.IsEnabled = CrashReporting.Available;
+        content.Add(record);
+#if DEBUG
+        var crash = Ui.Button("Trigger test crash", "configuration", async () =>
+        {
+            if (await Dialog.Confirm("Crash this app now? Reopen it to send the test report."))
+            {
+                try
+                {
+                    CrashReporting.CrashForTest();
+                }
+                catch (Exception)
+                {
+                    status.Text = "Could not trigger the Crashlytics test crash.";
+                }
+            }
+        }, danger: true);
+        crash.IsEnabled = CrashReporting.Available;
+        content.Add(crash);
+#endif
+        content.Add(status);
     }
 
     private View Tab(string label, string icon, string target, bool selected)

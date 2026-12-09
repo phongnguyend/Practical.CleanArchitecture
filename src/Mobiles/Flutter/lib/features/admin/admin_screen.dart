@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 import 'notification_playgrounds.dart';
+import 'crashlytics_playground.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key, required this.services});
@@ -92,7 +93,15 @@ class _AdminScreenState extends State<AdminScreen> {
               tab('sms', 'SMS', Icons.sms_outlined),
             ],
           ),
-        if (page == 'admin' || page == 'playgrounds') ...[
+        if (page != 'admin')
+          Row(
+            children: [
+              tab('crashlytics', 'Crashlytics', Icons.bug_report_outlined),
+            ],
+          ),
+        if (page == 'crashlytics')
+          const CrashlyticsPlayground()
+        else if (page == 'admin' || page == 'playgrounds') ...[
           Text(
             page == 'admin' ? 'Admin' : 'Playgrounds',
             style: Theme.of(context).textTheme.titleLarge,

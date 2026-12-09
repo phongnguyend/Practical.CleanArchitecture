@@ -1,0 +1,54 @@
+package com.classifiedads.mobile.features.admin
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.classifiedads.mobile.BuildConfig
+import com.classifiedads.mobile.core.diagnostics.CrashReporting
+
+@Composable
+fun CrashlyticsPlayground() {
+    var confirm by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val available = CrashReporting.available
+    Column {
+        Text("Crashlytics", style = MaterialTheme.typography.titleLarge)
+        if (!available) {
+            Text("Crashlytics is not enabled for this build.")
+        }
+        Button(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = {
+            status = try {
+                CrashReporting.recordTest()
+                "Test report recorded locally. Check Firebase for delivery."
+            } catch (_: Exception) {
+                "Could not record the Crashlytics test report."
+            }
+        }) { Text("Record non-fatal test report") }
+        if (BuildConfig.DEBUG) {
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = { confirm = true }) { Text("Trigger test crash") }
+        }
+        if (status.isNotEmpty()) {
+            Text(status)
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Trigger test crash") },
+            text = { Text("Crash this app now? Reopen it to send the test report.") },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { CrashReporting.crashForTest() }) { Text("Confirm crash") } },
+        )
+    }
+}

@@ -9,8 +9,29 @@ import 'package:flutter/foundation.dart';
 class CrashReporting {
   static FirebaseCrashlytics? _client;
 
+  static bool get available => _client != null;
+
+  static Future<void> recordTest() async {
+    final client = _client;
+    if (client == null) {
+      throw StateError('Crashlytics is not enabled for this build.');
+    }
+    await client.recordError('Crashlytics playground test', StackTrace.current);
+  }
+
+  static void crashForTest() {
+    if (!kDebugMode || _client == null) {
+      throw StateError(
+        'Test crashes require a Crashlytics-enabled debug build.',
+      );
+    }
+    _client!.crash();
+  }
+
   static Future<void> initialize() async {
-    if ((!const bool.fromEnvironment('CRASHLYTICS_ENABLED') && !const bool.fromEnvironment('PUSH_NOTIFICATIONS_ENABLED')) || kIsWeb) {
+    if ((!const bool.fromEnvironment('CRASHLYTICS_ENABLED') &&
+            !const bool.fromEnvironment('PUSH_NOTIFICATIONS_ENABLED')) ||
+        kIsWeb) {
       return;
     }
     await Firebase.initializeApp(
