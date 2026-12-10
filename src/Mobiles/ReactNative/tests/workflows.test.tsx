@@ -9,6 +9,14 @@ import { router } from "expo-router";
 import { api, upload } from "../src/core/services";
 import App from "../src/features/workspace/WorkspaceScreen";
 
+jest.mock("../src/core/diagnostics/crashlytics", () => ({
+  crashlyticsAvailable: () => false,
+}));
+
+jest.mock("../src/core/diagnostics/sentry", () => ({
+  sentryAvailable: () => false,
+}));
+
 jest.mock("../src/core/notifications/push", () => ({
   initializePush: jest.fn(async () => {}),
   syncPush: jest.fn(async () => {}),

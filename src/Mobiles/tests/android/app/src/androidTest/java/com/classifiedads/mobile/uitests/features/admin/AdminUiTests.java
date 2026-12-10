@@ -67,6 +67,122 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         awaitLabel("Playgrounds");
     }
 
+    private void openCrashlytics() {
+        openPlaygrounds();
+        scrollToControl("Crashlytics");
+        click("Crashlytics");
+        scrollToControl("Record non-fatal test report");
+    }
+
+    @Test
+    public void crashlyticsPlaygroundReplacesNotificationQueue() {
+        openCrashlytics();
+        assertNull("Crashlytics is not a notification queue", find("Queue message"));
+        boolean available = button("Record non-fatal test report").isEnabled();
+        assertEquals("Disabled reporting is explained in the playground", !available,
+            contains("Crashlytics is not enabled for this build."));
+        UiObject2 crash = find("Trigger test crash");
+        assertNotNull("The crash action is offered next to the test report", crash);
+        assertEquals("The crash action requires Crashlytics", available, actionable(crash).isEnabled());
+        capture("crashlytics-playground");
+        click("Playgrounds");
+        assertDefaultPlayground();
+    }
+
+    @Test
+    public void crashlyticsRecordsNonFatalTestReport() {
+        Assume.assumeTrue("Enable with -IncludeCrashlyticsReports; queues a synthetic Firebase report",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includeCrashlyticsReports")));
+        openCrashlytics();
+        String record = "Record non-fatal test report";
+        assertTrue("Install a Crashlytics-enabled build to test recording", button(record).isEnabled());
+        click(record);
+        awaitLabel("Test report recorded locally. Check Firebase for delivery.");
+        assertEquals("Recording a non-fatal report leaves the app open", packageName, device.getCurrentPackageName());
+        capture("crashlytics-non-fatal-report");
+    }
+
+    @Test
+    public void crashlyticsTestCrashCanBeCancelled() {
+        openCrashlytics();
+        UiObject2 crash = find("Trigger test crash");
+        Assume.assumeTrue("Requires a build with Crashlytics configured",
+            crash != null && actionable(crash).isEnabled());
+        click("Trigger test crash");
+        String warning = "Crash this app now? Reopen it to send the test report.";
+        awaitLabel(warning);
+        capture("crashlytics-crash-confirmation");
+        waitFor("Clickable Cancel in the crash confirmation", () -> {
+            UiObject2 cancel = findPattern("(?i)^Cancel$");
+            if (cancel == null) {
+                return false;
+            }
+            actionable(cancel).click();
+            return true;
+        });
+        waitFor("Crash confirmation closes without terminating the app", () ->
+            !contains(warning) && packageName.equals(device.getCurrentPackageName())
+                && find("Record non-fatal test report") != null);
+    }
+
+    private void openSentry() {
+        openPlaygrounds();
+        scrollToControl("Sentry");
+        click("Sentry");
+        scrollToControl("Record non-fatal test event");
+    }
+
+    @Test
+    public void sentryPlaygroundReplacesNotificationQueue() {
+        openSentry();
+        assertNull("Sentry is not a notification queue", find("Queue message"));
+        boolean available = button("Record non-fatal test event").isEnabled();
+        assertEquals("Disabled reporting is explained in the playground", !available,
+            contains("Sentry is not enabled for this build."));
+        UiObject2 crash = find("Trigger test crash");
+        assertNotNull("The crash action is offered next to the test event", crash);
+        assertEquals("The crash action requires Sentry", available, actionable(crash).isEnabled());
+        capture("sentry-playground");
+        click("Playgrounds");
+        assertDefaultPlayground();
+    }
+
+    @Test
+    public void sentryRecordsNonFatalTestEvent() {
+        Assume.assumeTrue("Enable with -IncludeSentryReports; queues a synthetic Sentry event",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includeSentryReports")));
+        openSentry();
+        String record = "Record non-fatal test event";
+        assertTrue("Install a build with Sentry configured to test recording", button(record).isEnabled());
+        click(record);
+        awaitLabel("Test event recorded locally. Check Sentry for delivery.");
+        assertEquals("Recording a non-fatal event leaves the app open", packageName, device.getCurrentPackageName());
+        capture("sentry-non-fatal-event");
+    }
+
+    @Test
+    public void sentryTestCrashCanBeCancelled() {
+        openSentry();
+        UiObject2 crash = find("Trigger test crash");
+        Assume.assumeTrue("Requires a build with Sentry configured",
+            crash != null && actionable(crash).isEnabled());
+        click("Trigger test crash");
+        String warning = "Crash this app now? Reopen it to send the test report.";
+        awaitLabel(warning);
+        capture("sentry-crash-confirmation");
+        waitFor("Clickable Cancel in the crash confirmation", () -> {
+            UiObject2 cancel = findPattern("(?i)^Cancel$");
+            if (cancel == null) {
+                return false;
+            }
+            actionable(cancel).click();
+            return true;
+        });
+        waitFor("Crash confirmation closes without terminating the app", () ->
+            !contains(warning) && packageName.equals(device.getCurrentPackageName())
+                && find("Record non-fatal test event") != null);
+    }
+
     @Test
     public void playgroundsTabReturnsToWebPush() {
         openPlaygrounds();

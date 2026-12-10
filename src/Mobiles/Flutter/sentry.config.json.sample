@@ -1,0 +1,6 @@
+{
+  "SENTRY_ENABLED": true,
+  "SENTRY_DSN": "https://PUBLIC_KEY@HOST/PROJECT_ID",
+  "SENTRY_ENVIRONMENT": "development",
+  "SENTRY_RELEASE": "mobile-flutter@1.0.0+1"
+}

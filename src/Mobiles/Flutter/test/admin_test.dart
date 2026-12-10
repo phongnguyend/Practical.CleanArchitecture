@@ -59,6 +59,53 @@ void main() {
       }
       expect(find.text('Queue message'), findsOneWidget);
     }
+    final crashlytics = find.widgetWithText(InkWell, 'Crashlytics');
+    await tester.ensureVisible(crashlytics);
+    await tester.tap(crashlytics);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Crashlytics is not enabled for this build.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Record non-fatal test report'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Trigger test crash'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('Queue message'), findsNothing);
+    final sentry = find.widgetWithText(InkWell, 'Sentry');
+    await tester.ensureVisible(sentry);
+    await tester.tap(sentry);
+    await tester.pumpAndSettle();
+    expect(find.text('Sentry is not enabled for this build.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Record non-fatal test event'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Trigger test crash'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('Queue message'), findsNothing);
     await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
     await tester.pumpAndSettle();
     expect(

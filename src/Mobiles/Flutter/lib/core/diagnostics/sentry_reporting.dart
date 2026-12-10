@@ -1,11 +1,32 @@
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+class SentryPlaygroundTestException implements Exception {
+  const SentryPlaygroundTestException();
+}
+
 class SentryReporting {
+  static bool get available => Sentry.isEnabled;
+
+  static Future<void> record(Object error, StackTrace stack) async {
+    if (Sentry.isEnabled) {
+      await Sentry.captureException(error, stackTrace: stack);
+    }
+  }
+
+  static Future<void> recordTest() async {
+    if (!Sentry.isEnabled) {
+      throw StateError('Sentry is not enabled for this build.');
+    }
+    await Sentry.captureException(
+      const SentryPlaygroundTestException(),
+      stackTrace: StackTrace.current,
+    );
+  }
+
   static Future<void> run(VoidCallback appRunner) async {
     if (const bool.fromEnvironment('SENTRY_ENABLED') &&
-        const String.fromEnvironment('SENTRY_DSN').isNotEmpty &&
-        kReleaseMode) {
+        const String.fromEnvironment('SENTRY_DSN').isNotEmpty) {
       await SentryFlutter.init((options) {
         options.dsn = const String.fromEnvironment('SENTRY_DSN');
         options.environment = const String.fromEnvironment(
@@ -24,6 +45,13 @@ class SentryReporting {
     } else {
       appRunner();
     }
+  }
+
+  static Future<void> crashForTest() async {
+    if (!Sentry.isEnabled) {
+      throw StateError('Sentry is not enabled for this build.');
+    }
+    await SentryFlutter.nativeCrash();
   }
 
   static SentryEvent sanitize(SentryEvent event) {

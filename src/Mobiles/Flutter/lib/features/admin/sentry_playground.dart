@@ -1,0 +1,71 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/diagnostics/sentry_reporting.dart';
+import '../../shared/widgets/app_theme.dart';
+import '../../shared/widgets/record_page.dart';
+
+class SentryPlayground extends StatefulWidget {
+  const SentryPlayground({super.key});
+
+  @override
+  State<SentryPlayground> createState() => _SentryPlaygroundState();
+}
+
+class _SentryPlaygroundState extends State<SentryPlayground> {
+  String status = '';
+  bool busy = false;
+
+  Future<void> record() async {
+    setState(() => busy = true);
+    try {
+      await SentryReporting.recordTest();
+      if (mounted) {
+        setState(
+          () => status =
+              'Test event recorded locally. Check Sentry for delivery.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => status = 'Could not record the Sentry test event.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = SentryReporting.available;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text('Sentry', style: Theme.of(context).textTheme.titleLarge),
+        if (!available) const Text('Sentry is not enabled for this build.'),
+        FilledButton(
+          onPressed: available && !busy ? record : null,
+          child: const Text('Record non-fatal test event'),
+        ),
+        OutlinedButton(
+          style: dangerButtonStyle(context),
+          onPressed: available && !busy
+              ? () async {
+                  if (await confirmAction(
+                        context,
+                        'Crash this app now? Reopen it to send the test report.',
+                      ) &&
+                      mounted) {
+                    await SentryReporting.crashForTest();
+                  }
+                }
+              : null,
+          child: const Text('Trigger test crash'),
+        ),
+        if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
+      ],
+    );
+  }
+}

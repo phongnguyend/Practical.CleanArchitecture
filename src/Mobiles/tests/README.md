@@ -39,6 +39,20 @@ The script locates the standard Android Studio SDK/JDK, forwards the local API/I
 
 ## Coverage
 
+The shared `Admin` feature covers **Playgrounds → Crashlytics** and **Playgrounds → Sentry** on all five apps. The Crashlytics cases verify navigation, the disabled-build explanation, and that the crash confirmation can be cancelled. The cancellation case skips when Crashlytics is not configured. Neither case records a report or confirms a crash. Run just these cases in sequence with `-Feature Admin -TestMethod crashlyticsPlaygroundReplacesNotificationQueue` and `-Feature Admin -TestMethod crashlyticsTestCrashCanBeCancelled`. The Sentry cases (`-Feature Admin -TestMethod sentryPlaygroundReplacesNotificationQueue` and `-TestMethod sentryTestCrashCanBeCancelled`) mirror them: **Record non-fatal test event** and **Trigger test crash** must be enabled exactly when Sentry is configured, and the crash confirmation can be cancelled. The cancellation case skips unless Sentry is active (a configured build of any type). Neither sends an event or crashes. See [Crashlytics setup](../FIREBASE.md) for building a configured client.
+
+Use development Firebase projects for the opt-in case that clicks **Record non-fatal test report**. It queues one synthetic report per app and verifies the local acknowledgement and that the app stays open. It does not verify delivery to Firebase or trigger a crash.
+
+```powershell
+./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Admin -TestMethod crashlyticsRecordsNonFatalTestReport -IncludeCrashlyticsReports
+```
+
+Likewise, use a development Sentry project for the opt-in case that clicks **Record non-fatal test event**. It needs a build with Sentry configured, queues one synthetic event per app, and verifies the local acknowledgement and that the app stays open. It does not verify delivery to Sentry or trigger a crash.
+
+```powershell
+./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Admin -TestMethod sentryRecordsNonFatalTestEvent -IncludeSentryReports
+```
+
 Each app has a JUnit suite (`FlutterUiTest`, `KotlinUiTest`, `ReactNativeUiTest`, `MAUIUiTest`, `CapacitorUiTest`) composed of the same feature groups. Under `android/app/src/androidTest/java/com/classifiedads/mobile/uitests/`:
 
 | Folder | Coverage |

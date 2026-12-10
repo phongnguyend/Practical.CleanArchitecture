@@ -1,8 +1,8 @@
-import { initializeSentry } from "./core/sentry";
+import { initializeSentry } from "./core/diagnostics/sentry";
 initializeSentry();
 import React from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { initializeCrashlytics } from "./core/crashlytics";
+import { initializeCrashlytics } from "./core/diagnostics/crashlytics";
 initializeCrashlytics();
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";

@@ -19,7 +19,7 @@ public static class MauiProgram
             events.AddAndroid(android => android.OnCreate((activity, _) =>
             {
                 Plugin.Firebase.Core.Platforms.Android.CrossFirebase.Initialize(activity, () => Platform.CurrentActivity!);
-                Core.CrashReporting.Initialize();
+                Core.CrashlyticsReporting.Initialize();
             }));
 #elif IOS
             events.AddiOS(ios => ios.WillFinishLaunching((_, _) =>
@@ -28,7 +28,7 @@ public static class MauiProgram
 #if FIREBASE_MESSAGING
                 Plugin.Firebase.CloudMessaging.FirebaseCloudMessagingImplementation.Initialize();
 #endif
-                Core.CrashReporting.Initialize();
+                Core.CrashlyticsReporting.Initialize();
                 return true;
             }));
 #endif

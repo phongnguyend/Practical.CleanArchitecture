@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/diagnostics/crashlytics_reporting.dart';
+import '../../shared/widgets/app_theme.dart';
+import '../../shared/widgets/record_page.dart';
+
+class CrashlyticsPlayground extends StatefulWidget {
+  const CrashlyticsPlayground({super.key});
+
+  @override
+  State<CrashlyticsPlayground> createState() => _CrashlyticsPlaygroundState();
+}
+
+class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
+  String status = '';
+  bool busy = false;
+
+  Future<void> record() async {
+    setState(() => busy = true);
+    try {
+      await CrashlyticsReporting.recordTest();
+      if (mounted) {
+        setState(
+          () => status =
+              'Test report recorded locally. Check Firebase for delivery.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => status = 'Could not record the Crashlytics test report.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = CrashlyticsReporting.available;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text('Crashlytics', style: Theme.of(context).textTheme.titleLarge),
+        if (!available)
+          const Text('Crashlytics is not enabled for this build.'),
+        FilledButton(
+          onPressed: available && !busy ? record : null,
+          child: const Text('Record non-fatal test report'),
+        ),
+        OutlinedButton(
+          style: dangerButtonStyle(context),
+          onPressed: available && !busy
+              ? () async {
+                  if (await confirmAction(
+                        context,
+                        'Crash this app now? Reopen it to send the test report.',
+                      ) &&
+                      mounted) {
+                    CrashlyticsReporting.crashForTest();
+                  }
+                }
+              : null,
+          child: const Text('Trigger test crash'),
+        ),
+        if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
+      ],
+    );
+  }
+}

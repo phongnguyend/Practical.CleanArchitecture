@@ -15,6 +15,13 @@ void main() {
     },
   );
   test(
+    'the playground refuses to send a test event when Sentry is disabled',
+    () async {
+      expect(SentryReporting.available, isFalse);
+      await expectLater(SentryReporting.recordTest(), throwsStateError);
+    },
+  );
+  test(
     'event filter removes sensitive values while preserving stack information',
     () {
       final event = SentryEvent(

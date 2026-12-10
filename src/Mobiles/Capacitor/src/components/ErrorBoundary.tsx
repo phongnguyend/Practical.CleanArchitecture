@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from "react";
-import { reportFailure } from "../core/crashlytics";
+import { recordUnexpectedError } from "../core/diagnostics/error-reporting";
 export default class ErrorBoundary extends Component<
   { children: ReactNode },
   { failed: boolean }
@@ -9,7 +9,7 @@ export default class ErrorBoundary extends Component<
     return { failed: true };
   }
   componentDidCatch(error: Error) {
-    void reportFailure("react", error);
+    void recordUnexpectedError(error);
   }
   render() {
     if (this.state.failed) {
