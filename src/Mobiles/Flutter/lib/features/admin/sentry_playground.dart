@@ -41,8 +41,9 @@ class _SentryPlaygroundState extends State<SentryPlayground> {
     final available = SentryReporting.available;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
-        Text('Sentry', style: Theme.of(context).textTheme.headlineSmall),
+        Text('Sentry', style: Theme.of(context).textTheme.titleLarge),
         if (!available) const Text('Sentry is not enabled for this build.'),
         FilledButton(
           onPressed: available && !busy ? record : null,

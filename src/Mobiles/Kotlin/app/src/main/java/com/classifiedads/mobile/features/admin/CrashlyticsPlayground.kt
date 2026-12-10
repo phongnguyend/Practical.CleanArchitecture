@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.classifiedads.mobile.core.diagnostics.CrashlyticsReporting
 import com.classifiedads.mobile.shared.ui.dangerButtonBorder
 import com.classifiedads.mobile.shared.ui.dangerButtonColors
@@ -23,7 +25,7 @@ fun CrashlyticsPlayground() {
     var confirm by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val available = CrashlyticsReporting.available
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Crashlytics", style = MaterialTheme.typography.titleLarge)
         if (!available) {
             Text("Crashlytics is not enabled for this build.")

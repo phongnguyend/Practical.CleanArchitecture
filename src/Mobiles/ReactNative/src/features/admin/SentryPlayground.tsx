@@ -15,7 +15,7 @@ export default function SentryPlayground() {
       setStatus("Could not record the Sentry test event.");
     }
   }
-  return <View style={s.card}>
+  return <View style={[s.card, { gap: 12 }]}>
     <Text style={s.heading}>Sentry</Text>
     {!available && <Text style={s.secondaryButtonText}>Sentry is not enabled for this build.</Text>}
     <Button title="Record non-fatal test event" disabled={!available} onPress={record} />

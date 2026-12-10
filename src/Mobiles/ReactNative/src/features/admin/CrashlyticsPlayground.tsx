@@ -15,7 +15,7 @@ export default function CrashlyticsPlayground() {
       setStatus("Could not record the Crashlytics test report.");
     }
   }
-  return <View style={s.card}>
+  return <View style={[s.card, { gap: 12 }]}>
     <Text style={s.heading}>Crashlytics</Text>
     {!available && <Text style={s.secondaryButtonText}>Crashlytics is not enabled for this build.</Text>}
     <Button title="Record non-fatal test report" disabled={!available} onPress={record} />

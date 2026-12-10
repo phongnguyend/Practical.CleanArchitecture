@@ -43,8 +43,9 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
     final available = CrashlyticsReporting.available;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
-        Text('Crashlytics', style: Theme.of(context).textTheme.headlineSmall),
+        Text('Crashlytics', style: Theme.of(context).textTheme.titleLarge),
         if (!available)
           const Text('Crashlytics is not enabled for this build.'),
         FilledButton(
