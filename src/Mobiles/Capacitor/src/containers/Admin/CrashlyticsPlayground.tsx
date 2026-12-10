@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Modal from "react-bootstrap/Modal";
+import Modal from "../../components/Modal/Modal";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
 
 export default function CrashlyticsPlayground() {
@@ -34,7 +34,7 @@ export default function CrashlyticsPlayground() {
       <button type="button" className="btn btn-outline-danger" disabled={!available || busy} onClick={() => setConfirm(true)}>Trigger test crash</button>
     </div>
     {status && <p role="status">{status}</p>}
-    <Modal show={confirm} onHide={() => setConfirm(false)} aria-labelledby="confirm-test-crash">
+    <Modal show={confirm} onHide={() => setConfirm(false)}>
       <Modal.Header><Modal.Title id="confirm-test-crash">Trigger test crash</Modal.Title></Modal.Header>
       <Modal.Body>Crash this app now? Reopen it to send the test report.</Modal.Body>
       <Modal.Footer>

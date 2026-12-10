@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics/crashlytics_reporting.dart';
+import '../../shared/widgets/app_theme.dart';
 import '../../shared/widgets/record_page.dart';
 
 class CrashlyticsPlayground extends StatefulWidget {
@@ -51,6 +52,7 @@ class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
           child: const Text('Record non-fatal test report'),
         ),
         OutlinedButton(
+          style: dangerButtonStyle(context),
           onPressed: available && !busy
               ? () async {
                   if (await confirmAction(

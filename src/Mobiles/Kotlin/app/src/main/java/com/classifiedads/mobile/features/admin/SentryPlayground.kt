@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.classifiedads.mobile.core.diagnostics.SentryReporting
+import com.classifiedads.mobile.shared.ui.dangerButtonBorder
+import com.classifiedads.mobile.shared.ui.dangerButtonColors
 
 @Composable
 fun SentryPlayground() {
@@ -34,7 +36,17 @@ fun SentryPlayground() {
                 "Could not record the Sentry test event."
             }
         }) { Text("Record non-fatal test event") }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = { confirm = true }) { Text("Trigger test crash") }
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = available,
+            colors = dangerButtonColors(),
+            border = dangerButtonBorder(),
+            onClick = {
+                confirm = true
+            },
+        ) {
+            Text("Trigger test crash")
+        }
         if (status.isNotEmpty()) {
             Text(status)
         }

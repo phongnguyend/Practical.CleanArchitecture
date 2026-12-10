@@ -19,7 +19,7 @@ export default function SentryPlayground() {
     <Text style={s.heading}>Sentry</Text>
     {!available && <Text style={s.secondaryButtonText}>Sentry is not enabled for this build.</Text>}
     <Button title="Record non-fatal test event" disabled={!available} onPress={record} />
-    <Button title="Trigger test crash" disabled={!available} onPress={() => Alert.alert(
+    <Button title="Trigger test crash" danger disabled={!available} onPress={() => Alert.alert(
       "Trigger test crash",
       "Crash this app now? Reopen it to send the test report.",
       [{ text: "Cancel", style: "cancel" }, { text: "Confirm crash", style: "destructive", onPress: crashForSentryTest }],

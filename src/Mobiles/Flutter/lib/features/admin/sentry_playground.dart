@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics/sentry_reporting.dart';
+import '../../shared/widgets/app_theme.dart';
 import '../../shared/widgets/record_page.dart';
 
 class SentryPlayground extends StatefulWidget {
@@ -48,6 +49,7 @@ class _SentryPlaygroundState extends State<SentryPlayground> {
           child: const Text('Record non-fatal test event'),
         ),
         OutlinedButton(
+          style: dangerButtonStyle(context),
           onPressed: available && !busy
               ? () async {
                   if (await confirmAction(
