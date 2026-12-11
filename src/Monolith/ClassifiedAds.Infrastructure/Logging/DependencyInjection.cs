@@ -136,16 +136,6 @@ public static class DependencyInjection
                 });
             }
 
-            if (options?.ApplicationInsights?.IsEnabled ?? false)
-            {
-                logging.AddApplicationInsights(
-                    configureTelemetryConfiguration: (config) =>
-                    {
-                        config.ConnectionString = options.ApplicationInsights.ConnectionString;
-                    },
-                    configureApplicationInsightsLoggerOptions: (options) => { });
-            }
-
             if (options?.OpenTelemetry?.IsEnabled ?? false)
             {
                 var resourceBuilder = ResourceBuilder.CreateDefault().AddService(options.OpenTelemetry.ServiceName);
@@ -220,16 +210,6 @@ public static class DependencyInjection
                     // remember to review this in any future update
                     logging.RemoveEventLog();
                 }
-            }
-
-            if (options?.ApplicationInsights?.IsEnabled ?? false)
-            {
-                logging.AddApplicationInsights(
-                    configureTelemetryConfiguration: (config) =>
-                    {
-                        config.ConnectionString = options.ApplicationInsights.ConnectionString;
-                    },
-                    configureApplicationInsightsLoggerOptions: (options) => { });
             }
 
             if (options?.OpenTelemetry?.IsEnabled ?? false)
