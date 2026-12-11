@@ -372,52 +372,59 @@ az webapp config appsettings set \
              "Caching__Distributed__Redis__Configuration=$redisConnectionString"
 ```
 
-- Configure Monitoring
-```
+- Configure Monitoring with OpenTelemetry and Azure Monitor
+```bash
 ## IdentityServer
-instrumentationKey=$(az monitor app-insights component show \
-  --resource-group ClassifiedAds_DEV  \
-  --app ClassifiedAds.IdentityServer  \
-  --query instrumentationKey  \
+connectionString=$(az monitor app-insights component show \
+  --resource-group ClassifiedAds_DEV \
+  --app ClassifiedAds.IdentityServer \
+  --query connectionString \
   --out tsv)
-  
-echo $instrumentationKey
 
 az webapp config appsettings set \
   --resource-group ClassifiedAds_DEV \
   --name identityserver-classifiedads \
-  --settings "Monitoring__AzureApplicationInsights__IsEnabled=true" \
-             "Monitoring__AzureApplicationInsights__InstrumentationKey=$instrumentationKey"
+  --settings "Monitoring__OpenTelemetry__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__ServiceName=ClassifiedAds.IdentityServer" \
+             "Monitoring__OpenTelemetry__TraceEnabled=true" \
+             "Monitoring__OpenTelemetry__MetricEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__ConnectionString=$connectionString"
 
 ## WebAPI
-instrumentationKey=$(az monitor app-insights component show \
-  --resource-group ClassifiedAds_DEV  \
-  --app ClassifiedAds.WebAPI  \
-  --query instrumentationKey  \
+connectionString=$(az monitor app-insights component show \
+  --resource-group ClassifiedAds_DEV \
+  --app ClassifiedAds.WebAPI \
+  --query connectionString \
   --out tsv)
-  
-echo $instrumentationKey
 
 az webapp config appsettings set \
   --resource-group ClassifiedAds_DEV \
   --name webapi-classifiedads \
-  --settings "Monitoring__AzureApplicationInsights__IsEnabled=true" \
-             "Monitoring__AzureApplicationInsights__InstrumentationKey=$instrumentationKey"
+  --settings "Monitoring__OpenTelemetry__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__ServiceName=ClassifiedAds.WebAPI" \
+             "Monitoring__OpenTelemetry__TraceEnabled=true" \
+             "Monitoring__OpenTelemetry__MetricEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__ConnectionString=$connectionString"
 
 ## WebMVC
-instrumentationKey=$(az monitor app-insights component show \
-  --resource-group ClassifiedAds_DEV  \
-  --app ClassifiedAds.WebMVC  \
-  --query instrumentationKey  \
+connectionString=$(az monitor app-insights component show \
+  --resource-group ClassifiedAds_DEV \
+  --app ClassifiedAds.WebMVC \
+  --query connectionString \
   --out tsv)
-  
-echo $instrumentationKey
 
 az webapp config appsettings set \
   --resource-group ClassifiedAds_DEV \
   --name webmvc-classifiedads \
-  --settings "Monitoring__AzureApplicationInsights__IsEnabled=true" \
-             "Monitoring__AzureApplicationInsights__InstrumentationKey=$instrumentationKey"
+  --settings "Monitoring__OpenTelemetry__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__ServiceName=ClassifiedAds.WebMVC" \
+             "Monitoring__OpenTelemetry__TraceEnabled=true" \
+             "Monitoring__OpenTelemetry__MetricEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__IsEnabled=true" \
+             "Monitoring__OpenTelemetry__AzureMonitor__ConnectionString=$connectionString"
+
 ```
 
 - Create Azure Container Apps Environment

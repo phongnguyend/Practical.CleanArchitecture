@@ -12,8 +12,6 @@ public class LoggingOptions
 
     public EventLogOptions EventLog { get; set; }
 
-    public ApplicationInsightsOptions ApplicationInsights { get; set; }
-
     public AwsCloudWatchOptions AwsCloudWatch { get; set; }
 
     public OpenTelemetryOptions OpenTelemetry { get; set; }
@@ -30,13 +28,6 @@ public class LoggingOptions
         public string LogName { get; set; }
 
         public string SourceName { get; set; }
-    }
-
-    public class ApplicationInsightsOptions
-    {
-        public bool IsEnabled { get; set; }
-
-        public string ConnectionString { get; set; }
     }
 
     public class AwsCloudWatchOptions

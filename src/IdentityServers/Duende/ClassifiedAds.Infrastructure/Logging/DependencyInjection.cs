@@ -124,16 +124,6 @@ public static class DependencyInjection
                 });
             }
 
-            if (options?.ApplicationInsights?.IsEnabled ?? false)
-            {
-                logging.AddApplicationInsights(
-                    configureTelemetryConfiguration: (config) =>
-                    {
-                        config.ConnectionString = options.ApplicationInsights.ConnectionString;
-                    },
-                    configureApplicationInsightsLoggerOptions: (options) => { });
-            }
-
             context.HostingEnvironment.UseClassifiedAdsLogger(options);
         });
 
@@ -162,16 +152,6 @@ public static class DependencyInjection
                     LogName = options.EventLog.LogName,
                     SourceName = options.EventLog.SourceName,
                 });
-            }
-
-            if (options?.ApplicationInsights?.IsEnabled ?? false)
-            {
-                logging.AddApplicationInsights(
-                    configureTelemetryConfiguration: (config) =>
-                    {
-                        config.ConnectionString = options.ApplicationInsights.ConnectionString;
-                    },
-                    configureApplicationInsightsLoggerOptions: (options) => { });
             }
 
             context.HostingEnvironment.UseClassifiedAdsLogger(options);

@@ -172,8 +172,6 @@ public class Startup
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.UseMonitoringServices(AppSettings.Monitoring);
-
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapDefaultControllerRoute();

@@ -408,39 +408,9 @@
 
     },
     ```
-  - Use Azure Application Insights:
-    ```js
-	"Monitoring": {
-      "AzureApplicationInsights": {
-        "IsEnabled": true,
-        "InstrumentationKey": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "EnableSqlCommandTextInstrumentation": true
-      }
-	},
-    ```
   - Use OpenTelemetry:
     ```js
     "Monitoring": {
-      "OpenTelemetry": {
-        "IsEnabled": true,
-        "ServiceName": "ClassifiedAds.WebAPI",
-        "TraceEnabled": true,
-        "MetricEnabled": true,
-        "Otlp": {
-          "IsEnabled": false,
-          "Endpoint": "http://localhost:4317"
-        }
-      }
-    },
-    ```
-  - Use Both:
-    ```js
-    "Monitoring": {
-      "AzureApplicationInsights": {
-        "IsEnabled": true,
-        "InstrumentationKey": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "EnableSqlCommandTextInstrumentation": true
-      },
       "OpenTelemetry": {
         "IsEnabled": true,
         "ServiceName": "ClassifiedAds.WebAPI",

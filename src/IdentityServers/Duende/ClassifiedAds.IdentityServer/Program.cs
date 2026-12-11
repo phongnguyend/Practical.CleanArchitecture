@@ -186,8 +186,6 @@ app.UseSecurityHeaders(appSettings.SecurityHeaders);
 app.UseIdentityServer();
 app.UseAuthorization();
 
-app.UseMonitoringServices(appSettings.Monitoring);
-
 app.MapDefaultControllerRoute();
 app.MapRazorPages();
 

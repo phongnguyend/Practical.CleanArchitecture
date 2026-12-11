@@ -1,5 +1,4 @@
-﻿using ClassifiedAds.Infrastructure.Monitoring.AzureApplicationInsights;
-using Microsoft.AspNetCore.Builder;
+﻿using ClassifiedAds.Infrastructure.Monitoring.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClassifiedAds.Infrastructure.Monitoring;
@@ -8,16 +7,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddMonitoringServices(this IServiceCollection services, MonitoringOptions monitoringOptions = null)
     {
-        if (monitoringOptions?.AzureApplicationInsights?.IsEnabled ?? false)
+        if (monitoringOptions?.OpenTelemetry?.IsEnabled ?? false)
         {
-            services.AddAzureApplicationInsights(monitoringOptions.AzureApplicationInsights);
+            services.AddClassifiedAdsOpenTelemetry(monitoringOptions.OpenTelemetry);
         }
 
         return services;
-    }
-
-    public static IApplicationBuilder UseMonitoringServices(this IApplicationBuilder builder, MonitoringOptions monitoringOptions)
-    {
-        return builder;
     }
 }
