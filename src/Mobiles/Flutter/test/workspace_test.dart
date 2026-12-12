@@ -201,10 +201,26 @@ void main() {
     });
   }
 
+  testWidgets('Drawer is the only menu and can be dismissed', (tester) async {
+    await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
+    await tester.pumpAndSettle();
+    expect(find.text('Products'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Open menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Products'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Close menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Products'), findsNothing);
+    expect(find.text('Sign out'), findsNothing);
+  });
+
   testWidgets('Products load and invalid edits stay open', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Products').first);
+    await tester.tap(find.bySemanticsLabel('Open menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Products'));
     await tester.pumpAndSettle();
     expect(find.text('Sample product'), findsOneWidget);
     await tester.tap(find.text('Add new'));
@@ -218,6 +234,7 @@ void main() {
     await tester.pumpWidget(ClassifiedAdsApp(services: SignedOutServices()));
     await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.bySemanticsLabel('Open menu'), findsNothing);
     expect(find.byTooltip('Notifications'), findsNothing);
     expect(find.text('Add new'), findsNothing);
     final heading = find.text('Your workspace, anywhere.');
@@ -239,7 +256,9 @@ void main() {
     (tester) async {
       await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Products').first);
+      await tester.tap(find.bySemanticsLabel('Open menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Products'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add new'));
       await tester.pumpAndSettle();

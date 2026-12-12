@@ -32,6 +32,7 @@ html[data-bs-theme="dark"] body {
   font-weight: 700;
 }
 .mobile-header > span {
+  flex: 1;
   min-width: 0;
   line-height: 1.25;
 }
@@ -43,27 +44,63 @@ html[data-bs-theme="dark"] body {
   align-items: center;
   gap: 8px;
 }
-.mobile-navigation {
+.drawer-layer {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 50%);
+}
+.mobile-drawer {
+  width: min(84%, 320px);
+  height: 100%;
   background: var(--bs-body-bg);
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
   display: flex;
-  overflow-x: auto;
-  gap: 8px;
-  padding: 0 16px 12px;
+  flex-direction: column;
+  box-shadow: 6px 0 30px #0002;
+}
+.drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.drawer-heading h2 { margin: 0; font-size: 20px; }
+.drawer-heading .btn, .drawer-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 24px;
+}
+.drawer-footer {
+  margin-top: auto;
+  padding: 12px 0;
+  border-top: 1px solid var(--bs-border-color);
+}
+.drawer-footer .btn {
+  min-height: 48px;
+}
+.mobile-navigation {
+  overflow-y: auto;
+  padding: 12px 0;
 }
 .mobile-navigation .nav-link {
-  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 10px 14px;
-  border-radius: 22px;
-  background: var(--bs-secondary-bg);
+  border-radius: 12px;
   color: inherit;
-  min-height: 44px;
+  min-height: 48px;
+  margin-bottom: 6px;
 }
-.mobile-navigation .active {
+.mobile-navigation .nav-link:hover { background: var(--bs-secondary-bg); }
+.mobile-navigation .nav-link.active {
   background: #4f46e5;
   color: white;
 }
 .mobile-shell main {
-  padding: 0 16px 32px;
+  padding: 16px 16px 32px;
 }
 h1 {
   font-size: 24px;
@@ -72,7 +109,6 @@ h1 {
 .signed-out {
   display: grid;
   gap: 16px;
-  padding-top: 16px;
 }
 .home-actions {
   display: grid;
@@ -267,9 +303,6 @@ form label {
   }
   .mobile-records td:empty {
     display: none;
-  }
-  .mobile-navigation {
-    scrollbar-width: none;
   }
 }
 

@@ -21,7 +21,7 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
 
     private void openList(String section, String name) throws Exception {
         home();
-        click(section);
+        navigate(section);
         ready();
         enterText(0, name);
         dismissKeyboard();
@@ -89,7 +89,7 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
         boolean userMayExist = false;
         boolean roleMayExist = false;
         try {
-            click("Users");
+            navigate("Users");
             ready();
             click("Add new");
             awaitLabel("Save");
@@ -100,7 +100,7 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
             click("Save");
             waitFor("User created", () -> find("Save") == null);
             home();
-            click("Roles");
+            navigate("Roles");
             ready();
             click("Add new");
             awaitLabel("Save");

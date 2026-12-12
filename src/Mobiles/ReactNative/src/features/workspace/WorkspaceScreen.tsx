@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   AppState,
   Pressable,
+  Modal,
   Image,
   ScrollView,
   Text,
@@ -93,6 +94,7 @@ function Workspace({
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [inboxVersion, setInboxVersion] = useState(0);
   useEffect(() => {
@@ -127,6 +129,7 @@ function Workspace({
     async function openNotification() {
       const target = await consumePush();
       if (target && sessionUnlocked()) {
+        setMenuOpen(false);
         router.setParams({ section: target });
       }
     }
@@ -142,6 +145,9 @@ function Workspace({
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       setForeground(state === "active");
+      if (state !== "active") {
+        setMenuOpen(false);
+      }
       if (state === "background" && lockSession()) {
         setSignedIn(false);
         setFeed([]);
@@ -169,7 +175,10 @@ function Workspace({
     return () => clearTimeout(timer);
   }, [toast]);
   function navigate(key: string) {
-    if (key !== section) router.setParams({ section: key });
+    setMenuOpen(false);
+    if (key !== section) {
+      router.setParams({ section: key });
+    }
   }
   async function authenticate(out = false) {
     setBusy(true);
@@ -239,9 +248,6 @@ function Workspace({
         return (
           <>
             <HomeInfo />
-            {destinations.filter(([key]) => key !== "home").map(([key, title]) => (
-              <HomeButton key={key} title={title} onPress={() => navigate(key)} />
-            ))}
             {(biometricEnabled() || biometricAvailable()) && <HomeButton disabled={busy}
               title={biometricEnabled() ? "Disable biometric login" : "Enable biometric login"}
               onPress={() => void biometricAction(biometricEnabled() ? disableBiometrics : enableBiometrics)} />}
@@ -251,7 +257,6 @@ function Workspace({
               setFeed([]);
               setToast("");
             }} />}
-            <HomeButton danger disabled={busy} title="Sign out" onPress={() => setSignOut(true)} />
           </>
         );
     }
@@ -260,7 +265,15 @@ function Workspace({
     <SafeAreaView style={s.screen}>
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={s.header}>
-        <Text style={s.heading}>CLASSIFIED ADS (React Native)</Text>
+        {signedIn && (
+          <Pressable accessibilityLabel="Open menu" accessibilityRole="button" onPress={() => setMenuOpen(true)}
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", gap: 4 }}>
+            {[0, 1, 2].map(line => (
+              <View key={line} style={{ width: 21, height: 2, borderRadius: 1, backgroundColor: s.text.color }} />
+            ))}
+          </Pressable>
+        )}
+        <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {signedIn && (
             <View>
@@ -286,23 +299,35 @@ function Workspace({
         <ActivityIndicator />
       ) : signedIn ? (
         <>
-          <ScrollView horizontal style={s.navigation} contentContainerStyle={s.nav} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {destinations.map(([key, title]) => (
-              <Pressable
-                key={key}
-                accessibilityRole="tab"
-                accessibilityLabel={title}
-                accessibilityState={{ selected: section === key }}
-                onPress={() => navigate(key)}
-                style={[s.chip, section === key && s.selected, { flexDirection: "row", alignItems: "center", gap: 8 }]}
-              >
-                <Image source={actionIcons[title]} accessible={false} style={{ width: 18, height: 18, tintColor: section === key ? s.buttonText.color : s.text.color }} />
-                <Text style={section === key ? s.buttonText : s.text}>
-                  {title}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          {menuOpen && (
+            <Modal transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+              <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#0008" }}>
+                <SafeAreaView style={{ width: "84%", maxWidth: 320, backgroundColor: s.screen.backgroundColor }}>
+                  <View style={s.header}>
+                    <Text accessibilityRole="header" style={s.sectionTitle}>Menu</Text>
+                    <Button title="Close menu" icon="Close" iconOnly onPress={() => setMenuOpen(false)} />
+                  </View>
+                  <ScrollView contentContainerStyle={{ padding: 12, gap: 6 }}>
+                    {destinations.map(([key, title]) => (
+                      <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
+                        accessibilityState={{ selected: section === key }} onPress={() => navigate(key)}
+                        style={[s.chip, section === key && s.selected, { borderRadius: 12, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 12 }]}>
+                        <Image source={actionIcons[title]} accessible={false} style={{ width: 18, height: 18, tintColor: section === key ? s.buttonText.color : s.text.color }} />
+                        <Text style={section === key ? s.buttonText : s.text}>{title}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                  <View style={{ padding: 12 }}>
+                    <HomeButton danger disabled={busy} title="Sign out" onPress={() => {
+                      setMenuOpen(false);
+                      setSignOut(true);
+                    }} />
+                  </View>
+                </SafeAreaView>
+                <Pressable accessible={false} style={{ flex: 1 }} onPress={() => setMenuOpen(false)} />
+              </View>
+            </Modal>
+          )}
           <ScrollView
             key={section}
             contentContainerStyle={s.body}

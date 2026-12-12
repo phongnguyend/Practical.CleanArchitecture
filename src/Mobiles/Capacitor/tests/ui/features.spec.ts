@@ -1,5 +1,20 @@
 import { test, expect } from "@playwright/test";
 
+for (const route of ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs", "admin/playgrounds/web-push", "notifications"]) {
+  test(`${route} leaves a consistent gap below the header`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/${route}`);
+    if (route === "admin/playgrounds/web-push") {
+      await expect(page.getByText("No queued messages yet.", { exact: true })).toBeVisible();
+    }
+    const card = page.locator("main .card").first();
+    await expect(card).toBeVisible();
+    const header = await page.locator(".mobile-chrome").boundingBox();
+    const bounds = await card.boundingBox();
+    expect(bounds!.y - header!.y - header!.height).toBeCloseTo(16, 0);
+  });
+}
+
 for (const width of [320, 360, 412]) {
   test(`action buttons fit a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -43,6 +58,10 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/notifications/playgrounds/webpush")) {
+      await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } });
+      return;
+    }
     if (url.pathname.endsWith("/notifications/inbox")) {
       await route.fulfill({ json: { items: [], total: 0 } });
       return;
@@ -110,7 +129,10 @@ test("home, theme, sign-out cancellation and mobile width", async ({
   await expect(
     page.getByRole("heading", { name: "Welcome to Classified Ads" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  await expect(signOut).toHaveCount(0);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await signOut.click();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(
@@ -119,6 +141,31 @@ test("home, theme, sign-out cancellation and mobile width", async ({
     ),
   ).toBe(true);
 });
+test("drawer opens on the left and dismisses without changing the page", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/home");
+  const toggle = page.getByRole("button", { name: "Open menu" });
+  await expect(page.getByRole("link", { name: "Products" })).toHaveCount(0);
+  await toggle.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox())?.x).toBe(0);
+  await expect(menu.getByRole("link")).toHaveCount(8);
+  await expect(menu.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  const signOut = menu.getByRole("button", { name: "Sign out" });
+  await expect(signOut).toBeInViewport();
+  const before = await signOut.boundingBox();
+  await menu.getByRole("link", { name: "Admin" }).scrollIntoViewIfNeeded();
+  await expect(signOut).toBeInViewport();
+  expect(await signOut.boundingBox()).toEqual(before);
+  await menu.getByRole("button", { name: "Close menu" }).click();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(/\/home$/);
+});
+
 for (const [route, label] of [
   ["products", "Products"],
   ["files", "Files"],
@@ -129,10 +176,13 @@ for (const [route, label] of [
 ]) {
   test(`navigate to ${label}`, async ({ page }) => {
     await page.goto("/home");
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Open menu" }).click();
     await page
-      .getByRole("navigation")
+      .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: label, exact: true })
       .click();
+    await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/${route}$`));
     await expect(page.locator("main")).toBeVisible();
     expect(
@@ -193,9 +243,6 @@ for (const width of [320, 360, 412]) {
 }
 
 test("Crashlytics playground is reachable but cannot report or crash in the browser", async ({ page }) => {
-  await page.route("**/api/notifications/playgrounds/webpush", route =>
-    route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } }),
-  );
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
   await page.getByRole("link", { name: "Crashlytics", exact: true }).click();
@@ -207,9 +254,6 @@ test("Crashlytics playground is reachable but cannot report or crash in the brow
 });
 
 test("Sentry playground is reachable but cannot send events in the browser", async ({ page }) => {
-  await page.route("**/api/notifications/playgrounds/webpush", route =>
-    route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } }),
-  );
   await page.goto("/admin");
   await page.getByRole("link", { name: "Sentry", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/playgrounds\/sentry$/);

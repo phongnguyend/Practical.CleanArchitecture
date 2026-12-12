@@ -14,6 +14,14 @@ namespace ClassifiedAds.Mobile.Features.Workspace;
 public sealed class WorkspacePage : ContentPage
 {
     private AppServices services = new();
+    private readonly Grid _drawer = new() { IsVisible = false };
+    private readonly Grid _drawerPanel = new()
+    {
+        RowDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) },
+        RowSpacing = 12,
+        Padding = 16,
+        HorizontalOptions = LayoutOptions.Start,
+    };
     private readonly ContentView body = new();
     private readonly Toast toast = new();
     private readonly VerticalStackLayout header = Ui.Stack();
@@ -91,6 +99,16 @@ public sealed class WorkspacePage : ContentPage
         var overlay = new Grid();
         overlay.Add(grid);
         overlay.Add(toast);
+        overlay.Add(_drawer);
+        var scrim = new BoxView { Color = Color.FromArgb("#80000000") };
+        var dismissMenu = new TapGestureRecognizer();
+        dismissMenu.Tapped += (_, _) => SetMenu(false);
+        scrim.GestureRecognizers.Add(dismissMenu);
+        _drawer.Add(scrim);
+
+        _drawerPanel.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#0b1220"));
+        _drawer.Add(_drawerPanel);
+        _drawer.SizeChanged += (_, _) => _drawerPanel.WidthRequest = Math.Min(320, _drawer.Width * .84);
         Content = overlay;
         services.Push.Opened += async () => await OpenPush();
         services.Push.Received += () =>
@@ -213,8 +231,29 @@ public sealed class WorkspacePage : ContentPage
             _ = RefreshUnread();
         }
     }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (_drawer.IsVisible)
+        {
+            SetMenu(false);
+            return true;
+        }
+
+        return base.OnBackButtonPressed();
+    }
+
+    private void SetMenu(bool open)
+    {
+        _drawer.IsVisible = open;
+        AutomationProperties.SetExcludedWithChildren(header, open);
+        AutomationProperties.SetExcludedWithChildren(body, open);
+    }
+
     private void Build()
     {
+        SetMenu(false);
+        _drawerPanel.Clear();
         header.Clear();
         navigationButtons.Clear();
         var title = Ui.Text("CLASSIFIED ADS (.NET MAUI)", true);
@@ -222,13 +261,27 @@ public sealed class WorkspacePage : ContentPage
         title.VerticalOptions = LayoutOptions.Center;
         var titleBar = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-            ColumnSpacing = 12
+            ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) },
+            ColumnSpacing = 6
         };
-        titleBar.Add(title);
+        titleBar.Add(title, 1);
         var headerActions = new HorizontalStackLayout { Spacing = 8 };
         if (services.SignedIn)
         {
+            var menu = new Button
+            {
+                Text = "\u2630",
+                FontSize = 22,
+                WidthRequest = 44,
+                HeightRequest = 44,
+                Padding = 0,
+                CornerRadius = 10,
+                BackgroundColor = Colors.Transparent,
+            };
+            menu.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#334155"), Colors.White);
+            SemanticProperties.SetDescription(menu, "Open menu");
+            menu.Clicked += (_, _) => SetMenu(true);
+            titleBar.Add(menu);
             var notificationsButton = Ui.Button("Notifications", "notifications", () =>
             {
                 Notifications();
@@ -254,7 +307,7 @@ public sealed class WorkspacePage : ContentPage
         themeButton.HeightRequest = 48;
         themeButton.Padding = 12;
         headerActions.Add(themeButton);
-        titleBar.Add(headerActions, 1);
+        titleBar.Add(headerActions, 2);
         header.Add(titleBar);
         if (!string.IsNullOrEmpty(authenticationError))
         {
@@ -302,7 +355,7 @@ public sealed class WorkspacePage : ContentPage
             return;
         }
 
-        var navigation = new HorizontalStackLayout
+        var navigation = new VerticalStackLayout
         {
             Spacing = 8
         };
@@ -320,11 +373,40 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services))));
         foreach (var button in navigation.Children.OfType<Button>())
         {
-            button.CornerRadius = 24;
-            button.LineBreakMode = LineBreakMode.NoWrap;
             navigationButtons.Add(button.Text, button);
         }
-        header.Add(new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = navigation, HorizontalScrollBarVisibility = ScrollBarVisibility.Never });
+        var close = Ui.Button("Close menu", "close", () =>
+        {
+            SetMenu(false);
+            return Task.CompletedTask;
+        });
+        close.Text = string.Empty;
+        close.WidthRequest = 48;
+        close.Padding = 12;
+        var drawerHeading = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
+        var label = Ui.Text("Menu", true);
+        label.VerticalOptions = LayoutOptions.Center;
+        drawerHeading.Add(label);
+        drawerHeading.Add(close, 1);
+        _drawerPanel.Add(drawerHeading);
+        _drawerPanel.Add(new ScrollView { Content = navigation }, 0, 1);
+        _drawerPanel.Add(Ui.Button("Sign out", "logout", async () =>
+        {
+            SetMenu(false);
+            if (!await Dialog.Confirm("Sign out of Classified Ads?"))
+            {
+                return;
+            }
+
+            try
+            {
+                await services.Logout();
+            }
+            finally
+            {
+                Build();
+            }
+        }, danger: true), 0, 2);
         Home();
         services.StartNotifications();
         _ = SyncPush();
@@ -363,6 +445,7 @@ public sealed class WorkspacePage : ContentPage
 
     private void SelectNavigation(string title)
     {
+        SetMenu(false);
         foreach (var (name, button) in navigationButtons)
         {
             var selected = name == title;
@@ -386,13 +469,6 @@ public sealed class WorkspacePage : ContentPage
             Ui.Button("Practical.CleanArchitecture", "link", async () => await Launcher.OpenAsync("https://github.com/phongnguyend/Practical.CleanArchitecture")));
         welcomeContent.Spacing = 6;
         home.Add(Ui.Card(welcomeContent));
-        home.Add(Ui.Button("Products", "products", () => Navigate(new ProductsView(services))));
-        home.Add(Ui.Button("Files", "files", () => Navigate(new FilesView(services))));
-        home.Add(Ui.Button("Users", "users", () => Navigate(new UsersView(services))));
-        home.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
-        home.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
-        home.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        home.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services))));
         if (services.BiometricAvailable || services.BiometricEnabled)
         {
             home.Add(Ui.Button(services.BiometricEnabled ? "Disable biometric login" : "Enable biometric login", "lock", () => BiometricAction(async () =>
@@ -416,22 +492,6 @@ public sealed class WorkspacePage : ContentPage
                 Build();
             }));
         }
-        home.Add(Ui.Button("Sign out", "logout", async () =>
-        {
-            if (!await Dialog.Confirm("Sign out of Classified Ads?"))
-            {
-                return;
-            }
-
-            try
-            {
-                await services.Logout();
-            }
-            finally
-            {
-                Build();
-            }
-        }, danger: true));
         body.Content = new ScrollView
         {
             Content = home

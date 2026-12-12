@@ -4,7 +4,6 @@ import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import org.junit.Test;
 import org.junit.Assume;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.uiautomator.By;
 import java.util.UUID;
 import static org.junit.Assert.*;
 
@@ -28,7 +27,7 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
     }
 
     @Test public void configurationRequiresKey() {
-        click("Configuration Groups");
+        navigate("Configuration Groups");
         ready();
         filter("Default");
         click("View entries");
@@ -48,7 +47,7 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
         String current = name;
         boolean created = false;
         try {
-            click("Configuration Groups");
+            navigate("Configuration Groups");
             ready();
             assertActionRow("Refresh", "Add group");
             click("Add group");

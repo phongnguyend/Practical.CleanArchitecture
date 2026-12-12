@@ -1,12 +1,8 @@
 package com.classifiedads.mobile.uitests.features.admin;
 
-import androidx.test.uiautomator.By;
-import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
-import androidx.test.uiautomator.Until;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
-import java.util.Comparator;
 import org.junit.Test;
 import org.junit.Assume;
 import static org.junit.Assert.*;
@@ -17,48 +13,10 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private void openPlaygrounds() {
-        UiObject2 adminTab = null;
-        for (int attempt = 0; attempt < 12; attempt++) {
-            UiObject2 tabs = navigationTabs();
-            adminTab = tabs.findObject(By.desc("Admin"));
-            if (adminTab == null) {
-                adminTab = tabs.findObject(By.text("Admin"));
-            }
-            if (adminTab != null && adminTab.getVisibleBounds().width() >= dp(32)
-                && adminTab.getVisibleBounds().height() >= dp(16)) {
-                break;
-            }
-            adminTab = null;
-            tabs.scroll(Direction.RIGHT, .7f);
-        }
-        assertNotNull("Visible Admin navigation tab", adminTab);
-        waitFor("Admin navigation completes", () -> {
-            if (contains("Playgrounds")) {
-                return true;
-            }
-            UiObject2 tabs = navigationTabs();
-            UiObject2 currentTab = tabs.findObject(By.desc("Admin"));
-            if (currentTab == null) {
-                currentTab = tabs.findObject(By.text("Admin"));
-            }
-            if (currentTab == null) {
-                return false;
-            }
-            actionable(currentTab).click();
-            return device.wait(Until.hasObject(By.pkg(packageName).text("Playgrounds")), 1000)
-                || contains("Playgrounds");
-        });
+        navigate("Admin");
         assertDefaultPlayground();
         click("Playgrounds");
         assertDefaultPlayground();
-    }
-
-    private UiObject2 navigationTabs() {
-        UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-            .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-            .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-        assertNotNull("Horizontal navigation", tabs);
-        return tabs;
     }
 
     private void assertDefaultPlayground() {
@@ -192,45 +150,6 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         click("Playgrounds");
         assertDefaultPlayground();
         capture("default-web-push-playground");
-    }
-
-    @Test
-    public void homeShortcutOpensNotificationPlaygrounds() {
-        UiObject2 shortcut = homeAdminShortcut();
-        for (int attempt = 0; attempt < 12 && shortcut == null; attempt++) {
-            UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().height() > dp(100))
-                .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
-            assertNotNull("Scrollable Home shortcuts", content);
-            content.scroll(Direction.DOWN, .5f);
-            shortcut = homeAdminShortcut();
-        }
-        assertNotNull("Home must contain a full-width Admin shortcut", shortcut);
-        dismissDevelopmentWarning();
-        waitFor("Clickable full-width Home Admin shortcut", () -> {
-            UiObject2 currentShortcut = homeAdminShortcut();
-            if (currentShortcut == null) {
-                return false;
-            }
-            currentShortcut.click();
-            return true;
-        });
-        assertDefaultPlayground();
-        click("Playgrounds");
-        assertDefaultPlayground();
-        awaitLabel("Mobile Push");
-        awaitLabel("Email");
-        awaitLabel("SMS");
-        capture("home-admin-playgrounds");
-    }
-
-    private UiObject2 homeAdminShortcut() {
-        UiObject2 label = find("Admin");
-        if (label == null) {
-            return null;
-        }
-        UiObject2 control = actionable(label);
-        return control.getVisibleBounds().width() > device.getDisplayWidth() * .8 ? control : null;
     }
 
     @Test
