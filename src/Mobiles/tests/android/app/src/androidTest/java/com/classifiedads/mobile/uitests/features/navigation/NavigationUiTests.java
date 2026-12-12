@@ -13,26 +13,13 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         super(app, packageName, activity);
     }
 
-    // Audit logs are beyond the initially visible navigation tabs.
-    private void navigate(String title, Direction direction) {
-        for (int attempt = 0; attempt < 12 && find(title) == null; attempt++) {
-            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-            assertNotNull("Horizontal navigation for " + title, tabs);
-            tabs.scroll(direction, .7f);
-        }
-        awaitLabel(title);
-        click(title);
-    }
-
     private void assertNoApiError(String title) {
         assertFalse("API error on " + title, contains("Request failed") || contains("Session expired")
             || contains("Network error") || contains("Error loading discovery document") || contains("Connection failure"));
     }
 
     @Test public void auditLogsLoadRefreshAndReturnHome() {
-        navigate("Audit logs", Direction.RIGHT);
+        navigate("Audit logs");
         ready();
         assertNoApiError("Audit logs");
         click("Refresh");
@@ -78,12 +65,12 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
             scrollToText("Page 1");
         }
         capture("audit-logs-page");
-        navigate("Home", Direction.LEFT);
+        navigate("Home");
         awaitLabel("Practical.CleanArchitecture");
     }
 
     @Test public void auditEventDetailsExpandAndCollapse() throws Exception {
-        navigate("Audit logs", Direction.RIGHT);
+        navigate("Audit logs");
         ready();
         assertNoApiError("Audit logs");
         assertTrue("Audit refresh fills the content width",
@@ -114,14 +101,14 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         waitFor("Notification hub connects", () -> findPattern("Connected(?: to NotificationHub)?") != null);
         assertNull("Notifications must not leave the previous record list visible", find("Refresh"));
         capture("notifications-page");
-        navigate("Home", Direction.LEFT);
+        navigate("Home");
         awaitLabel("Practical.CleanArchitecture");
     }
 
     @Test public void resourceListsLoadWithoutApiErrors() throws Exception {
         for (String title : new String[]{"Products", "Files", "Users", "Roles", "Configuration Groups"}) {
             home();
-            click(title);
+            navigate(title);
             ready();
             if (title.equals("Files")) {
                 awaitLabel("Upload file");

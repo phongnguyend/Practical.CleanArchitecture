@@ -28,8 +28,8 @@ public abstract class BiometricsUiTests extends MobileUiTestSupport {
             || find("Practical.CleanArchitecture") != null);
         if (find("Unlock with biometrics") != null) {
             click("Unlock with biometrics");
-            authenticateUntil("Home");
-            click("Home");
+            authenticateUntil("Open menu");
+            navigate("Home");
             scrollToText("Disable biometric login");
             click("Disable biometric login");
             authenticateUntil("Enable biometric login");
@@ -82,19 +82,19 @@ public abstract class BiometricsUiTests extends MobileUiTestSupport {
         awaitLabel("Unlock with biometrics");
         assertNull("Cancelling cannot reveal the workspace", find("Practical.CleanArchitecture"));
         click("Unlock with biometrics");
-        authenticateUntil("Home");
+        authenticateUntil("Open menu");
 
         device.pressHome();
         SystemClock.sleep(800);
         device.executeShellCommand("am start -W -n " + packageName + "/" + activity);
         awaitLabel("Unlock with biometrics");
         click("Unlock with biometrics");
-        authenticateUntil("Home");
+        authenticateUntil("Open menu");
 
         launchLocked();
         click("Unlock with biometrics");
-        authenticateUntil("Home");
-        click("Home");
+        authenticateUntil("Open menu");
+        navigate("Home");
         scrollToText("Disable biometric login");
         click("Disable biometric login");
         authenticateUntil("Enable biometric login");

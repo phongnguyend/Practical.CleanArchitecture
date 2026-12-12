@@ -1,27 +1,22 @@
 import { biometricEnabled, biometricSupported } from "../../core/auth/biometric-store";
 import { enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../Auth/authService";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { isAuthenticated, login, logout } from "../Auth/authService";
-import { destinations } from "../../components/Nav/Nav";
+import { isAuthenticated, login } from "../Auth/authService";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
-import Modal from "../../components/Modal/Modal";
 import { openExternal } from "../../core/files/native-files";
 export default function Home() {
   const [now, setNow] = useState(new Date());
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const authenticate = async (out = false) => {
+  const authenticate = async () => {
     setBusy(true);
     setError("");
     try {
-      await (out ? logout() : login());
-      setConfirm(false);
+      await login();
     } catch {
       setError("Authentication did not complete. Please try again.");
     } finally {
@@ -77,57 +72,12 @@ export default function Home() {
           </button>
         </div>
       </section>
-      {destinations
-        .filter(
-          ([path]) => path !== "/home",
-        )
-        .map(([path, title, icon]) => (
-          <Link className="btn btn-secondary" key={path} to={path}>
-            <ActionIcon action={icon} />
-            {title}
-          </Link>
-        ))}
       {biometricSupported() && <button className="btn btn-secondary" disabled={busy}
         onClick={() => void biometricAction(biometricEnabled() ? disableBiometrics : enableBiometrics)}>
         <ActionIcon action="key" />{biometricEnabled() ? "Disable biometric login" : "Enable biometric login"}
       </button>}
       {biometricEnabled() && <button className="btn btn-secondary" onClick={lockSession}><ActionIcon action="key" />Lock app</button>}
-      <button className="btn btn-danger" onClick={() => setConfirm(true)}>
-        <ActionIcon action="logout" />
-        Sign out
-      </button>
       {error && <p role="alert">{error}</p>}
-      <Modal
-        show={confirm}
-        onHide={() => {
-          if (!busy) {
-            setConfirm(false);
-          }
-        }}
-      >
-        <Modal.Header>
-          <Modal.Title>Confirm</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>Sign out of this device?</Modal.Body>
-        <Modal.Footer>
-          <button
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => setConfirm(false)}
-          >
-            <ActionIcon action="cancel" />
-            Cancel
-          </button>
-          <button
-            className="btn btn-danger"
-            disabled={busy}
-            onClick={() => void authenticate(true)}
-          >
-            <ActionIcon action="logout" />
-            Sign out
-          </button>
-        </Modal.Footer>
-      </Modal>
     </div>
   );
 }

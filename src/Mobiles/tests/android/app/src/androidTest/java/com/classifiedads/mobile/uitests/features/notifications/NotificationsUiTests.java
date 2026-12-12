@@ -142,24 +142,9 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
     }
 
     private void openAdmin() {
-        for (int attempt = 0; attempt < 12; attempt++) {
-            UiObject2 tabs = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().width() > node.getVisibleBounds().height() * 2)
-                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
-            assertNotNull("Horizontal navigation", tabs);
-            UiObject2 admin = tabs.findObject(By.desc("Admin"));
-            if (admin == null) {
-                admin = tabs.findObject(By.text("Admin"));
-            }
-            if (admin != null && admin.getVisibleBounds().width() >= dp(32)) {
-                actionable(admin).click();
-                awaitLabel("Playgrounds");
-                awaitLabel("Mobile Push");
-                return;
-            }
-            tabs.scroll(Direction.RIGHT, .7f);
-        }
-        fail("Admin navigation tab was not reachable");
+        navigate("Admin");
+        awaitLabel("Playgrounds");
+        awaitLabel("Mobile Push");
     }
 
     @Test public void disabledPushExplainsConfigurationWithoutRequestingPermission() {

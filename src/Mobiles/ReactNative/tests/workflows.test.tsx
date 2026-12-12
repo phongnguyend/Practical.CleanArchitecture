@@ -224,7 +224,9 @@ test("Cancelling an unchanged editor returns directly to the list", async () => 
 test("Active navigation keeps records and details/history are readable", async () => {
   await render(<App />);
   await screen.findByText("Sample product");
-  await fireEvent.press(screen.getAllByText("Products").at(-1)!);
+  await fireEvent.press(screen.getByLabelText("Open menu"));
+  await fireEvent.press(screen.getByRole("button", { name: "Products" }));
+  expect(screen.queryByLabelText("Close menu")).toBeNull();
   expect(router.setParams).not.toHaveBeenCalled();
   expect(screen.getByText("Sample product")).toBeTruthy();
   await fireEvent.press(screen.getByText("View"));

@@ -5,7 +5,7 @@ div.card-header {
   font-size: large;
 }
 
-div.card {
+div.card + div.card {
   margin-top: 10px;
 }
 

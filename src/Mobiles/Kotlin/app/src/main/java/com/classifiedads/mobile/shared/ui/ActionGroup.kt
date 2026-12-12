@@ -7,7 +7,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
-/** Equal action columns; navigation tabs deliberately keep their natural width. */
+/** Equal action columns. */
 @Composable
 fun ActionGroup(content: @Composable () -> Unit) {
     Layout(content = content, modifier = Modifier.fillMaxWidth()) { children, constraints ->

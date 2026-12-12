@@ -166,7 +166,7 @@ After the user bypassed Chrome's local certificate warning and completed login, 
 
 ### Shared mobile appearance
 
-All three apps use the same visual tokens with native controls: indigo primary actions (`#4f46e5`), outlined secondary actions, compact horizontal navigation, section headings, rounded cards and inputs, and separate dialog header/body/footer areas. Light backgrounds use `#f3f6fb` with white cards; dark backgrounds use `#0b1220` with `#172033` cards. Status-bar icons follow the selected theme.
+All five apps use the same visual tokens with native controls: indigo primary actions (`#4f46e5`), outlined secondary actions, a left navigation drawer with Sign out pinned below the scrollable menu, section headings, rounded cards and inputs, and separate dialog header/body/footer areas. Light backgrounds use `#f3f6fb` with white cards; dark backgrounds use `#0b1220` with `#172033` cards. Status-bar icons follow the selected theme.
 
 Keep styling aligned in Flutter's `lib/shared/widgets/app_theme.dart`, Kotlin's `shared/ui/AppTheme.kt`, and React Native's `src/shared/ui/ui.tsx`. Feature forms remain explicit native components; these themes do not introduce field definitions or a runtime UI schema.
 

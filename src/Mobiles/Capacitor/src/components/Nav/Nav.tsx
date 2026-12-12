@@ -1,9 +1,14 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Modal from "../Modal/Modal";
+import { toast } from "../Toast/toast";
+import { mountModal } from "../Modal/modalRuntime";
 import NotificationBell from "../../containers/Notifications/NotificationBell";
-import { NavLink } from "react-router-dom";
-import { isAuthenticated } from "../../containers/Auth/authService";
+import { NavLink, useLocation } from "react-router-dom";
+import { isAuthenticated, logout } from "../../containers/Auth/authService";
 import ActionIcon from "../ActionIcon/ActionIcon";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
-export const destinations = [
+const destinations = [
   ["/home", "Home", "home"],
   ["/products", "Products", "products"],
   ["/files", "Files", "files"],
@@ -13,10 +18,72 @@ export const destinations = [
   ["/auditlogs", "Audit logs", "audit"],
   ["/admin", "Admin", "settings"],
 ] as const;
+function Drawer({ close, signOut }: { close: () => void; signOut: () => void }) {
+  const layer = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => mountModal(layer.current!, panel.current!, close), [close]);
+  return createPortal(
+    <div ref={layer} className="drawer-layer">
+      <aside ref={panel} className="mobile-drawer">
+        <div className="drawer-heading">
+          <h2 data-modal-title="">Menu</h2>
+          <button className="btn" aria-label="Close menu" onClick={close}>&times;</button>
+        </div>
+        <nav aria-label="Main navigation" className="mobile-navigation">
+          {destinations.map(([path, title, icon]) => (
+            <NavLink className="nav-link" key={path} to={path} onClick={close}>
+              <ActionIcon action={icon} />
+              {title}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="drawer-footer">
+          <button className="btn btn-danger w-100" onClick={signOut}>
+            <ActionIcon action="logout" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+    </div>,
+    document.body,
+  );
+}
+
 export default function Nav() {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function signOut() {
+    setBusy(true);
+    try {
+      await logout();
+    } catch {
+      toast.error("Sign out failed. Please try again.");
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const location = useLocation();
+  useEffect(close, [location, close]);
+  useEffect(() => {
+    if (open) {
+      const trigger = toggle.current;
+      return () => trigger?.focus({ preventScroll: true });
+    }
+  }, [open]);
   return (
     <div className="mobile-chrome">
       <header className="mobile-header">
+        {isAuthenticated() && (
+          <button ref={toggle} className="btn drawer-toggle" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+              <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
         <span>CLASSIFIED ADS (Capacitor)</span>
         <div className="mobile-header-actions">
           {isAuthenticated() && (
@@ -25,16 +92,43 @@ export default function Nav() {
           <ThemeSwitcher />
         </div>
       </header>
-      {isAuthenticated() && (
-        <nav aria-label="Main navigation" className="mobile-navigation">
-          {destinations.map(([path, title, icon]) => (
-            <NavLink className="nav-link" key={path} to={path}>
-              <ActionIcon action={icon} />
-              {title}
-            </NavLink>
-          ))}
-        </nav>
+      {isAuthenticated() && open && (
+        <Drawer close={close} signOut={() => {
+          close();
+          setConfirm(true);
+        }} />
       )}
+      <Modal
+        show={confirm}
+        onHide={() => {
+          if (!busy) {
+            setConfirm(false);
+          }
+        }}
+      >
+        <Modal.Header>
+          <Modal.Title>Confirm</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>Sign out of this device?</Modal.Body>
+        <Modal.Footer>
+          <button
+            className="btn btn-secondary"
+            disabled={busy}
+            onClick={() => setConfirm(false)}
+          >
+            <ActionIcon action="cancel" />
+            Cancel
+          </button>
+          <button
+            className="btn btn-danger"
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
+            <ActionIcon action="logout" />
+            Sign out
+          </button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 }

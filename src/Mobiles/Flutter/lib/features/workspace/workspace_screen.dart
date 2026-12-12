@@ -63,11 +63,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  final scaffoldKey = GlobalKey<ScaffoldState>();
   final List<String> feed = [];
   late final PushNotifications push = PushNotifications(widget.services);
   Future<void> openPush() async {
     final target = await push.consume();
     if (mounted && widget.services.signedIn && target != null) {
+      scaffoldKey.currentState?.closeDrawer();
       setState(() => section = target);
     }
   }
@@ -232,11 +234,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       spacing: 12,
       children: [
         HomeInfo(openProject: widget.services.openProject),
-        for (final entry in destinations.entries.where((e) => e.key != 'home'))
-          HomeButton(
-            onPressed: () => setState(() => section = entry.key),
-            label: entry.value,
-          ),
         HomeButton(
           label: widget.services.biometricEnabled
               ? 'Disable biometric login'
@@ -258,21 +255,84 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               });
             },
           ),
-        HomeButton(
-          onPressed: () async {
-            if (await confirmAction(context, 'Sign out of this device?')) {
-              await authenticate(out: true);
-            }
-          },
-          label: 'Sign out',
-          danger: true,
-        ),
       ],
     ),
   };
   @override
   Widget build(BuildContext context) => Scaffold(
+    key: scaffoldKey,
+    drawer: widget.services.signedIn
+        ? Drawer(
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Menu',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close,
+                            semanticLabel: 'Close menu',
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (final entry in destinations.entries)
+                            ListTile(
+                              selected: section == entry.key,
+                              selectedTileColor: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              title: ActionLabel(entry.value),
+                              onTap: () {
+                                Navigator.pop(context);
+                                setState(() => section = entry.key);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Divider(),
+                    HomeButton(
+                      label: 'Sign out',
+                      danger: true,
+                      onPressed: () async {
+                        scaffoldKey.currentState?.closeDrawer();
+                        if (await confirmAction(context, 'Sign out of this device?')) {
+                          await authenticate(out: true);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        : null,
     appBar: AppBar(
+      titleSpacing: widget.services.signedIn ? 0 : null,
+      leading: widget.services.signedIn
+          ? IconButton(
+              icon: const Icon(Icons.menu, semanticLabel: 'Open menu'),
+              onPressed: () => scaffoldKey.currentState?.openDrawer(),
+            )
+          : null,
       title: const Text(
         'CLASSIFIED ADS (Flutter)',
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -409,28 +469,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               ),
             )
           else ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
-                children: [
-                  for (final entry in destinations.entries)
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ChoiceChip(
-                        label: ActionLabel(
-                          entry.value,
-                          color: entry.key == section
-                              ? Colors.white
-                              : Theme.of(context).colorScheme.onSurface,
-                        ),
-                        selected: entry.key == section,
-                        onSelected: (_) => setState(() => section = entry.key),
-                      ),
-                    ),
-                ],
-              ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 key: ValueKey(section),

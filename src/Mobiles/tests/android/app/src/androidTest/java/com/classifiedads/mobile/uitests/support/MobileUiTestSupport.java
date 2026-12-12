@@ -48,13 +48,17 @@ public abstract class MobileUiTestSupport {
     }
 
     protected void home() throws Exception {
-        // Leaving a feature disposes its local form/search state in all three apps.
+        // Leaving a feature disposes its local form/search state in all apps.
         // Keep cold starts explicit in persistence tests instead of reloading Metro per case.
-        if (packageName.equals(device.getCurrentPackageName()) && find("Home") != null
+        if (packageName.equals(device.getCurrentPackageName()) && find("Open menu") != null
             && find("Save") == null && find("Confirm") == null && find("Back") == null) {
-            click("Home");
-            waitFor("Home navigation completes", () -> find("Practical.CleanArchitecture") != null);
-        } else restart();
+            if (find("Practical.CleanArchitecture") == null) {
+                navigate("Home");
+                waitFor("Home navigation completes", () -> find("Practical.CleanArchitecture") != null);
+            }
+        } else {
+            restart();
+        }
     }
 
     protected void restart() throws Exception {
@@ -83,7 +87,7 @@ public abstract class MobileUiTestSupport {
     }
 
     protected void requiredField(String section, String message) {
-        click(section);
+        navigate(section);
         ready();
         click("Add new");
         awaitLabel("Save");
@@ -96,7 +100,18 @@ public abstract class MobileUiTestSupport {
         ready();
     }
 
-    protected void products() { click("Products"); ready(); }
+    protected void navigate(String title) {
+        click("Open menu");
+        awaitLabel("Close menu");
+        scrollToControl(title);
+        click(title);
+        waitFor("Menu closes after selecting " + title, () -> find("Close menu") == null);
+    }
+
+    protected void products() {
+        navigate("Products");
+        ready();
+    }
     protected String fieldText(int index) {
         refreshAccessibility();
         UiObject2 field = fields().get(index);
@@ -228,7 +243,11 @@ public abstract class MobileUiTestSupport {
     }
     protected void enterText(int index, String value) {
         UiObject2 field = fields().get(index);
-        field.click();
+        // Accessibility can set editable values without summoning the keyboard.
+        // Back on a floating keyboard can navigate away from the current page.
+        if (app.equals("flutter")) {
+            field.click();
+        }
         field.setText(value);
         if (app.equals("flutter")) {
             // Commit through the input connection as well as the accessibility value.
@@ -307,7 +326,6 @@ public abstract class MobileUiTestSupport {
         List<UiObject2> nodes = new ArrayList<>(device.findObjects(By.text(pattern).pkg(packageName)));
         nodes.addAll(device.findObjects(By.desc(pattern).pkg(packageName)));
         nodes.addAll(device.findObjects(By.hint(pattern).pkg(packageName)));
-        // Home buttons follow navigation tabs with the same label.
         return nodes.stream().filter(n -> !n.getVisibleBounds().isEmpty())
             .max(Comparator.comparingInt(n -> n.getVisibleBounds().bottom)).orElse(null);
     }

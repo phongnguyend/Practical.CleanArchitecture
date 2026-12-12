@@ -2,8 +2,6 @@ package com.classifiedads.mobile.uitests.features.home;
 
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
 import android.graphics.Rect;
-import androidx.test.uiautomator.By;
-import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -25,50 +23,56 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         assertTrue("Theme control needs a 44dp touch target", themeBounds.width() >= dp(44) - 2);
         assertTrue("Theme control must remain compact", themeBounds.width() <= dp(56) + 2);
         assertTrue("App title must not overlap the theme control", bounds.right <= themeBounds.left);
-        Rect homeTab = button("Home").getVisibleBounds();
-        assertTrue("Navigation labels must not wrap vertically", homeTab.height() <= dp(56));
+        Rect menu = button("Open menu").getVisibleBounds();
+        assertTrue("Menu precedes the title", menu.right <= bounds.left);
+        assertTrue("Menu touch target", menu.width() >= dp(44) - 2 && menu.height() >= dp(44) - 2);
     }
 
-    @Test public void homeActionsShareWidthHeightAndSpacing() {
-        String[] titles = {"Products", "Files", "Users", "Roles", "Configuration Groups"};
+    @Test public void drawerListsDestinationsAndDismissesWithoutNavigating() {
+        assertNull("Home does not duplicate menu items", find("Products"));
+        click("Open menu");
+        awaitLabel("Close menu");
+        String[] titles = {"Home", "Products", "Files", "Users", "Roles", "Configuration Groups", "Audit logs", "Admin"};
         Rect previous = null;
-        int width = 0;
         for (String title : titles) {
-            Rect bounds = button(title).getVisibleBounds();
-            assertTrue(title + " must be at least 44dp high", bounds.height() >= dp(44) - 2);
-            assertTrue(title + " must fill the content width", bounds.width() > device.getDisplayWidth() * .8);
-            if (previous != null) {
-                assertEquals("Home button widths", width, bounds.width(), dp(2));
-                assertTrue("Home buttons need a gap", bounds.top - previous.bottom >= dp(8));
+            scrollToControl(title);
+            // Android may expose the current destination as selected without a click action.
+            UiObject2 item = find(title);
+            while (item != null && !item.isClickable() && !item.isSelected()) {
+                item = item.getParent();
             }
-            width = bounds.width();
+            assertNotNull(title + " must be a menu item", item);
+            Rect bounds = item.getVisibleBounds();
+            assertTrue(title + " is in a left drawer", bounds.left < dp(48) && bounds.right < device.getDisplayWidth());
+            assertTrue(title + " has a usable touch target", bounds.height() >= dp(44) - 2);
+            if (previous != null) {
+                assertEquals("Menu items align", previous.left, bounds.left, dp(2));
+            }
             previous = bounds;
         }
+        capture("navigation-drawer");
+        click("Close menu");
+        waitFor("Drawer closes", () -> find("Close menu") == null);
+        awaitLabel("Practical.CleanArchitecture");
+    }
+
+    @Test public void homeActionsHaveUsableTouchTargets() {
         Rect project = button("Practical.CleanArchitecture").getVisibleBounds();
-        assertTrue("Project link must fill the welcome card", project.width() > width * .8);
+        assertTrue("Project link must fill the welcome card", project.width() > device.getDisplayWidth() * .65);
         assertTrue("Project link touch target", project.height() >= dp(44) - 2);
 
-        // Sign out follows the additional shortcuts and can be clipped by the viewport.
-        // Measure it only after bringing the complete button into view.
-        for (int attempt = 0; attempt < 5; attempt++) {
-            UiObject2 signOut = find("Sign out");
-            if (signOut != null && actionable(signOut).getVisibleBounds().height() >= dp(44) - 2) {
-                break;
-            }
-            UiObject2 content = device.findObjects(By.pkg(packageName).scrollable(true)).stream()
-                .max(java.util.Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
-            assertNotNull("Home content can scroll to Sign out", content);
-            content.scroll(Direction.DOWN, .5f);
-            device.waitForIdle();
-            refreshAccessibility();
-        }
-        Rect signOut = button("Sign out").getVisibleBounds();
-        assertTrue("Sign out must be at least 44dp high", signOut.height() >= dp(44) - 2);
-        assertEquals("Sign out shares Home button widths", width, signOut.width(), dp(2));
+        assertNull("Sign out belongs in the drawer", find("Sign out"));
     }
 
     @Test public void signOutCancellationPreservesSession() throws Exception {
-        scrollToText("Sign out");
+        click("Open menu");
+        awaitLabel("Close menu");
+        awaitLabel("Sign out");
+        Rect signOut = button("Sign out").getVisibleBounds();
+        assertTrue("Sign out is pinned at the bottom", signOut.bottom > device.getDisplayHeight() * .8);
+        assertTrue("Sign out has a usable touch target", signOut.height() >= dp(44) - 2);
+        assertTrue("Sign out spans the drawer", signOut.width() > dp(200));
+        capture("drawer-sign-out");
         click("Sign out");
         awaitLabel("Confirm");
         assertTrue("Sign-out confirmation explains the action", contains("Sign out"));
@@ -76,19 +80,6 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         waitFor("Sign-out dialog closes", () -> find("Confirm") == null);
         restart();
         products();
-    }
-
-    @Test public void homeAuditShortcutOpensItsScreen() throws Exception {
-        scrollToText("Audit logs");
-        assertTrue("Audit logs shortcut fills the home content width",
-            button("Audit logs").getVisibleBounds().width() > device.getDisplayWidth() * .8);
-        click("Audit logs");
-        ready();
-        assertFalse("Audit logs load without an API error", contains("Request failed")
-            || contains("Session expired") || contains("Network error")
-            || contains("Error loading discovery document") || contains("Connection failure"));
-        capture("home-shortcut-audit-logs");
-        home();
     }
 
     @Test public void notificationBellPrecedesThemeAndOpensInbox() throws Exception {

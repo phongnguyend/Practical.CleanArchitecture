@@ -33,6 +33,9 @@ function App() {
   const [, refresh] = useState(0);
   const location = useLocation();
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+  useEffect(() => {
     const update = () => refresh((value) => value + 1);
     window.addEventListener("session-changed", update);
     const listener = Capacitor.isNativePlatform()

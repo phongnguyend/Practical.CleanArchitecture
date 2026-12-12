@@ -109,7 +109,7 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   };
 
   return (
-    <div className="card mt-2">
+    <div className="card">
       <PageHeader
         title={mode === "list" ? "Roles" : "Role Details"}
         icon="roles"
