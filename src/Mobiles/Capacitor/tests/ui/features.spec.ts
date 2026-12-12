@@ -4,6 +4,9 @@ for (const route of ["home", "products", "files", "users", "roles", "configurati
   test(`${route} leaves a consistent gap below the header`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`/${route}`);
+    if (route === "admin/playgrounds/web-push") {
+      await expect(page.getByText("No queued messages yet.", { exact: true })).toBeVisible();
+    }
     const card = page.locator("main .card").first();
     await expect(card).toBeVisible();
     const header = await page.locator(".mobile-chrome").boundingBox();
@@ -55,6 +58,10 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/notifications/playgrounds/webpush")) {
+      await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } });
+      return;
+    }
     if (url.pathname.endsWith("/notifications/inbox")) {
       await route.fulfill({ json: { items: [], total: 0 } });
       return;
@@ -236,9 +243,6 @@ for (const width of [320, 360, 412]) {
 }
 
 test("Crashlytics playground is reachable but cannot report or crash in the browser", async ({ page }) => {
-  await page.route("**/api/notifications/playgrounds/webpush", route =>
-    route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } }),
-  );
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
   await page.getByRole("link", { name: "Crashlytics", exact: true }).click();
@@ -250,9 +254,6 @@ test("Crashlytics playground is reachable but cannot report or crash in the brow
 });
 
 test("Sentry playground is reachable but cannot send events in the browser", async ({ page }) => {
-  await page.route("**/api/notifications/playgrounds/webpush", route =>
-    route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } }),
-  );
   await page.goto("/admin");
   await page.getByRole("link", { name: "Sentry", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/playgrounds\/sentry$/);
