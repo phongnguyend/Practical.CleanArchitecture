@@ -3,7 +3,7 @@ import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { secureStore } from "./auth/secure-store";
 import { getAccessToken, isAuthenticated } from "../containers/Auth/authService";
 import env from "../environments";
-import { updateNotifications } from "./notifications";
+import { toast } from "../components/Toast/toast";
 
 export const pushConfigured = () => Capacitor.isNativePlatform() && import.meta.env.VITE_PUSH_NOTIFICATIONS_ENABLED === "true";
 export type InboxMessage = { id: string; title: string; body: string; messageType: string; jsonPayload: string | null; createdAt: string; readAt: string | null };
@@ -52,7 +52,8 @@ export async function initializePush() {
   });
   await FirebaseMessaging.addListener("notificationReceived", () => {
     if (isAuthenticated()) {
-      updateNotifications("Connected", "You have a new notification.");
+      window.dispatchEvent(new Event("notifications-changed"));
+      toast.info("You have a new notification.");
     }
   });
   await FirebaseMessaging.addListener("notificationActionPerformed", ({ notification }) => {

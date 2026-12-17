@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import { pushApi } from "../../core/push";
 import "./NotificationBell.css";
@@ -14,7 +14,7 @@ export default function NotificationBell() {
       try {
         const data = await pushApi("unread-count");
         if (active) {
-          setCount(data.unreadCount);
+          setCount(data.unreadCount ?? 0);
         }
       } catch {
         // Keep the last known count during a temporary connection failure.
@@ -31,8 +31,15 @@ export default function NotificationBell() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  return <Link to="/notifications" className="header-icon-button position-relative" aria-label="Notifications" title={`${count} unread notifications`}>
-    <ActionIcon action="notification" className="" />
-    {count > 0 && <span className="notification-count badge rounded-pill bg-danger" aria-label={`${count} unread notifications`}>{count > 99 ? "99+" : count}</span>}
-  </Link>;
+  return <NavLink to="/notifications" aria-label="Notifications" title={`${count} unread notifications`}>
+    <ActionIcon action="notification" className="" />Notifications
+    {count > 0 && (
+      <span
+        className={`notification-count badge${count > 99 ? " notification-count-capped" : ""}`}
+        aria-label={`${count} unread notifications`}
+      >
+        {count > 99 ? "99+" : count}
+      </span>
+    )}
+  </NavLink>;
 }

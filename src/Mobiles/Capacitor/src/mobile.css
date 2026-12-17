@@ -44,6 +44,62 @@ html[data-bs-theme="dark"] body {
   align-items: center;
   gap: 8px;
 }
+html:has(.workspace-footer) {
+  --footer-height: 65px;
+}
+.mobile-shell:has(.workspace-footer) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: calc(var(--footer-height) + env(safe-area-inset-bottom));
+}
+.mobile-shell:has(.workspace-footer) main {
+  flex: 1;
+  overflow: auto;
+}
+.mobile-shell:has(.workspace-footer) main:has(.form-actions) {
+  padding-bottom: 100px;
+  scroll-padding-bottom: 80px;
+}
+.workspace-footer {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  --active: #1463d6;
+}
+html[data-bs-theme="dark"] .workspace-footer { --active: #87baff; }
+.workspace-footer > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  min-height: 64px;
+  border: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: clamp(11px, 3vw, 12px);
+  font-weight: 500;
+  text-decoration: none;
+}
+.workspace-footer svg { width: 22px; height: 22px; }
+.workspace-footer .active { color: var(--active); font-weight: 600; }
+.workspace-footer .active::before {
+  content: "";
+  position: absolute;
+  inset: 0 6% auto;
+  height: 3px;
+  background: currentColor;
+  border-radius: 0 0 4px 4px;
+}
 .drawer-layer {
   position: fixed;
   inset: 0;
@@ -66,7 +122,7 @@ html[data-bs-theme="dark"] body {
   border-bottom: 1px solid var(--bs-border-color);
 }
 .drawer-heading h2 { margin: 0; font-size: 20px; }
-.drawer-heading .btn, .drawer-toggle {
+.drawer-heading .btn {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -192,19 +248,6 @@ form label {
 .app-modal-footer {
   gap: 12px;
 }
-.notification-list {
-  padding: 0;
-  list-style: none;
-}
-.notification-list li {
-  border-bottom: 1px solid var(--bs-border-color);
-  padding: 16px 0;
-  overflow-wrap: anywhere;
-}
-.notification-list time {
-  font-size: 12px;
-  opacity: 0.8;
-}
 .table-responsive {
   overflow-x: auto;
 }
@@ -229,7 +272,7 @@ form label {
 
 .form-actions {
   position: fixed;
-  bottom: env(safe-area-inset-bottom);
+  bottom: calc(var(--footer-height, 0px) + env(safe-area-inset-bottom));
   left: 0;
   right: 0;
   padding: 12px 16px;

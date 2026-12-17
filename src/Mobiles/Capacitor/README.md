@@ -9,7 +9,7 @@ A standalone React/TypeScript application bundled into Capacitor Android and iOS
 - Users: account fields, create/edit/delete, password actions, confirmation/reset emails and history.
 - Roles and configuration: CRUD, sensitive-value masking, Excel import/export for configuration.
 - Audit logs: server pagination, JSON viewing and copying.
-- Notifications: foreground SignalR connection and recent-message history; these are in-app notifications, not OS push notifications.
+- Notifications use a saved inbox with unread counts and read status. Foreground SignalR messages appear as toasts.
 - Shared mobile appearance, light/dark/system themes, custom dialogs/toasts, icons, touch targets and responsive record cards.
 
 The API controls permissions. Import endpoints currently parse files without persisting records, matching the existing web clients.

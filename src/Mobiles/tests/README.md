@@ -71,12 +71,12 @@ The scenarios cover:
 
 - App title: identifies the framework, stays within the screen bounds, and does not overlap the compact theme control.
 - Open the left menu, check all eight destinations, then dismiss it without leaving Home. Check the project link on Home and the pinned Sign out button at the bottom of the drawer.
-- Verify the compact Notifications bell sits before the theme switcher in the header and opens the inbox, then return Home.
-- Notification badges stay inside the bell's bounds, including multi-digit and `99+` counts, without overlapping the theme switcher. The header check also verifies the exposed badge bounds when unread messages are present.
+- Verify the footer shows Home, Admin, Notifications and Menu in order, with aligned touch targets. Open the inbox from Notifications, then return Home.
+- Notification badges stay inside the bell's bounds, including multi-digit and `99+` counts, without overlapping adjacent actions. The footer check also verifies the exposed badge bounds when unread messages are present.
 - Product toolbar buttons: 48dp touch targets, screen bounds, and 12dp separation when arranged side by side or wrapped.
 - Products, files, users, roles and configuration: navigation, completed API loading, paging/status, and visible API errors.
 - Audit logs: open Audit logs from the drawer, load and refresh the page, check equal-width pagination buttons, 12dp spacing and 48dp touch targets, verify disabled Previous on page one, move forward/back when another page exists, and return Home.
-- Notifications: use the header bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.
+- Notifications: use the footer bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.
 - Product editor: required-name validation, Cancel/Save spacing, cancellation without saving.
 - Product search: unmatched query, empty-state actions, refresh preserving the query, clearing the filter and returning to page one.
 - Unsaved product draft: cancel discarding to keep the draft, confirm discarding, then verify a new editor is empty.
@@ -120,7 +120,7 @@ Enroll an Android emulator fingerprint and sign in normally in each app before r
 This covers enabling protection, manual locking, cancelling and retrying unlock, background locking, cold-start locking, and disabling protection. A successful run leaves biometrics disabled so the normal authenticated suite can run. If a test fails after enrollment, unlock and disable biometric login before rerunning. The `-Fingerprint` number matches Extended controls (Finger 1 through Finger 10). The runner maps it to the emulator console ID; for fingerprints enrolled directly through the console, supply the raw ID with `-FingerprintId`.
 # Mobile push playground coverage
 
-The shared `Admin` feature checks the **Admin** drawer item, **Admin → Playgrounds → Mobile Push / Web Push / Email / SMS**, Web Push selected by default when opening Admin or returning to Playgrounds, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all four channels' payloads without contacting a delivery provider.
+The shared `Admin` feature checks the **Admin** footer shortcut, **Admin → Playgrounds → Mobile Push / Web Push / Email / SMS**, both levels of Back navigation, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all four channels' payloads without contacting a delivery provider.
 
 ```powershell
 ./Run-UiTests.ps1 -App All -Feature Admin

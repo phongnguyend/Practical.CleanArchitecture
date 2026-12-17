@@ -14,15 +14,19 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
 
     private void openPlaygrounds() {
         navigate("Admin");
-        assertDefaultPlayground();
+        awaitLabel("Playgrounds");
+        assertNull("Admin shows only its own actions", find("Web Push"));
         click("Playgrounds");
-        assertDefaultPlayground();
+        awaitLabel("Back to Admin");
+        awaitLabel("Web Push");
+        assertNull("Choose a playground before loading a queue", find("Queue message"));
     }
 
-    private void assertDefaultPlayground() {
-        String description = "Queue a notification for your own subscribed browsers.";
-        waitFor("Admin opens the Web Push playground by default", () -> contains(description));
-        awaitLabel("Playgrounds");
+    private void backToPlaygrounds() {
+        click("Back to Playgrounds");
+        awaitLabel("Back to Admin");
+        awaitLabel("Web Push");
+        assertNull("Leaving a playground removes its actions", find("Queue message"));
     }
 
     private void openCrashlytics() {
@@ -43,8 +47,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         assertNotNull("The crash action is offered next to the test report", crash);
         assertEquals("The crash action requires Crashlytics", available, actionable(crash).isEnabled());
         capture("crashlytics-playground");
-        click("Playgrounds");
-        assertDefaultPlayground();
+        backToPlaygrounds();
     }
 
     @Test
@@ -101,8 +104,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         assertNotNull("The crash action is offered next to the test event", crash);
         assertEquals("The crash action requires Sentry", available, actionable(crash).isEnabled());
         capture("sentry-playground");
-        click("Playgrounds");
-        assertDefaultPlayground();
+        backToPlaygrounds();
     }
 
     @Test
@@ -142,31 +144,27 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     @Test
-    public void playgroundsTabReturnsToWebPush() {
+    public void playgroundsReturnToAdmin() {
         openPlaygrounds();
-        click("SMS");
-        awaitLabel("Phone number");
-        scrollToText("Playgrounds");
-        click("Playgrounds");
-        assertDefaultPlayground();
-        capture("default-web-push-playground");
+        capture("playgrounds");
+        click("Back to Admin");
+        // Both screens show "Playgrounds" while the list is being dismissed.
+        waitFor("Admin replaces the playground list", () ->
+            find("Back to Admin") == null && find("Mobile Push") == null && find("Playgrounds") != null);
+        capture("admin");
     }
 
     @Test
-    public void playgroundTabsAllowDirectChannelSwitching() {
+    public void notificationPlaygroundsReturnToList() {
         openPlaygrounds();
-        for (String channel : new String[] { "Mobile Push", "Web Push", "Email", "SMS" }) {
+        for (String channel : new String[] { "Web Push", "Mobile Push", "Email", "SMS" }) {
+            scrollToControl(channel);
             click(channel);
+            awaitLabel("Back to Playgrounds");
             awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
-            // Switching channels redraws the tab nodes while its queue loads.
-            // Re-query through the wait helper when accessibility nodes become stale.
-            awaitLabel("Playgrounds");
-            awaitLabel("Mobile Push");
-            awaitLabel("Web Push");
-            awaitLabel("Email");
-            awaitLabel("SMS");
+            assertNull("Individual playground hides the parent menu", find("Back to Admin"));
+            backToPlaygrounds();
         }
-        capture("playground-subtabs");
     }
 
     @Test
@@ -183,7 +181,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         openPlaygrounds();
         click(channel);
         awaitLabel(firstField);
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         waitFor("Queue is available", () -> button("Queue message").isEnabled());
         click("Queue message");
         showValidation("Complete all required fields.");
@@ -220,7 +218,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         awaitLabel("Title");
         enterText(0, title);
         enterText(1, "Test notification sent from the " + app + " mobile playground.");
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         waitFor("Queue message is ready", () -> button("Queue message").isEnabled());
         click("Queue message");
         waitFor("Message is accepted by the API", () -> contains("Message queued"));
@@ -234,7 +232,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         openPlaygrounds();
         click(channel);
         awaitLabel("Title");
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         waitFor("Queue message is ready", () -> button("Queue message").isEnabled());
         click("Queue message");
         showValidation("Title and message are required.");

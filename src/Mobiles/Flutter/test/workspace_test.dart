@@ -24,6 +24,7 @@ class SignedOutServices extends AppServices {
 }
 
 class WorkspaceServices extends SignedOutServices {
+  late void Function(String) receive;
   WorkspaceServices({this.unreadCount = 31});
   final int unreadCount;
   @override
@@ -32,6 +33,8 @@ class WorkspaceServices extends SignedOutServices {
   Future<dynamic> api(String path, {String method = 'GET', Json? body}) async =>
       path == 'notifications/unread-count'
       ? {'unreadCount': unreadCount}
+      : path.startsWith('notifications/')
+      ? {'items': [], 'total': 0, 'allowTestMessages': false}
       : [
           {
             'id': 'product-1',
@@ -44,10 +47,31 @@ class WorkspaceServices extends SignedOutServices {
   Future<void> startNotifications(
     void Function(String) received, {
     void Function(String)? status,
-  }) async {}
+  }) async {
+    receive = received;
+  }
 }
 
 void main() {
+  testWidgets('Live notifications appear only as a snackbar', (tester) async {
+    final services = WorkspaceServices();
+    await tester.pumpWidget(ClassifiedAdsApp(services: services));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved notifications yet.'), findsOneWidget);
+    expect(
+      find.text('Live messages appear here while the app is active.'),
+      findsNothing,
+    );
+    services.receive('Transient notice');
+    await tester.pumpAndSettle();
+    expect(find.text('Transient notice'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Transient notice'), findsNothing);
+  });
+
   test('Passwords require matching confirmation and preserve whitespace', () {
     expect(validatePassword(' secret ', 'secret'), isNotNull);
     expect(validatePassword(' secret ', ' secret '), isNull);
@@ -154,7 +178,7 @@ void main() {
       isNull,
     );
   });
-  testWidgets('Notifications is a header bell before the theme switcher', (
+  testWidgets('Footer places Notifications between Admin and Menu', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -170,13 +194,19 @@ void main() {
         label: 'Notifications',
         hint: '31 unread notifications',
         isButton: true,
+        hasSelectedState: true,
         hasTapAction: true,
       ),
     );
-    expect(find.text('Notifications'), findsNothing);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(tester.getRect(bell).top, greaterThan(tester.getRect(theme).bottom));
+    expect(
+      tester.getRect(find.text('Admin')).right,
+      lessThan(tester.getRect(bell).left),
+    );
     expect(
       tester.getRect(bell).right,
-      lessThanOrEqualTo(tester.getRect(theme).left),
+      lessThan(tester.getRect(find.text('Menu')).left),
     );
     semantics.dispose();
   });

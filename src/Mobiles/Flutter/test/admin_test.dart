@@ -24,9 +24,11 @@ class PlaygroundServices extends AppServices {
 }
 
 void main() {
-  testWidgets('nested tabs remain visible when switching channels', (
+  testWidgets('Admin and playgrounds navigate through separate button lists', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -37,29 +39,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<NotificationPlaygrounds>(find.byType(NotificationPlaygrounds))
-          .channel,
-      'webpush',
-    );
-    await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
+    expect(find.text('Web Push'), findsNothing);
+    await tester.tap(find.text('Playgrounds'));
     await tester.pumpAndSettle();
     for (final channel in ['Mobile Push', 'Web Push', 'Email', 'SMS']) {
-      await tester.tap(find.widgetWithText(InkWell, channel));
+      await tester.ensureVisible(find.text(channel));
+      await tester.tap(find.text(channel));
       await tester.pumpAndSettle();
-      for (final label in [
-        'Playgrounds',
-        'Mobile Push',
-        'Web Push',
-        'Email',
-        'SMS',
-      ]) {
-        expect(find.widgetWithText(InkWell, label), findsOneWidget);
-      }
       expect(find.text('Queue message'), findsOneWidget);
+      expect(find.text('Back to Admin'), findsNothing);
+      await tester.tap(find.text('Back to Playgrounds'));
+      await tester.pumpAndSettle();
+      expect(find.text('Queue message'), findsNothing);
     }
-    final crashlytics = find.widgetWithText(InkWell, 'Crashlytics');
+    final crashlytics = find.text('Crashlytics');
     await tester.ensureVisible(crashlytics);
     await tester.tap(crashlytics);
     await tester.pumpAndSettle();
@@ -84,10 +77,13 @@ void main() {
       isNull,
     );
     expect(find.text('Queue message'), findsNothing);
-    final sentry = find.widgetWithText(InkWell, 'Sentry');
+    await tester.tap(find.text('Back to Playgrounds'));
+    await tester.pumpAndSettle();
+    final sentry = find.text('Sentry');
     await tester.ensureVisible(sentry);
     await tester.tap(sentry);
     await tester.pumpAndSettle();
+    expect(find.text('Back to Playgrounds').hitTestable(), findsOneWidget);
     expect(find.text('Sentry is not enabled for this build.'), findsOneWidget);
     expect(
       tester
@@ -106,14 +102,12 @@ void main() {
       isNull,
     );
     expect(find.text('Queue message'), findsNothing);
-    await tester.tap(find.widgetWithText(InkWell, 'Playgrounds'));
+    await tester.tap(find.text('Back to Playgrounds'));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<NotificationPlaygrounds>(find.byType(NotificationPlaygrounds))
-          .channel,
-      'webpush',
-    );
+    await tester.tap(find.text('Back to Admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playgrounds'), findsOneWidget);
+    expect(find.text('Web Push'), findsNothing);
   });
 
   for (final channel in ['email', 'sms']) {
@@ -174,7 +168,7 @@ void main() {
         );
         await tester.tap(find.text('Playgrounds'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(InkWell, channel));
+        await tester.tap(find.text(channel));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Queue message'));
         await tester.tap(find.text('Queue message'));

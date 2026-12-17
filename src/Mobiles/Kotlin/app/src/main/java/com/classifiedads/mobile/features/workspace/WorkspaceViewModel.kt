@@ -27,7 +27,6 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
     var message by mutableStateOf("")
-    var feed by mutableStateOf(listOf<String>())
     var notificationStatus by mutableStateOf("Connecting…")
     private var hub: HubConnection? = null
     private var notifications: Job? = null
@@ -180,7 +179,6 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
                         return@launch
                     }
                     message = text
-                    feed = (listOf(text) + feed).take(100)
                 }
             },
             String::class.java,

@@ -97,7 +97,7 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: body });
   });
 });
-test("inbox read state updates the header unread badge", async ({ page }) => {
+test("inbox read state updates the footer unread badge", async ({ page }) => {
   let readAt: string | null = null;
   await page.route("**/api/notifications/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -192,22 +192,37 @@ for (const [route, label] of [
     ).toBe(true);
   });
 }
+test("footer opens Admin and stays selected in playgrounds", async ({ page }) => {
+  await page.goto("/home");
+  const footer = page.getByRole("navigation", { name: "Quick navigation" });
+  const admin = footer.getByRole("link", { name: "Admin" });
+  await admin.click();
+  await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
+  await expect(admin).toHaveAttribute("aria-current", "page");
+  await footer.getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
 for (const width of [320, 360, 412]) {
-  test(`notification header bell opens the inbox at ${width}px`, async ({ page }) => {
+  test(`notification footer bell opens the inbox at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    const unreadCount = width === 320 ? 150 : 31;
+    const unreadCount = width === 320 ? 150 : width === 360 ? 31 : 7;
     await page.route("**/api/notifications/unread-count", route =>
       route.fulfill({ json: { unreadCount } }),
     );
     await page.goto("/home");
     const header = page.getByRole("banner");
-    const bell = header.getByRole("link", { name: "Notifications", exact: true });
+    const footer = page.getByRole("navigation", { name: "Quick navigation" });
+    await expect(header.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+    await expect(header.getByRole("button", { name: "Open menu" })).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    const bell = footer.getByRole("link", { name: "Notifications", exact: true });
     const theme = header.getByRole("button", { name: /Theme/ });
     await expect(bell).toBeVisible();
     const badge = bell.getByLabel(`${unreadCount} unread notifications`, { exact: true });
     await expect(badge).toHaveText(unreadCount > 99 ? "99+" : String(unreadCount));
     await expect(page.getByRole("link", { name: "Notifications", exact: true })).toHaveCount(1);
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
+
     await expect(page.locator("main").getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
     const bellBounds = await bell.boundingBox();
     const themeBounds = await theme.boundingBox();
@@ -216,10 +231,21 @@ for (const width of [320, 360, 412]) {
     expect(bellBounds!.width).toBeGreaterThanOrEqual(44);
     expect(bellBounds!.height).toBeGreaterThanOrEqual(44);
     expect(bellBounds!.x + bellBounds!.width).toBeLessThanOrEqual(themeBounds!.x);
-    expect(Math.abs(bellBounds!.y - themeBounds!.y)).toBeLessThanOrEqual(1);
+    expect(bellBounds!.y + bellBounds!.height).toBe(800);
     const badgeBounds = await badge.boundingBox();
     expect(badgeBounds).not.toBeNull();
-    expect(badgeBounds!.height).toBeLessThanOrEqual(13);
+    expect(badgeBounds!.height).toBe(22);
+    if (unreadCount <= 99) {
+      expect(badgeBounds!.width).toBe(badgeBounds!.height);
+    }
+    const iconBounds = await bell.locator("svg").boundingBox();
+    expect(iconBounds).not.toBeNull();
+    expect(badgeBounds!.x + badgeBounds!.width / 2).toBeGreaterThan(iconBounds!.x + iconBounds!.width);
+    if (unreadCount <= 99) {
+      expect(badgeBounds!.x).toBeGreaterThan(iconBounds!.x + iconBounds!.width);
+    }
+    await expect(badge).toHaveCSS("background-color", "rgb(185, 28, 28)");
+    await expect(badge).toHaveCSS("color", "rgb(255, 255, 255)");
     expect(badgeBounds!.width, "Badge should stay compact even with different system fonts")
       .toBeLessThanOrEqual(bellBounds!.width * 2 / 3);
     expect(badgeBounds!.x).toBeGreaterThanOrEqual(bellBounds!.x);
@@ -230,7 +256,7 @@ for (const width of [320, 360, 412]) {
     expect(badgeBounds!.y - bellBounds!.y).toBeGreaterThanOrEqual(3);
     await expect.poll(() => badge.evaluate(element => parseFloat(getComputedStyle(element).borderTopRightRadius)))
       .toBeGreaterThanOrEqual(badgeBounds!.height / 2);
-    expect(themeBounds!.x - badgeBounds!.x - badgeBounds!.width).toBeGreaterThanOrEqual(8);
+
     await theme.click();
     await expect(page.getByRole("button", { name: "Dark", exact: true })).toBeVisible();
     await theme.click();
@@ -238,13 +264,15 @@ for (const width of [320, 360, 412]) {
     await expect(page).toHaveURL(/\/notifications$/);
     await expect(page.getByRole("heading", { name: "Notification inbox", exact: true })).toBeVisible();
     await expect(page.getByText("No saved notifications yet.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Clear notifications" })).toHaveCount(0);
+    await expect(page.getByText("No notifications yet.", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
 
 test("Crashlytics playground is reachable but cannot report or crash in the browser", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
+  await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
   await page.getByRole("link", { name: "Crashlytics", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Crashlytics", exact: true })).toBeVisible();
   await expect(page.getByText("Crashlytics is not enabled for this build.")).toBeVisible();
@@ -255,6 +283,7 @@ test("Crashlytics playground is reachable but cannot report or crash in the brow
 
 test("Sentry playground is reachable but cannot send events in the browser", async ({ page }) => {
   await page.goto("/admin");
+  await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
   await page.getByRole("link", { name: "Sentry", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/playgrounds\/sentry$/);
   await expect(page.getByRole("heading", { name: "Sentry", exact: true })).toBeVisible();

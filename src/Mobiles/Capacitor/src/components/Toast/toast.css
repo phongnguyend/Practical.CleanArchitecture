@@ -1,7 +1,7 @@
 .app-toasts {
   position: fixed;
   inset-block-start: auto;
-  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  inset-block-end: calc(1rem + var(--footer-height, 0px) + env(safe-area-inset-bottom));
   inset-inline-end: 1rem;
   width: min(25rem, calc(100vw - 2rem));
   z-index: 1040;

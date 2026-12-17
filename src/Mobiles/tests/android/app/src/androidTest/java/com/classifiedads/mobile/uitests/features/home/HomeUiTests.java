@@ -24,7 +24,7 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         assertTrue("Theme control must remain compact", themeBounds.width() <= dp(56) + 2);
         assertTrue("App title must not overlap the theme control", bounds.right <= themeBounds.left);
         Rect menu = button("Open menu").getVisibleBounds();
-        assertTrue("Menu precedes the title", menu.right <= bounds.left);
+        assertTrue("Menu belongs in the footer", menu.top > device.getDisplayHeight() * .7);
         assertTrue("Menu touch target", menu.width() >= dp(44) - 2 && menu.height() >= dp(44) - 2);
     }
 
@@ -56,6 +56,15 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         awaitLabel("Practical.CleanArchitecture");
     }
 
+    @Test
+    public void footerOpensAdminAndReturnsHome() {
+        click("Admin");
+        awaitLabel("Playgrounds");
+        click("Home");
+        awaitLabel("Practical.CleanArchitecture");
+        assertNull("Home closes Admin", find("Playgrounds"));
+    }
+
     @Test public void homeActionsHaveUsableTouchTargets() {
         Rect project = button("Practical.CleanArchitecture").getVisibleBounds();
         assertTrue("Project link must fill the welcome card", project.width() > device.getDisplayWidth() * .65);
@@ -82,28 +91,36 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         products();
     }
 
-    @Test public void notificationBellPrecedesThemeAndOpensInbox() throws Exception {
+    @Test public void footerActionsAreAlignedAndBellOpensInbox() throws Exception {
         UiObject2 bell = button("Notifications");
         UiObject2 theme = findPattern("(?i)Theme.*");
         assertNotNull("Theme switcher is visible in the header", theme);
         Rect bellBounds = bell.getVisibleBounds();
         Rect themeBounds = actionable(theme).getVisibleBounds();
-        assertTrue("Notification bell is before the theme switcher", bellBounds.right <= themeBounds.left);
-        assertTrue("Header actions are on the same row", Math.abs(bellBounds.centerY() - themeBounds.centerY()) < dp(8));
-        assertTrue("Notifications is a compact icon button", bellBounds.width() <= dp(64));
-        assertTrue("Notification bell has a usable touch target", bellBounds.height() >= dp(40));
+        assertTrue("Notifications belongs below the header", bellBounds.top > themeBounds.bottom);
+        Rect previousAction = null;
+        for (String label : new String[] {"Home", "Admin", "Notifications", "Open menu"}) {
+            Rect action = button(label).getVisibleBounds();
+            assertTrue(label + " has a usable touch target", action.height() >= dp(44) - 2 && action.width() >= dp(44) - 2);
+            assertTrue(label + " is aligned with Notifications", Math.abs(action.centerY() - bellBounds.centerY()) < dp(8));
+            if (previousAction != null) {
+                // WebView rounds adjacent accessibility rectangles outwards in CSS pixels.
+                assertTrue(label + " follows the previous action", action.left >= previousAction.right - dp(2));
+            }
+            previousAction = action;
+        }
         UiObject2 badge = findPattern("[0-9]+ unread notifications");
         if (badge != null) {
             Rect badgeBounds = badge.getVisibleBounds();
             assertTrue("Unread badge stays within the bell's horizontal bounds",
                 badgeBounds.left >= bellBounds.left && badgeBounds.right <= bellBounds.right);
-            assertTrue("Unread badge does not overlap the theme switcher", badgeBounds.right <= themeBounds.left);
+            assertTrue("Unread badge does not overlap the theme switcher", badgeBounds.top > themeBounds.bottom);
         }
         capture("notification-badge-layout");
         click("Notifications");
         awaitLabel("Notification inbox");
         assertNull("Notifications replaces the home screen", find("Practical.CleanArchitecture"));
-        capture("header-notifications");
+        capture("footer-notifications");
         home();
     }
 

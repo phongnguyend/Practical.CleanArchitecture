@@ -14,6 +14,11 @@ namespace ClassifiedAds.Mobile.Features.Workspace;
 public sealed class WorkspacePage : ContentPage
 {
     private AppServices services = new();
+    private readonly Grid _footer = new()
+    {
+        ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star), new(GridLength.Star), new(GridLength.Star) },
+        ColumnSpacing = 0,
+    };
     private readonly Grid _drawer = new() { IsVisible = false };
     private readonly Grid _drawerPanel = new()
     {
@@ -27,7 +32,6 @@ public sealed class WorkspacePage : ContentPage
     private readonly VerticalStackLayout header = Ui.Stack();
     private readonly Dictionary<string, Button> navigationButtons = new();
     private Label clock = Ui.Text(""), status = Ui.Text("Disconnected");
-    private VerticalStackLayout messages = Ui.Stack();
     private IDispatcherTimer? timer;
     private bool initialized;
     private readonly Label _unreadBadgeText = new()
@@ -86,15 +90,20 @@ public sealed class WorkspacePage : ContentPage
         this.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#f3f6fb"), Color.FromArgb("#0b1220"));
         var grid = new Grid
         {
-            Padding = new Thickness(16, 8, 16, 16),
+            Padding = new Thickness(0, 8, 0, 0),
             RowSpacing = 12,
             RowDefinitions =
             {
                 new(GridLength.Auto),
-                new(GridLength.Star)
+                new(GridLength.Star),
+                new(GridLength.Auto)
             }
         };
+        header.Margin = new Thickness(16, 0);
+        body.Margin = new Thickness(16, 0, 16, 12);
         grid.Add(header);
+        grid.Add(_footer, 0, 2);
+        _footer.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#111827"));
         grid.Add(body, 0, 1);
         var overlay = new Grid();
         overlay.Add(grid);
@@ -116,7 +125,7 @@ public sealed class WorkspacePage : ContentPage
             ShowToast("You have a new notification.");
             _ = RefreshUnread();
         };
-        services.NotificationsChanged += UpdateNotifications;
+        services.NotificationStatusChanged += UpdateNotificationStatus;
         services.MessageReceived += ShowToast;
         Loaded += async (_, _) =>
         {
@@ -248,6 +257,7 @@ public sealed class WorkspacePage : ContentPage
         _drawer.IsVisible = open;
         AutomationProperties.SetExcludedWithChildren(header, open);
         AutomationProperties.SetExcludedWithChildren(body, open);
+        AutomationProperties.SetExcludedWithChildren(_footer, open);
     }
 
     private void Build()
@@ -261,44 +271,14 @@ public sealed class WorkspacePage : ContentPage
         title.VerticalOptions = LayoutOptions.Center;
         var titleBar = new Grid
         {
-            ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) },
+            ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) },
             ColumnSpacing = 6
         };
-        titleBar.Add(title, 1);
-        var headerActions = new HorizontalStackLayout { Spacing = 8 };
+        titleBar.Add(title);
+        _footer.IsVisible = services.SignedIn;
+        _footer.Clear();
         if (services.SignedIn)
         {
-            var menu = new Button
-            {
-                Text = "\u2630",
-                FontSize = 22,
-                WidthRequest = 44,
-                HeightRequest = 44,
-                Padding = 0,
-                CornerRadius = 10,
-                BackgroundColor = Colors.Transparent,
-            };
-            menu.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#334155"), Colors.White);
-            SemanticProperties.SetDescription(menu, "Open menu");
-            menu.Clicked += (_, _) => SetMenu(true);
-            titleBar.Add(menu);
-            var notificationsButton = Ui.Button("Notifications", "notifications", () =>
-            {
-                Notifications();
-                return Task.CompletedTask;
-            });
-            notificationsButton.Text = string.Empty;
-            notificationsButton.WidthRequest = 48;
-            notificationsButton.HeightRequest = 48;
-            notificationsButton.Padding = 12;
-            var bell = new Grid();
-            bell.Add(notificationsButton);
-            if (_unreadBadge.Parent is Layout previousBadgeParent)
-            {
-                previousBadgeParent.Remove(_unreadBadge);
-            }
-            bell.Add(_unreadBadge);
-            headerActions.Add(bell);
             _ = RefreshUnread();
         }
         var themeButton = Ui.Button("Theme", "theme", Theme);
@@ -306,8 +286,7 @@ public sealed class WorkspacePage : ContentPage
         themeButton.WidthRequest = 48;
         themeButton.HeightRequest = 48;
         themeButton.Padding = 12;
-        headerActions.Add(themeButton);
-        titleBar.Add(headerActions, 2);
+        titleBar.Add(themeButton, 1);
         header.Add(titleBar);
         if (!string.IsNullOrEmpty(authenticationError))
         {
@@ -446,6 +425,7 @@ public sealed class WorkspacePage : ContentPage
     private void SelectNavigation(string title)
     {
         SetMenu(false);
+        RenderFooter(title);
         foreach (var (name, button) in navigationButtons)
         {
             var selected = name == title;
@@ -453,6 +433,69 @@ public sealed class WorkspacePage : ContentPage
             button.BorderColor = selected ? Ui.Primary : Colors.Transparent;
             button.TextColor = selected ? Ui.Primary : Color.FromArgb("#334155");
             SemanticProperties.SetHint(button, selected ? "Current page" : "Open " + name);
+        }
+    }
+
+    private void RenderFooter(string title)
+    {
+        _footer.Clear();
+        var active = title is "Home" or "Admin" or "Notifications" ? title : "Menu";
+        AddAction("Home", "M3,11 L12,3 21,11 M5,10 L5,21 10,21 10,15 14,15 14,21 19,21 19,10", Home);
+        AddAction("Admin", "M4,6 H20 M4,12 H20 M4,18 H20 M8,3 V9 M16,9 V15 M10,15 V21",
+            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services)));
+        AddAction("Notifications", "M5,17 L7,14 V8 Q12,-1 17,8 V14 L19,17 Z M10,20 Q12,23 14,20", Notifications);
+        AddAction("Menu", "M2,5 H22 M2,12 H22 M2,19 H22", () => SetMenu(true));
+
+        void AddAction(string name, string path, Action activate)
+        {
+            var selected = name == active;
+            var light = Color.FromArgb(selected ? "#1463d6" : "#1e293b");
+            var dark = Color.FromArgb(selected ? "#87baff" : "#f1f5f9");
+            var item = new Grid { MinimumHeightRequest = 64 };
+            var stripe = new BoxView
+            {
+                HeightRequest = selected ? 3 : 1,
+                VerticalOptions = LayoutOptions.Start,
+                Margin = new Thickness(selected ? 5 : 0, 0),
+            };
+            stripe.SetAppThemeColor(BoxView.ColorProperty, selected ? light : Color.FromArgb("#e2e8f0"), selected ? dark : Color.FromArgb("#334155"));
+            item.Add(stripe);
+            var icon = new Microsoft.Maui.Controls.Shapes.Path
+            {
+                Data = (Geometry)new PathGeometryConverter().ConvertFromInvariantString(path)!,
+                StrokeThickness = 2,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeLineCap = PenLineCap.Round,
+                WidthRequest = 25,
+                HeightRequest = 25,
+                HorizontalOptions = LayoutOptions.Center,
+            };
+            icon.SetAppTheme(Shape.StrokeProperty, new SolidColorBrush(light), new SolidColorBrush(dark));
+            var label = new Label
+            {
+                Text = name,
+                FontSize = 11,
+                FontFamily = "OpenSansSemibold",
+                HorizontalTextAlignment = TextAlignment.Center,
+            };
+            label.SetAppThemeColor(Label.TextColorProperty, light, dark);
+            var visual = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, Children = { icon, label } };
+            AutomationProperties.SetExcludedWithChildren(visual, true);
+            item.Add(visual);
+            var button = new Button { BackgroundColor = Colors.Transparent, Padding = 0, BorderWidth = 0 };
+            SemanticProperties.SetDescription(button, name == "Menu" ? "Open menu" : name);
+            SemanticProperties.SetHint(button, selected ? "Current page" : "Open " + name);
+            button.Clicked += (_, _) => activate();
+            item.Add(button);
+            if (name == "Notifications")
+            {
+                if (_unreadBadge.Parent is Layout previous)
+                {
+                    previous.Remove(_unreadBadge);
+                }
+                item.Add(_unreadBadge);
+            }
+            _footer.Add(item, _footer.Children.Count);
         }
     }
 
@@ -502,12 +545,10 @@ public sealed class WorkspacePage : ContentPage
     {
         SelectNavigation("Notifications");
         status = Ui.Text(services.Status);
-        messages = Ui.Stack();
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, RefreshUnread), messages)
+            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, RefreshUnread))
         };
-        UpdateNotifications();
     }
 
     private async void ShowToast(string message)
@@ -518,19 +559,9 @@ public sealed class WorkspacePage : ContentPage
         }
     }
 
-    private void UpdateNotifications()
+    private void UpdateNotificationStatus()
     {
         status.Text = services.Status;
-        messages.Clear();
-        foreach (var value in services.Messages)
-        {
-            messages.Add(Ui.Card(Ui.Text(value)));
-        }
-
-        if (services.Messages.Count == 0)
-        {
-            messages.Add(Ui.Text("No notifications yet"));
-        }
     }
 
     private async Task Theme()
@@ -582,10 +613,10 @@ public sealed class WorkspacePage : ContentPage
             Preferences.Set("api", api);
             Preferences.Set("authority", authority);
             Preferences.Set("hub", hub);
-            services.NotificationsChanged -= UpdateNotifications;
+            services.NotificationStatusChanged -= UpdateNotificationStatus;
             services.MessageReceived -= ShowToast;
             services = new AppServices();
-            services.NotificationsChanged += UpdateNotifications;
+            services.NotificationStatusChanged += UpdateNotificationStatus;
             services.MessageReceived += ShowToast;
             return Task.FromResult(true);
         });

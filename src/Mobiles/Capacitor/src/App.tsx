@@ -1,6 +1,6 @@
 import Admin from "./containers/Admin/Admin";
 import { initializePush, syncPush, consumePush } from "./core/push";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -30,9 +30,11 @@ import Login from "./containers/Auth/Login";
 import Logout from "./containers/Auth/Logout";
 
 function App() {
+  const content = useRef<HTMLElement>(null);
   const [, refresh] = useState(0);
   const location = useLocation();
   useEffect(() => {
+    content.current?.scrollTo(0, 0);
     window.scrollTo(0, 0);
   }, [location.pathname]);
   useEffect(() => {
@@ -82,13 +84,13 @@ function App() {
   return (
     <div className="mobile-shell">
       <Nav />
-      <main>
+      <main ref={content}>
         {!authenticated && !authenticationRoute ? (
           <Home />
         ) : (
           <Routes>
-            <Route path="/admin" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
-            <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
+            <Route path="/admin" element={<Admin view="admin" />} />
+            <Route path="/admin/playgrounds" element={<Admin view="playgrounds" />} />
             <Route path="/admin/playgrounds/web-push" element={<Admin view="webpush" />} />
             <Route path="/admin/playgrounds/mobile-push" element={<Admin view="mobilepush" />} />
             <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />

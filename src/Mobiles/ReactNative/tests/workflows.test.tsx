@@ -1,12 +1,13 @@
 import { beforeEach, expect, jest, test } from "@jest/globals";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { api, upload } from "../src/core/services";
+import { api, notifications, upload } from "../src/core/services";
 import App from "../src/features/workspace/WorkspaceScreen";
 
 jest.mock("../src/core/diagnostics/crashlytics", () => ({
@@ -134,18 +135,28 @@ beforeEach(() => {
   });
 });
 
-test("Notifications is a header button instead of a home shortcut or tab", async () => {
+test("Footer provides quick access to Home, Admin, Notifications and Menu", async () => {
   mockSection = "home";
   await render(<App />);
   await waitFor(() => expect(screen.getAllByRole("button", { name: "Notifications" })).toHaveLength(1));
   expect(screen.queryByRole("tab", { name: "Notifications" })).toBeNull();
-  expect(screen.queryByText("Notifications")).toBeNull();
+  for (const label of ["Home", "Admin", "Notifications", "Menu"]) {
+    expect(screen.getByText(label)).toBeTruthy();
+  }
+  expect(screen.getByRole("button", { name: "Home" }).props.accessibilityState.selected).toBe(true);
 });
 
 test("Notifications remains a valid route without a navigation tab", async () => {
   mockSection = "notifications";
   await render(<App />);
   await screen.findByText("Notification inbox");
+  expect(screen.queryByText("Live messages appear here while the app is active.")).toBeNull();
+  const receive = jest.mocked(notifications).mock.calls.at(-1)![0];
+  await act(async () => {
+    receive("Transient notice");
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Transient notice");
+  expect(screen.getAllByText("Transient notice")).toHaveLength(1);
   expect(screen.queryByRole("tab", { name: "Notifications" })).toBeNull();
 });
 

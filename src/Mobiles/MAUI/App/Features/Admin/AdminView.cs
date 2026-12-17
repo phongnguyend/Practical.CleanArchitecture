@@ -6,70 +6,64 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 public sealed class AdminView : ContentView
 {
     private readonly AppServices services;
-    private readonly VerticalStackLayout content = Ui.Stack();
-    private string page = "webpush";
+    private string page = "admin";
 
     public AdminView(AppServices services)
     {
         this.services = services;
-        Content = new ScrollView
-        {
-            Content = content
-        };
         Render();
     }
 
-    private Task Navigate(string target)
+    private Button MenuButton(string title, string icon, string target)
     {
-        page = target == "playgrounds" ? "webpush" : target;
-        Render();
-        return Task.CompletedTask;
+        return Ui.Button(title, icon, () =>
+        {
+            page = target;
+            Render();
+            return Task.CompletedTask;
+        });
     }
 
     private void Render()
     {
-        content.Clear();
-        content.Add(Tab("Playgrounds", "configuration", "playgrounds", page != "admin"));
-        if (page != "admin")
+        var content = Ui.Stack();
+        if (page == "admin")
         {
-            var tabs = new Grid
-            {
-                RowDefinitions = new RowDefinitionCollection { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto) },
-                ColumnDefinitions = new ColumnDefinitionCollection
-                {
-                    new(GridLength.Star), new(GridLength.Star)
-                }
-            };
-            tabs.Add(Tab("Mobile Push", "notifications", "mobilepush", page == "mobilepush"), 1, 0);
-            tabs.Add(Tab("Web Push", "notifications", "webpush", page == "webpush"), 0);
-            tabs.Add(Tab("Email", "mail", "email", page == "email"), 0, 1);
-            tabs.Add(Tab("SMS", "notifications", "sms", page == "sms"), 1, 1);
-            var crashlytics = Tab("Crashlytics", "configuration", "crashlytics", page == "crashlytics");
-            tabs.Add(crashlytics, 0, 2);
-            tabs.Add(Tab("Sentry", "configuration", "sentry", page == "sentry"), 1, 2);
-            content.Add(tabs);
+            content.Add(Ui.Text("Admin", true));
+            content.Add(MenuButton("Playgrounds", "configuration", "playgrounds"));
         }
-
-        if (page == "crashlytics")
+        else if (page == "playgrounds")
         {
-            RenderCrashlytics();
-        }
-        else if (page == "sentry")
-        {
-            RenderSentry();
-        }
-        else if (page != "admin" && page != "playgrounds")
-        {
-            content.Add(new NotificationPlaygrounds(services, page));
+            content.Add(MenuButton("Back to Admin", "back", "admin"));
+            content.Add(Ui.Text("Playgrounds", true));
+            content.Add(MenuButton("Web Push", "notifications", "webpush"));
+            content.Add(MenuButton("Mobile Push", "notifications", "mobilepush"));
+            content.Add(MenuButton("Email", "mail", "email"));
+            content.Add(MenuButton("SMS", "notifications", "sms"));
+            content.Add(MenuButton("Crashlytics", "configuration", "crashlytics"));
+            content.Add(MenuButton("Sentry", "roles", "sentry"));
         }
         else
         {
-            content.Add(Ui.Text(page == "admin" ? "Admin" : "Playgrounds", true));
-            content.Add(Ui.Text("Choose a playground to inspect its queue and compose a message."));
+            content.Add(MenuButton("Back to Playgrounds", "back", "playgrounds"));
+            if (page == "crashlytics")
+            {
+                RenderCrashlytics(content);
+            }
+            else if (page == "sentry")
+            {
+                RenderSentry(content);
+            }
+            else
+            {
+                content.Add(new NotificationPlaygrounds(services, page));
+            }
         }
+
+        Content = new ScrollView { Content = content };
     }
 
-    private void RenderCrashlytics()
+    private static void RenderCrashlytics(VerticalStackLayout content)
     {
         content.Add(Ui.Text("Crashlytics", true));
         var status = Ui.Text(CrashlyticsReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
@@ -108,7 +102,7 @@ public sealed class AdminView : ContentView
         content.Add(status);
     }
 
-    private void RenderSentry()
+    private static void RenderSentry(VerticalStackLayout content)
     {
         content.Add(Ui.Text("Sentry", true));
         var status = Ui.Text(SentryReporting.Available ? string.Empty : "Sentry is not enabled for this build.");
@@ -138,22 +132,5 @@ public sealed class AdminView : ContentView
         crash.IsEnabled = SentryReporting.Available;
         content.Add(crash);
         content.Add(status);
-    }
-
-    private View Tab(string label, string icon, string target, bool selected)
-    {
-        var button = Ui.Button(label, icon, () => Navigate(target));
-        button.BorderWidth = 0;
-        button.CornerRadius = 0;
-        button.Padding = new Thickness(6, 8);
-        button.TextColor = selected ? Ui.Primary : Color.FromArgb("#172554");
-        button.ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Top, 4);
-        SemanticProperties.SetHint(button, selected ? "Selected tab" : "Open tab");
-        var underline = new BoxView
-        {
-            HeightRequest = 3,
-            Color = selected ? Ui.Primary : Color.FromArgb("#94a3b8")
-        };
-        return new VerticalStackLayout { Spacing = 0, Children = { button, underline } };
     }
 }

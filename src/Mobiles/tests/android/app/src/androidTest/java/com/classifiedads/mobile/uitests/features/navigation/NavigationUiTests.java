@@ -78,8 +78,19 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         scrollToText("View event details");
         capture("audit-events-collapsed");
         String expand = "View event details";
-        click(expand);
-        device.waitForIdle();
+        // WebView can expose lower rows covered by the fixed footer.
+        waitFor("An audit event above the footer", () -> {
+            int footerTop = button("Open menu").getVisibleBounds().top;
+            UiObject2 first = visibleMatches(expand).stream()
+                .filter(node -> node.getVisibleBounds().bottom <= footerTop)
+                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
+            if (first == null) {
+                return false;
+            }
+            actionable(first).click();
+            return true;
+        });
+        awaitLabel("Hide event details");
         capture("audit-event-expanded");
         scrollToText("Full data");
         awaitLabel("Full data");
