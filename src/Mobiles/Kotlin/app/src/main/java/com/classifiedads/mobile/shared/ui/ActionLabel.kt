@@ -13,6 +13,11 @@ import com.classifiedads.mobile.R
 fun ActionLabel(label: String) {
     val icon = when (label) {
         "Back to groups" -> R.drawable.action_back
+        "Back to Admin" -> R.drawable.action_back
+        "Back to Playgrounds" -> R.drawable.action_back
+        "Web Push" -> R.drawable.action_notifications
+        "Crashlytics" -> R.drawable.action_configuration
+        "Sentry" -> R.drawable.action_roles
         "View entries" -> R.drawable.action_view
         "Email" -> R.drawable.action_mail
         "SMS" -> R.drawable.action_notifications

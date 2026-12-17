@@ -22,10 +22,10 @@ All five include browser OIDC login with PKCE, secure session storage/refresh, l
 | Roles | List, view, create, edit, delete |
 | Configuration | List/details, create/edit/delete, masked sensitive values, confirmed Excel import/export |
 | Audit logs | Five-entry server paging, date/user/action, search within loaded page, JSON details/copy |
-| Notifications | Live in-app messages, recent-message list (up to 100 during the session) |
-| Home | Developer information, project link, live clock, connection status |
+| Notifications | Saved inbox with pagination, unread badge, read status, connection status and live SignalR toasts |
+| Home | Developer information, project link, live clock |
 
-The existing CSV/Excel import endpoints parse and return rows without persisting them. Like the web clients, mobile clients ask for confirmation before processing, then reload the list; they report processing rather than claiming records were saved. Notifications use SignalR while foregrounded, not OS push delivery. Backend authorization remains authoritative.
+The existing CSV/Excel import endpoints parse and return rows without persisting them. Like the web clients, mobile clients ask for confirmation before processing, then reload the list; they report processing rather than claiming records were saved. Backend authorization remains authoritative.
 
 The feature reference is the implementation in `src/UIs/angular`, `src/UIs/reactjs`, and `src/UIs/vuejs`. Native screens retain the same API operations and validation, with date/time pickers, platform file sharing, and mobile layouts. Details show labeled fields; history shows snapshots and changed fields, with JSON available for inspection. Editors distinguish unchanged cancellation from discarding edits.
 
@@ -196,15 +196,19 @@ All five apps support optional Sentry reporting alongside Crashlytics. See [Sent
 
 ## Mobile push and playground
 
-All five apps have **Admin → Playgrounds → Mobile Push**. Enter a title, message, and destination to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
+The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
+
+Open **Admin** from the footer or drawer and select **Playgrounds**. The list contains Web Push, Mobile Push, Email, SMS, Crashlytics and Sentry. Use **Back to Playgrounds** at the top of each screen to choose another playground, then **Back to Admin** to return to the Admin menu.
+
+All five apps have **Admin → Playgrounds → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 
 The default **Fake** provider saves messages to the existing notification database and simulates delivery without contacting Firebase. With no registered devices, messages remain available in **Notifications → Notification inbox**. Device registration is available only when Firebase is configured in both the app and backend. See [Firebase mobile push setup](FIREBASE.md#mobile-push-fcm).
 
 Apps register using `POST /api/notifications/devices`. The backend returns a database-generated `{ id }`, which the app saves for unsubscribe and sends with subsequent registrations when the Firebase token rotates. Retries recover the same registration by token; IDs and tokens belonging to another account are rejected. Deploy the updated backend and apply `UseDatabaseGeneratedPushRegistrationIds` before updating clients.
 
-All five apps also expose **Admin → Playgrounds → Web Push**, using the same notification playground component. It queues messages for the signed-in account's browser subscriptions, shows subscription and delivery counts, and offers web destinations. Browser permission and subscription management remain in the web apps. The four channel tabs use a two-row layout on mobile.
+All five apps also expose **Admin → Playgrounds → Web Push**, using the same notification playground component. It queues messages for the signed-in account's browser subscriptions and shows subscription and delivery counts. Browser permission and subscription management remain in the web apps.
 
-The web projects (Angular, React, Vue, Next.js, and BFF React) expose the same playground. Restart the updated API and apply its notification schema migration before using it. The existing SignalR feed remains separate from mobile push.
+The web projects (Angular, React, Vue, Next.js, and BFF React) expose the same playground. Restart the updated API and apply its notification schema migration before using it. The Notifications screen shows the saved inbox. Live SignalR messages appear as temporary toasts.
 
 **Email** and **SMS** are also available under **Admin → Playgrounds** in every web and mobile app. Each project uses one `NotificationPlaygrounds` component for all four channels; Admin contains only navigation. Email accepts From, To, Subject, and Message. SMS accepts an international phone number and Message. Both show the configured provider and the latest 20 entries from the existing queues, including delivery status and attempts.
 

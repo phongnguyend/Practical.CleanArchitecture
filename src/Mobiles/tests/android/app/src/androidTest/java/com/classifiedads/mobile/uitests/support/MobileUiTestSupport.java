@@ -101,6 +101,10 @@ public abstract class MobileUiTestSupport {
     }
 
     protected void navigate(String title) {
+        if (title.equals("Home") || title.equals("Admin")) {
+            click(title);
+            return;
+        }
         click("Open menu");
         awaitLabel("Close menu");
         scrollToControl(title);
@@ -176,6 +180,20 @@ public abstract class MobileUiTestSupport {
     }
     protected void scrollToText(String text) {
         scrollTo(text, false);
+    }
+    protected void scrollToPageAction(String label) {
+        scrollToControl(label);
+        // WebView can expose a control's full bounds even when the footer covers it.
+        int footerTop = button("Open menu").getVisibleBounds().top;
+        if (button(label).getVisibleBounds().bottom > footerTop) {
+            int x = device.getDisplayWidth() / 2;
+            device.swipe(x, footerTop - dp(72), x, footerTop - dp(208), 30);
+            refreshAccessibility();
+        }
+        waitFor(label + " clears the footer", () -> {
+            UiObject2 target = find(label);
+            return target != null && actionable(target).getVisibleBounds().bottom <= footerTop;
+        });
     }
     protected void scrollToControl(String text) {
         scrollTo(text, true);
@@ -319,15 +337,33 @@ public abstract class MobileUiTestSupport {
             // Android merges the Flutter accessibility hint into the button label.
             expression += "(?:, [0-9]+ unread notifications)?";
         }
+        // Some accessibility trees retain the footer underneath the open drawer.
+        if ((text.equals("Home") || text.equals("Admin")) && find("Close menu") != null) {
+            return findPattern(expression, true);
+        }
         return findPattern(expression);
     }
     protected UiObject2 findPattern(String expression) {
+        return findPattern(expression, false);
+    }
+    protected List<UiObject2> visibleMatches(String expression) {
         Pattern pattern = Pattern.compile(expression);
         List<UiObject2> nodes = new ArrayList<>(device.findObjects(By.text(pattern).pkg(packageName)));
         nodes.addAll(device.findObjects(By.desc(pattern).pkg(packageName)));
         nodes.addAll(device.findObjects(By.hint(pattern).pkg(packageName)));
-        return nodes.stream().filter(n -> !n.getVisibleBounds().isEmpty())
-            .max(Comparator.comparingInt(n -> n.getVisibleBounds().bottom)).orElse(null);
+        nodes.removeIf(node -> node.getVisibleBounds().isEmpty());
+        return nodes;
+    }
+    private UiObject2 findPattern(String expression, boolean inDrawer) {
+        List<UiObject2> nodes = visibleMatches(expression);
+        if (inDrawer) {
+            UiObject2 signOut = find("Sign out");
+            if (signOut != null) {
+                int bottom = actionable(signOut).getVisibleBounds().top;
+                nodes.removeIf(node -> node.getVisibleBounds().bottom > bottom);
+            }
+        }
+        return nodes.stream().max(Comparator.comparingInt(n -> n.getVisibleBounds().bottom)).orElse(null);
     }
     protected boolean contains(String text) {
         return device.hasObject(By.textContains(text).pkg(packageName))

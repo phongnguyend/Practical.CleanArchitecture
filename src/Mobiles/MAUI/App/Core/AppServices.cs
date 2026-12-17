@@ -55,7 +55,6 @@ public sealed class AppServices
         }
 
         session = null;
-        Messages.Clear();
         return true;
     }
 
@@ -128,12 +127,10 @@ public sealed class AppServices
     public ServerSettings Settings { get; } = ServerSettings.Load();
 
     public bool SignedIn => session is not null;
+
     public string Status { get; private set; } = "Disconnected";
 
-    public List<string> Messages { get; } = [];
-
-
-    public event Action? NotificationsChanged;
+    public event Action? NotificationStatusChanged;
     public event Action<string>? MessageReceived;
     public AppServices()
     {
@@ -264,7 +261,6 @@ public sealed class AppServices
             SecureStorage.Remove(SessionKey);
             BiometricVault.Clear();
             Interlocked.Increment(ref generation);
-            Messages.Clear();
         }
         finally
         {
@@ -282,7 +278,7 @@ public sealed class AppServices
         MainThread.BeginInvokeOnMainThread(() =>
         {
             Status = status;
-            NotificationsChanged?.Invoke();
+            NotificationStatusChanged?.Invoke();
         });
     }
 
@@ -297,14 +293,7 @@ public sealed class AppServices
         hub = new HubConnectionBuilder().WithUrl(Settings.Hub, o => o.AccessTokenProvider = async () => await AccessToken()).WithAutomaticReconnect().Build();
         hub.On<JsonElement>("ReceiveMessage", value => MainThread.BeginInvokeOnMainThread(() =>
         {
-            Messages.Insert(0, value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText());
-            MessageReceived?.Invoke(Messages[0]);
-            if (Messages.Count > 100)
-            {
-                Messages.RemoveRange(100, Messages.Count - 100);
-            }
-
-            NotificationsChanged?.Invoke();
+            MessageReceived?.Invoke(value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText());
         }));
         hub.Reconnecting += _ =>
         {

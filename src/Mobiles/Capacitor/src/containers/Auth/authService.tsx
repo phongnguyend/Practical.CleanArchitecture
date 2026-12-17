@@ -1,6 +1,5 @@
 import { disablePush } from "../../core/push";
 import { biometricGeneration, biometricUserStore, biometricLocked, initializeBiometrics, biometricEnabled, biometricPromptActive, lockBiometricStorage, unlockBiometricStorage, enableBiometricStorage, disableBiometricStorage, forgetBiometricStorage } from "../../core/auth/biometric-store";
-import { clearNotifications } from "../../core/notifications";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
@@ -61,7 +60,6 @@ export function lockSession() {
   userManager.stopSilentRenew();
   lockBiometricStorage();
   user = null;
-  clearNotifications();
   changed();
 }
 export async function unlockSession() {

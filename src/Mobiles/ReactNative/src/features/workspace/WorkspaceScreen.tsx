@@ -33,7 +33,7 @@ import StoredFileScreen from "../files/StoredFileScreen";
 import ProductScreen from "../products/ProductScreen";
 import RoleScreen from "../roles/RoleScreen";
 import UserScreen from "../users/UserScreen";
-import AdminScreen from "../admin/AdminScreen";
+import AdminScreen, { type AdminPage } from "../admin/AdminScreen";
 import PushInbox from "../notifications/PushInbox";
 import { initializePush, syncPush, consumePush } from "../../core/notifications/push";
 const destinations = [
@@ -80,7 +80,7 @@ function Workspace({
 }) {
   const s = useStyles();
   const dark = useContext(Theme);
-  const route = useLocalSearchParams<{ section: string }>();
+  const route = useLocalSearchParams<{ section: string; adminPage?: AdminPage }>();
   const section = route.section === "notifications" || destinations.some(([key]) => key === route.section)
     ? route.section
     : "home";
@@ -90,7 +90,6 @@ function Workspace({
     [error, setError] = useState(""),
     [choosingTheme, setChoosingTheme] = useState(false),
     [signOut, setSignOut] = useState(false),
-    [feed, setFeed] = useState<string[]>([]),
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
@@ -150,7 +149,6 @@ function Workspace({
       }
       if (state === "background" && lockSession()) {
         setSignedIn(false);
-        setFeed([]);
         setToast("");
       }
     });
@@ -164,7 +162,6 @@ function Workspace({
               return;
             }
             setToast(message);
-            setFeed((items) => [message, ...items].slice(0, 100));
           }, setStatus)
         : undefined,
     [signedIn, foreground],
@@ -176,8 +173,8 @@ function Workspace({
   }, [toast]);
   function navigate(key: string) {
     setMenuOpen(false);
-    if (key !== section) {
-      router.setParams({ section: key });
+    if (key !== section || key === "admin") {
+      router.setParams({ section: key, adminPage: undefined });
     }
   }
   async function authenticate(out = false) {
@@ -186,7 +183,6 @@ function Workspace({
     try {
       if (out) {
         setSignedIn(false);
-        setFeed([]);
         navigate("home");
         await logout();
       } else {
@@ -225,23 +221,13 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen />;
+        return <AdminScreen page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>
             <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
             <Text style={s.text}>{status}</Text>
             <PushInbox onChanged={() => setInboxVersion(value => value + 1)} />
-            {!feed.length && (
-              <Text style={s.muted}>
-                Live messages appear here while the app is active.
-              </Text>
-            )}
-            {feed.map((message, index) => (
-              <Text key={index} style={s.text}>
-                {message}
-              </Text>
-            ))}
           </>
         );
       default:
@@ -254,7 +240,6 @@ function Workspace({
             {biometricEnabled() && <HomeButton title="Lock app" onPress={() => {
               lockSession();
               setSignedIn(false);
-              setFeed([]);
               setToast("");
             }} />}
           </>
@@ -265,28 +250,8 @@ function Workspace({
     <SafeAreaView style={s.screen}>
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={s.header}>
-        {signedIn && (
-          <Pressable accessibilityLabel="Open menu" accessibilityRole="button" onPress={() => setMenuOpen(true)}
-            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", gap: 4 }}>
-            {[0, 1, 2].map(line => (
-              <View key={line} style={{ width: 21, height: 2, borderRadius: 1, backgroundColor: s.text.color }} />
-            ))}
-          </Pressable>
-        )}
         <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {signedIn && (
-            <View>
-              <Button title="Notifications" icon="Notifications" iconOnly onPress={() => navigate("notifications")} />
-              {unreadCount > 0 && (
-                <View pointerEvents="none" style={{ position: "absolute", top: 4, end: 4, backgroundColor: "#b91c1c", borderRadius: 999, minWidth: 20, paddingHorizontal: 4 }}>
-                  <Text accessibilityLabel={`${unreadCount} unread notifications`} style={{ color: "white", textAlign: "center", fontSize: 12, fontWeight: "700" }}>
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
           <Button
             title={`Theme: ${appearance}`}
             icon="Theme"
@@ -329,12 +294,40 @@ function Workspace({
             </Modal>
           )}
           <ScrollView
-            key={section}
+            key={section === "admin" ? route.adminPage ?? "admin" : section}
             contentContainerStyle={s.body}
             keyboardShouldPersistTaps="handled"
           >
             {screen()}
           </ScrollView>
+          <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
+            style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
+            {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {
+              const key = title.toLowerCase();
+              const menu = title === "Menu";
+              const selected = menu ? !["home", "admin", "notifications"].includes(section) : section === key;
+              const color = selected ? (dark ? "#87baff" : "#1463d6") : s.text.color;
+              const badge = title === "Notifications" && unreadCount > 0;
+              return (
+                <Pressable key={title} accessibilityRole="button" accessibilityLabel={menu ? "Open menu" : title}
+                  accessibilityHint={badge ? `${unreadCount} unread notifications` : undefined}
+                  accessibilityState={{ selected }} onPress={() => menu ? setMenuOpen(true) : navigate(key)}
+                  style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4, opacity: pressed ? 0.6 : 1 })}>
+                  {selected && <View style={{ position: "absolute", top: 0, width: "88%", height: 3, borderRadius: 2, backgroundColor: color }} />}
+                  {menu ? (
+                    <View style={{ height: 25, justifyContent: "center", gap: 5 }}>
+                      {[0, 1, 2].map(line => <View key={line} style={{ width: 22, height: 2, borderRadius: 1, backgroundColor: color }} />)}
+                    </View>
+                  ) : <Image source={actionIcons[title]} accessible={false} style={{ width: 25, height: 25, tintColor: color }} />}
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ color, fontSize: 12, fontWeight: "600" }}>{title}</Text>
+                  {badge && (
+                    <Text style={{ position: "absolute", top: 4, end: "12%", backgroundColor: "#b91c1c", borderRadius: 10, paddingHorizontal: 4,
+                      color: "white", fontSize: 11, fontWeight: "700" }}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
         </>
       ) : (
         <ScrollView contentContainerStyle={s.body}>

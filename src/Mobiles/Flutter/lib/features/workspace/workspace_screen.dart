@@ -64,7 +64,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<String> feed = [];
   late final PushNotifications push = PushNotifications(widget.services);
   Future<void> openPush() async {
     final target = await push.consume();
@@ -117,10 +116,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         if (!mounted || !widget.services.signedIn) {
           return;
         }
-        setState(() {
-          feed.insert(0, message);
-          if (feed.length > 100) feed.removeLast();
-        });
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       },
@@ -136,7 +131,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       Navigator.of(context).popUntil((route) => route.isFirst);
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       setState(() {
-        feed.clear();
         section = 'home';
       });
     }
@@ -185,7 +179,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       if (out) {
         await widget.services.stopNotifications();
         await widget.services.logout();
-        feed.clear();
         section = 'home';
       } else {
         await widget.services.login();
@@ -218,15 +211,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           push: push,
           onChanged: () => unawaited(refreshUnread()),
         ),
-        if (feed.isEmpty)
-          const Text('Live messages appear here while the app is active.'),
-        for (final message in feed)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(message),
-            ),
-          ),
       ],
     ),
     _ => Column(
@@ -250,7 +234,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             onPressed: () {
               widget.services.lockSession();
               setState(() {
-                feed.clear();
                 section = 'home';
               });
             },
@@ -258,6 +241,104 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       ],
     ),
   };
+  Widget footerAction(String key, String title, String? icon) {
+    final menu = key == 'menu';
+    final selected = menu
+        ? !const ['home', 'admin', 'notifications'].contains(section)
+        : key == section;
+    final badge = key == 'notifications' && unreadCount > 0;
+    final theme = Theme.of(context);
+    final color = selected
+        ? (theme.brightness == Brightness.dark
+              ? const Color(0xff87baff)
+              : const Color(0xff1463d6))
+        : theme.colorScheme.onSurface;
+    void activate() {
+      if (menu) {
+        scaffoldKey.currentState?.openDrawer();
+      } else if (key == 'notifications') {
+        showNotifications();
+      } else {
+        setState(() => section = key);
+      }
+    }
+
+    return Expanded(
+      child: Semantics(
+        label: menu ? 'Open menu' : title,
+        hint: badge ? '$unreadCount unread notifications' : null,
+        selected: selected,
+        button: true,
+        onTap: activate,
+        child: ExcludeSemantics(
+          child: Tooltip(
+            message: title,
+            child: InkWell(
+              onTap: activate,
+              child: SizedBox(
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (selected)
+                      Positioned(
+                        top: 0,
+                        left: 6,
+                        right: 6,
+                        child: Container(
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon == null)
+                          Icon(Icons.menu, size: 25, color: color)
+                        else
+                          Image.asset(
+                            'assets/icons/action_$icon.png',
+                            width: 25,
+                            height: 25,
+                            color: color,
+                          ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (badge)
+                      PositionedDirectional(
+                        top: 4,
+                        end: 8,
+                        child: Badge(
+                          label: Text(
+                            unreadCount > 99 ? '99+' : '$unreadCount',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     key: scaffoldKey,
@@ -314,7 +395,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       danger: true,
                       onPressed: () async {
                         scaffoldKey.currentState?.closeDrawer();
-                        if (await confirmAction(context, 'Sign out of this device?')) {
+                        if (await confirmAction(
+                          context,
+                          'Sign out of this device?',
+                        )) {
                           await authenticate(out: true);
                         }
                       },
@@ -326,57 +410,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           )
         : null,
     appBar: AppBar(
-      titleSpacing: widget.services.signedIn ? 0 : null,
-      leading: widget.services.signedIn
-          ? IconButton(
-              icon: const Icon(Icons.menu, semanticLabel: 'Open menu'),
-              onPressed: () => scaffoldKey.currentState?.openDrawer(),
-            )
-          : null,
+      automaticallyImplyLeading: false,
       title: const Text(
         'CLASSIFIED ADS (Flutter)',
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
       actions: [
-        if (widget.services.signedIn)
-          Semantics(
-            label: 'Notifications',
-            hint: unreadCount > 0 ? '$unreadCount unread notifications' : null,
-            button: true,
-            onTap: showNotifications,
-            child: ExcludeSemantics(
-              child: IconButton(
-                tooltip: 'Notifications',
-                onPressed: showNotifications,
-                padding: EdgeInsets.zero,
-                icon: SizedBox.square(
-                  dimension: 48,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Image.asset(
-                        'assets/icons/action_notifications.png',
-                        width: 20,
-                        height: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                        excludeFromSemantics: true,
-                      ),
-                      if (unreadCount > 0)
-                        PositionedDirectional(
-                          top: 4,
-                          end: 4,
-                          child: Badge(
-                            label: Text(
-                              unreadCount > 99 ? '99+' : '$unreadCount',
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         PopupMenuButton<ThemeMode>(
           tooltip: 'Theme',
           initialValue: widget.themeMode,
@@ -395,6 +434,32 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         ),
       ],
     ),
+    bottomNavigationBar: widget.services.signedIn
+        ? Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Divider(height: 1),
+                  Row(
+                    children: [
+                      footerAction('home', 'Home', 'home'),
+                      footerAction('admin', 'Admin', 'configuration'),
+                      footerAction(
+                        'notifications',
+                        'Notifications',
+                        'notifications',
+                      ),
+                      footerAction('menu', 'Menu', null),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          )
+        : null,
     body: SafeArea(
       child: Column(
         children: [

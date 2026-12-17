@@ -28,7 +28,7 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         openAdmin();
         click("Mobile Push");
         awaitLabel("Title");
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         waitFor("Mobile Push queue is ready", () -> button("Queue message").isEnabled());
         Assume.assumeTrue("Use the Fake provider or explicitly enable live push delivery",
             contains("Fake") || "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));
@@ -36,7 +36,7 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         scrollToText("Title");
         enterText(0, title);
         enterText(1, "Independent inbox message verification.");
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         click("Queue message");
         waitFor("The playground creates the message", () -> contains("Message queued"));
         openNotifications();
@@ -94,7 +94,7 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         String title = "FCM UI " + app + " " + InstrumentationRegistry.getArguments().getString("runId", "manual");
         enterText(0, title);
         enterText(1, "Live Android delivery verification for " + app + ".");
-        scrollToText("Queue message");
+        scrollToPageAction("Queue message");
         waitFor("Mobile Push queue is ready", () -> button("Queue message").isEnabled());
         Set<String> previous = notificationRecords();
         click("Queue message");
@@ -143,7 +143,8 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
 
     private void openAdmin() {
         navigate("Admin");
-        awaitLabel("Playgrounds");
+        click("Playgrounds");
+        awaitLabel("Back to Admin");
         awaitLabel("Mobile Push");
     }
 
@@ -185,6 +186,9 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         assertTrue("Paging buttons share the same row", Math.abs(previousBounds.top - nextBounds.top) <= dp(2));
         assertTrue("Paging buttons have equal widths", Math.abs(previousBounds.width() - nextBounds.width()) <= dp(2));
         assertTrue("Paging buttons have at least 12dp spacing", nextBounds.left - previousBounds.right >= dp(12) - 1);
+        assertNull("The saved inbox has no local clear action", find("Clear notifications"));
+        assertFalse("No second history underneath the inbox", contains("Live messages appear here"));
+        assertFalse("Only the saved inbox reports an empty state", contains("No notifications yet"));
         capture("push-inbox");
     }
 }

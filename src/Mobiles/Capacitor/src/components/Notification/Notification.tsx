@@ -11,7 +11,7 @@ import {
   getAccessToken,
   isAuthenticated,
 } from "../../containers/Auth/authService";
-import { updateNotifications } from "../../core/notifications";
+import { setNotificationStatus } from "../../core/notifications";
 import env from "../../environments";
 export default function Notification() {
   useEffect(() => {
@@ -37,24 +37,24 @@ export default function Notification() {
       ) {
         return;
       }
-      updateNotifications("Connecting");
+      setNotificationStatus("Connecting");
       try {
         await connection.start();
         if (!disposed) {
-          updateNotifications("Connected");
+          setNotificationStatus("Connected");
         }
       } catch {
         if (!disposed) {
-          updateNotifications("Disconnected");
+          setNotificationStatus("Disconnected");
         }
       }
     };
-    connection.onreconnecting(() => updateNotifications("Reconnecting"));
-    connection.onreconnected(() => updateNotifications("Connected"));
-    connection.onclose(() => updateNotifications("Disconnected"));
+    connection.onreconnecting(() => setNotificationStatus("Reconnecting"));
+    connection.onreconnected(() => setNotificationStatus("Connected"));
+    connection.onclose(() => setNotificationStatus("Disconnected"));
     connection.on("ReceiveMessage", (message) => {
       if (!disposed) {
-        updateNotifications("Connected", message);
+        window.dispatchEvent(new Event("notifications-changed"));
         toast.info(
           typeof message === "string" ? message : JSON.stringify(message),
         );

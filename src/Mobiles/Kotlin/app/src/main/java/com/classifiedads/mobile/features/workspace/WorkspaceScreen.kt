@@ -13,7 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -83,7 +86,6 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 model.setNotifications(false)
                 if (model.session.lock()) {
                     model.signedIn = false
-                    model.feed = emptyList()
                     model.message = ""
                     snackbar.currentSnackbarData?.dismiss()
                     model.section = "home"
@@ -104,7 +106,6 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
         }
     }
     AppTheme(darkTheme) {
-        val menuColor = MaterialTheme.colorScheme.primary
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         LaunchedEffect(model.signedIn, model.section) {
@@ -155,40 +156,9 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        navigationIcon = {
-                            if (model.signedIn) {
-                                IconButton(onClick = { scope.launch { drawer.open() } }) {
-                                    Canvas(Modifier.size(22.dp).semantics { contentDescription = "Open menu" }) {
-                                        for (y in listOf(.25f, .5f, .75f)) {
-                                            drawLine(menuColor, androidx.compose.ui.geometry.Offset(0f, size.height * y),
-                                                androidx.compose.ui.geometry.Offset(size.width, size.height * y), 2.dp.toPx())
-                                        }
-                                    }
-                                }
-                            }
-                        },
                         title = { Text("CLASSIFIED ADS (Kotlin)", style = MaterialTheme.typography.titleMedium) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                         actions = {
-                            if (model.signedIn) {
-                                IconButton(onClick = { model.section = "notifications" }) {
-                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painterResource(R.drawable.action_notifications),
-                                            contentDescription = "Notifications",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                        if (model.unreadCount > 0) {
-                                            Badge(modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 3.dp).semantics {
-                                                contentDescription = "${model.unreadCount} unread notifications"
-                                            }) {
-                                                Text(if (model.unreadCount > 99) "99+" else model.unreadCount.toString())
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                             Box {
                                 IconButton(onClick = { appearance = true }) {
                                     Icon(
@@ -216,6 +186,13 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                             }
                         },
                     )
+                },
+                bottomBar = {
+                    if (model.signedIn) {
+                        WorkspaceFooter(model, darkTheme) {
+                            scope.launch { drawer.open() }
+                        }
+                    }
                 },
                 snackbarHost = { SnackbarHost(snackbar) },
             ) { padding ->
@@ -272,8 +249,9 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                         }
                     } else {
                         key(model.section) {
+                            val scrollState = rememberScrollState()
                             Column(
-                                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                                Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState).padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 when (model.section) {
@@ -283,15 +261,11 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                     "roles" -> RoleScreen(model.api)
                                     "configurationgroups" -> ConfigurationEntryScreen(model.api)
                                     "auditlogentries" -> AuditLogsScreen(model.api)
-                                    "admin" -> AdminScreen(model)
+                                    "admin" -> AdminScreen(model, scrollState)
                                     "notifications" -> {
                                         Text("Notifications", style = MaterialTheme.typography.headlineSmall)
                                         Text(model.notificationStatus)
                                         PushInbox(model)
-                                        if (model.feed.isEmpty()) {
-                                            Text("Live messages appear here while the app is active.")
-                                        }
-                                        model.feed.forEach { Text(it) }
                                     }
                                     else -> {
                                         HomeInfo()
@@ -311,7 +285,6 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                                 model.session.lock()
                                                 model.setNotifications(false)
                                                 model.signedIn = false
-                                                model.feed = emptyList()
                                                 model.message = ""
                                             }
                                         }
@@ -341,7 +314,6 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 }
                                 val intent = model.session.logoutIntent()
                                 model.signedIn = false
-                                model.feed = emptyList()
                                 model.section = "home"
                                 if (intent != null) {
                                     logout.launch(intent)
@@ -353,6 +325,68 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun WorkspaceFooter(model: WorkspaceViewModel, dark: Boolean, openMenu: () -> Unit) {
+    Surface {
+        Column(Modifier.navigationBarsPadding()) {
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth()) {
+                val items = listOf("home" to "Home", "admin" to "Admin", "notifications" to "Notifications", "menu" to "Menu")
+                for ((key, title) in items) {
+                    val active = if (key == "menu") items.none { it.first == model.section } else key == model.section
+                    val color = when {
+                        !active -> MaterialTheme.colorScheme.onSurface
+                        dark -> Color(0xFF87BAFF)
+                        else -> Color(0xFF1463D6)
+                    }
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 64.dp)
+                            .semantics { selected = active }
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                                if (key == "menu") {
+                                    openMenu()
+                                } else {
+                                    model.section = key
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (active) {
+                            Spacer(Modifier.align(Alignment.TopCenter).fillMaxWidth(.88f).height(3.dp).background(color))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
+                            if (key == "menu") {
+                                Canvas(Modifier.size(25.dp).semantics { contentDescription = "Open menu" }) {
+                                    for (y in listOf(.22f, .5f, .78f)) {
+                                        drawLine(color, androidx.compose.ui.geometry.Offset(2.dp.toPx(), size.height * y),
+                                            androidx.compose.ui.geometry.Offset(size.width - 2.dp.toPx(), size.height * y), 2.dp.toPx())
+                                    }
+                                }
+                            } else {
+                                val icon = when (key) {
+                                    "home" -> R.drawable.action_home
+                                    "admin" -> R.drawable.action_configuration
+                                    else -> R.drawable.action_notifications
+                                }
+                                Icon(painterResource(icon), null, Modifier.size(25.dp), tint = color)
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(title, color = color, fontSize = 11.sp, lineHeight = 15.sp, style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (key == "notifications" && model.unreadCount > 0) {
+                            Badge(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp).semantics {
+                                contentDescription = "${model.unreadCount} unread notifications"
+                            }) {
+                                Text(if (model.unreadCount > 99) "99+" else model.unreadCount.toString())
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

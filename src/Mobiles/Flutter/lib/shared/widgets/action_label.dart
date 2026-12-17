@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 const _icons = <String, String>{
   'Back to groups': 'back',
+  'Back to Admin': 'back',
+  'Back to Playgrounds': 'back',
+  'Web Push': 'notifications',
+  'Crashlytics': 'configuration',
+  'Sentry': 'roles',
   'View entries': 'view',
   'Email': 'mail',
   'SMS': 'notifications',

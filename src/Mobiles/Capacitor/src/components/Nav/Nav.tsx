@@ -77,21 +77,26 @@ export default function Nav() {
   return (
     <div className="mobile-chrome">
       <header className="mobile-header">
-        {isAuthenticated() && (
-          <button ref={toggle} className="btn drawer-toggle" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
-              <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-        )}
         <span>CLASSIFIED ADS (Capacitor)</span>
         <div className="mobile-header-actions">
-          {isAuthenticated() && (
-            <NotificationBell />
-          )}
           <ThemeSwitcher />
         </div>
       </header>
+      {isAuthenticated() && (
+        <nav className="workspace-footer" aria-label="Quick navigation">
+          <NavLink to="/home"><ActionIcon action="home" className="" />Home</NavLink>
+          <NavLink to="/admin"><ActionIcon action="settings" className="" />Admin</NavLink>
+          <NotificationBell />
+          <button ref={toggle} type="button" aria-label="Open menu" aria-expanded={open}
+            className={/^\/(home|admin|notifications)(\/|$)/.test(location.pathname) ? "" : "active"}
+            onClick={() => setOpen(true)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            Menu
+          </button>
+        </nav>
+      )}
       {isAuthenticated() && open && (
         <Drawer close={close} signOut={() => {
           close();
