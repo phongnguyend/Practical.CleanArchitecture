@@ -2,7 +2,7 @@
 
 Angular, React, BFF React, Vue, Next.js, Blazor Server and Blazor WebAssembly manage this browser's subscription on the **Notifications** page. Use **Admin → Playgrounds → Web Push** to queue a test message for the authenticated user's subscriptions. Recipient identity is taken from authentication, never from a form field.
 
-Web Push is separate from SignalR (`Notification:InApp`) and native mobile push (`Notification:MobilePush`). It uses the existing notification database, alongside email and SMS. No separate DbContext is introduced.
+Web Push is separate from SignalR and native mobile push (`Notification:MobilePush`). It uses the existing notification database, alongside email and SMS. No separate DbContext is introduced.
 
 ## Configuration
 

@@ -62,6 +62,7 @@ public sealed class Scenario
         var path = section switch
         {
             "Home" => "/home",
+            "Admin" => "/admin/playgrounds/notification/web-push",
             "Audit Logs" => "/auditlogs",
             "Configuration Groups" => "/configurationgroups",
             _ => "/" + section.ToLowerInvariant(),
@@ -97,7 +98,9 @@ public sealed class Scenario
     {
         await Open("Admin");
         await Click("Playgrounds", "//nav[@aria-label='Admin sections']");
+        await Path("/admin/playgrounds/notification/web-push");
         await Click(channel, "//nav[@aria-label='Playground channels']");
+        await Path("/admin/playgrounds/notification/" + channel.ToLowerInvariant().Replace(' ', '-'));
         await Browser.Visible("//*[self::h1 or self::h2 or self::h3][normalize-space(.)=" + Selectors.Literal(channel) + "]");
     }
 
