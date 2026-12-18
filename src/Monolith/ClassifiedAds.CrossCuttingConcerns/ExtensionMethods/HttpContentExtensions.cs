@@ -1,15 +1,16 @@
 ﻿using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.CrossCuttingConcerns.ExtensionMethods;
 
 public static class HttpContentExtensions
 {
-    public static async Task<T> ReadAs<T>(this HttpContent httpContent)
+    public static async Task<T> ReadAs<T>(this HttpContent httpContent, CancellationToken cancellationToken = default)
     {
-        var json = await httpContent.ReadAsStringAsync();
+        var json = await httpContent.ReadAsStringAsync(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(json))
         {

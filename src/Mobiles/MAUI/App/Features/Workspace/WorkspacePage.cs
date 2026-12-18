@@ -13,6 +13,8 @@ namespace ClassifiedAds.Mobile.Features.Workspace;
 
 public sealed class WorkspacePage : ContentPage
 {
+    private static readonly TimeSpan UnreadCountInterval = TimeSpan.FromSeconds(30);
+
     private AppServices services = new();
     private readonly Grid _footer = new()
     {
@@ -52,21 +54,23 @@ public sealed class WorkspacePage : ContentPage
         IsVisible = false,
     };
     private DateTime _lastInboxRefresh;
-    private bool _refreshingInbox;
+    private CancellationTokenSource? _unreadRequest;
 
-    private async Task RefreshUnread()
+    private async Task RefreshUnread(bool fromTimer = false)
     {
-        if (_refreshingInbox || !services.SignedIn)
+        if (!services.SignedIn || (fromTimer && _unreadRequest != null))
         {
             return;
         }
 
-        _refreshingInbox = true;
+        using var request = new CancellationTokenSource();
+        _unreadRequest?.Cancel();
+        _unreadRequest = request;
         _lastInboxRefresh = DateTime.UtcNow;
         try
         {
-            var result = await services.Api.Get<System.Text.Json.JsonElement>("notifications/unread-count");
-            if (services.SignedIn)
+            var result = await services.Api.Get<System.Text.Json.JsonElement>("notifications/unread-count", request.Token);
+            if (services.SignedIn && !request.IsCancellationRequested)
             {
                 var count = result.GetProperty("unreadCount").GetInt32();
                 _unreadBadgeText.Text = count > 99 ? "99+" : count.ToString();
@@ -76,13 +80,17 @@ public sealed class WorkspacePage : ContentPage
         }
         catch
         {
-            // Retry on the next foreground refresh.
+            // Keep the last count if canceled or offline.
         }
         finally
         {
-            _refreshingInbox = false;
+            if (_unreadRequest == request)
+            {
+                _unreadRequest = null;
+            }
         }
     }
+
     private string authenticationError = "";
     public WorkspacePage()
     {
@@ -165,12 +173,14 @@ public sealed class WorkspacePage : ContentPage
     protected override void OnDisappearing()
     {
         timer?.Stop();
+        _unreadRequest?.Cancel();
         base.OnDisappearing();
     }
 
     public async Task Pause()
     {
         timer?.Stop();
+        _unreadRequest?.Cancel();
         if (services.LockSession())
         {
             toast.IsVisible = false;
@@ -186,6 +196,7 @@ public sealed class WorkspacePage : ContentPage
     public void Resume()
     {
         timer?.Start();
+        _ = RefreshUnread();
         services.StartNotifications();
         _ = SyncPush();
     }
@@ -235,9 +246,9 @@ public sealed class WorkspacePage : ContentPage
     private void Tick(object? sender, EventArgs e)
     {
         clock.Text = ".NET MAUI \u00b7 " + DateTime.Now.ToString("M/d/yyyy, h:mm:ss tt", CultureInfo.GetCultureInfo("en-US"));
-        if (DateTime.UtcNow - _lastInboxRefresh >= TimeSpan.FromSeconds(30))
+        if (DateTime.UtcNow - _lastInboxRefresh >= UnreadCountInterval)
         {
-            _ = RefreshUnread();
+            _ = RefreshUnread(fromTimer: true);
         }
     }
 
@@ -349,7 +360,7 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
         navigation.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         navigation.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services))));
+        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread()))));
         foreach (var button in navigation.Children.OfType<Button>())
         {
             navigationButtons.Add(button.Text, button);
@@ -442,7 +453,7 @@ public sealed class WorkspacePage : ContentPage
         var active = title is "Home" or "Admin" or "Notifications" ? title : "Menu";
         AddAction("Home", "M3,11 L12,3 21,11 M5,10 L5,21 10,21 10,15 14,15 14,21 19,21 19,10", Home);
         AddAction("Admin", "M4,6 H20 M4,12 H20 M4,18 H20 M8,3 V9 M16,9 V15 M10,15 V21",
-            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services)));
+            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread())));
         AddAction("Notifications", "M5,17 L7,14 V8 Q12,-1 17,8 V14 L19,17 Z M10,20 Q12,23 14,20", Notifications);
         AddAction("Menu", "M2,5 H22 M2,12 H22 M2,19 H22", () => SetMenu(true));
 
@@ -547,7 +558,7 @@ public sealed class WorkspacePage : ContentPage
         status = Ui.Text(services.Status);
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, RefreshUnread))
+            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, () => RefreshUnread()))
         };
     }
 

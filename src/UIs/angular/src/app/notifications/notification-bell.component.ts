@@ -3,6 +3,8 @@ import { RouterLink } from "@angular/router";
 import { ActionIconComponent } from "../shared/action-icon.component";
 import { NotificationsService } from "./notifications.service";
 
+const unreadCountIntervalMs = 30_000;
+
 @Component({
   selector: "app-notification-bell",
   standalone: true,
@@ -18,15 +20,16 @@ import { NotificationsService } from "./notifications.service";
 export class NotificationBellComponent implements OnInit, OnDestroy {
   readonly service = inject(NotificationsService);
   private timer?: ReturnType<typeof setInterval>;
-  private readonly refresh = () => void this.service.refreshCount();
+  private readonly refresh = () => this.service.refreshCount();
   ngOnInit() {
     this.refresh();
-    this.timer = setInterval(this.refresh, 30000);
+    this.timer = setInterval(() => this.service.refreshCount(true), unreadCountIntervalMs);
     window.addEventListener("focus", this.refresh);
     window.addEventListener("notifications-changed", this.refresh);
   }
   ngOnDestroy() {
     clearInterval(this.timer);
+    this.service.cancelRefresh();
     window.removeEventListener("focus", this.refresh);
     window.removeEventListener("notifications-changed", this.refresh);
   }

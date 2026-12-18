@@ -1,5 +1,5 @@
 @inject ClassifiedAds.Blazor.Modules.Notifications.NotificationInboxState InboxState
-@page "/admin/playgrounds/{Channel}"
+@page "/admin/playgrounds/notification/{Channel}"
 @attribute [Authorize]
 @using System.Text.Json
 @using System.Text.RegularExpressions
@@ -9,8 +9,8 @@
 <section class="card"><div class="card-body">
     <AdminTabs View="@Channel" />
     <h1>@Name</h1>
-    <p>@(Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
-    @if (Loaded)
+    <p>@(InApp ? "Create an unread notification in your own inbox." : Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
+    @if (Loaded && !InApp)
     {
         <div role="status" class="alert alert-info">Provider: <strong>@Provider</strong>. @(Provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.")
             @if (Push)
@@ -32,13 +32,13 @@
         {
             <div><label for="message-from">From</label><input id="message-from" class="form-control" type="email" maxlength="254" required @bind="From" disabled="@Busy" /></div>
         }
-        @if (!Push)
+        @if (!ForSelf)
         {
             <div><label for="message-recipient">@(Email ? "To" : "Phone number")</label><input id="message-recipient" class="form-control" type="@(Email ? "email" : "tel")" maxlength="@(Email ? 254 : 16)" required @bind="Recipient" disabled="@Busy" /></div>
         }
-        @if (Email || Push)
+        @if (Email || ForSelf)
         {
-            <div><label for="message-subject">@(Push ? "Title" : "Subject")</label><input id="message-subject" class="form-control" maxlength="@(Push ? 100 : 200)" required @bind="Subject" disabled="@Busy" /></div>
+            <div><label for="message-subject">@(ForSelf ? "Title" : "Subject")</label><input id="message-subject" class="form-control" maxlength="@(ForSelf ? 100 : 200)" required @bind="Subject" disabled="@Busy" /></div>
         }
         <div><label for="message-body">Message</label><textarea id="message-body" class="form-control" rows="5" maxlength="@MaxLength" required @bind="Body" @bind:event="oninput" disabled="@Busy"></textarea><small>@Body.Length/@MaxLength characters</small></div>
         @if (Push)
@@ -46,8 +46,8 @@
             <p>Push notifications open the Notifications page.</p>
         }
         <div class="playground-actions">
-            <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(Busy ? "Queueing..." : "Queue message")</button>
-            <button class="btn btn-outline-secondary" type="button" disabled="@Busy" @onclick="Refresh"><ActionIcon Name="reload" /> Refresh queue</button>
+            <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(InApp ? "Create notification" : Busy ? "Queueing..." : "Queue message")</button>
+            <button class="btn btn-outline-secondary" type="button" disabled="@Busy" @onclick="Refresh"><ActionIcon Name="reload" /> @(InApp ? "Refresh messages" : "Refresh queue")</button>
         </div>
     </form>
     <h2 class="mt-4">Recent messages</h2>
@@ -58,17 +58,17 @@
             {
                 <article @key="@(item.GetProperty("id").GetString())">
                     <h3 class="h5">@Text(item, "title")</h3>
-                    @if (!Push)
+                    @if (!ForSelf)
                     {
                         <p>To: @Text(item, "recipient")</p>
                     }
                     <p class="message-body">@Text(item, "body")</p>
-                    <p>@(Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
+                    <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
                 </article>
             }
             @if (Queue.GetProperty("items").GetArrayLength() == 0)
             {
-                <p>No queued messages yet.</p>
+                <p>@(InApp ? "No notifications yet." : "No queued messages yet.")</p>
             }
         </div>
     }
@@ -78,13 +78,17 @@
     [Parameter]
     public string Channel { get; set; } = "mobile-push";
 
+    private bool InApp => Channel == "in-app";
+
+    private bool ForSelf => InApp || Push;
+
     private bool Push => Channel == "mobile-push" || Channel == "web-push";
 
     private bool Email => Channel == "email";
 
-    private string Name => Channel == "web-push" ? "Web Push" : Push ? "Mobile Push" : Email ? "Email" : "SMS";
+    private string Name => InApp ? "In-App" : Channel == "web-push" ? "Web Push" : Push ? "Mobile Push" : Email ? "Email" : "SMS";
 
-    private int MaxLength => Push ? 500 : Email ? 10000 : 1600;
+    private int MaxLength => ForSelf ? 500 : Email ? 10000 : 1600;
 
     private string Provider => Queue.GetProperty("provider").GetString();
 
@@ -108,7 +112,7 @@
 
     private async System.Threading.Tasks.Task Refresh()
     {
-        if (Channel != "email" && Channel != "sms" && Channel != "mobile-push" && Channel != "web-push")
+        if (Channel != "email" && Channel != "sms" && Channel != "mobile-push" && Channel != "web-push" && !InApp)
         {
             Error = "Unknown notification playground.";
             return;
@@ -122,7 +126,7 @@
         }
         catch (HttpRequestException)
         {
-            Error = "Unable to load the queue. Please try again.";
+            Error = "Unable to load messages. Please try again.";
         }
     }
 
@@ -134,9 +138,9 @@
         }
 
         Success = "";
-        if (string.IsNullOrWhiteSpace(Body) || ((!Push) && string.IsNullOrWhiteSpace(Recipient)) || ((Push || Email) && string.IsNullOrWhiteSpace(Subject)) || (Email && string.IsNullOrWhiteSpace(From)))
+        if (string.IsNullOrWhiteSpace(Body) || ((!ForSelf) && string.IsNullOrWhiteSpace(Recipient)) || ((ForSelf || Email) && string.IsNullOrWhiteSpace(Subject)) || (Email && string.IsNullOrWhiteSpace(From)))
         {
-            Error = Push ? "Title and message are required." : "Complete all required fields.";
+            Error = ForSelf ? "Title and message are required." : "Complete all required fields.";
             return;
         }
 
@@ -146,7 +150,7 @@
             return;
         }
 
-        if (!Push && !Email && !Regex.IsMatch(Recipient.Trim(), @"^\+[1-9][0-9]{7,14}$"))
+        if (!ForSelf && !Email && !Regex.IsMatch(Recipient.Trim(), @"^\+[1-9][0-9]{7,14}$"))
         {
             Error = "Enter a phone number in international format, for example +15551234567.";
             return;
@@ -156,17 +160,17 @@
         Error = "";
         try
         {
-            object message = Push
+            object message = ForSelf
                 ? new { title = Subject.Trim(), body = Body.Trim() }
                 : new { from = From.Trim(), recipient = Recipient.Trim(), subject = Subject.Trim(), body = Body.Trim() };
             var result = await Service.QueueAsync(Channel, message);
             InboxState.NotifyChanged();
-            Success = $"Message queued. ID: {result.GetProperty("id").GetString()}";
+            Success = InApp ? "Notification created." : $"Message queued. ID: {result.GetProperty("id").GetString()}";
             await Refresh();
         }
         catch (HttpRequestException)
         {
-            Error = "Unable to queue the message. Check the fields and try again.";
+            Error = "Unable to save the message. Check the fields and try again.";
         }
         finally
         {

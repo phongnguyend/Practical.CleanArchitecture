@@ -7,9 +7,11 @@ class NotificationPlaygrounds extends StatefulWidget {
     super.key,
     required this.services,
     required this.channel,
+    this.onInboxChanged,
   });
   final AppServices services;
   final String channel;
+  final VoidCallback? onInboxChanged;
   @override
   State<NotificationPlaygrounds> createState() =>
       _NotificationPlaygroundsState();
@@ -24,11 +26,14 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
   String error = '', message = '';
   Map<String, dynamic>? info;
   bool get webPush => widget.channel == 'webpush';
-  bool get push => widget.channel == 'mobilepush' || webPush;
+  bool get inApp => widget.channel == 'inapp';
+  bool get forSelf => inApp || widget.channel == 'mobilepush' || webPush;
   bool get email => widget.channel == 'email';
-  String get name => webPush
+  String get name => inApp
+      ? 'In-App'
+      : webPush
       ? 'Web Push'
-      : push
+      : forSelf
       ? 'Mobile Push'
       : email
       ? 'Email'
@@ -36,7 +41,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
   String get path => widget.channel == 'mobilepush'
       ? 'notifications/playground'
       : 'notifications/playgrounds/${widget.channel}';
-  int get bodyLimit => push
+  int get bodyLimit => forSelf
       ? 500
       : email
       ? 10000
@@ -68,7 +73,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
     try {
       await action();
     } catch (_) {
-      error = 'Unable to access the queue. Check the fields and try again.';
+      error = 'Unable to access messages. Check the fields and try again.';
     } finally {
       if (mounted) {
         setState(() => busy = false);
@@ -78,19 +83,19 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
 
   void queue() {
     setState(() => message = '');
-    if ((!push && recipient.text.trim().isEmpty) ||
+    if ((!forSelf && recipient.text.trim().isEmpty) ||
         body.text.trim().isEmpty ||
-        ((email || push) && subject.text.trim().isEmpty) ||
+        ((email || forSelf) && subject.text.trim().isEmpty) ||
         (email && from.text.trim().isEmpty)) {
       setState(
-        () => error = push
+        () => error = forSelf
             ? 'Title and message are required.'
             : 'Complete all required fields.',
       );
       return;
     }
     final pattern = RegExp(r'^[^\s@;]+@[^\s@;]+\.[^\s@;]+$');
-    if (!push &&
+    if (!forSelf &&
         (email
             ? !pattern.hasMatch(from.text.trim()) ||
                   !pattern.hasMatch(recipient.text.trim())
@@ -105,7 +110,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
       await widget.services.api(
         path,
         method: 'POST',
-        body: push
+        body: forSelf
             ? {'title': subject.text.trim(), 'body': body.text.trim()}
             : {
                 'from': from.text.trim(),
@@ -114,7 +119,12 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
                 'body': body.text.trim(),
               },
       );
-      message = 'Message queued successfully.';
+      message = inApp
+          ? 'Notification created.'
+          : 'Message queued successfully.';
+      if (forSelf) {
+        widget.onInboxChanged?.call();
+      }
       await refresh();
     });
   }
@@ -126,15 +136,17 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
     children: [
       Text(name, style: Theme.of(context).textTheme.titleLarge),
       Text(
-        webPush
+        inApp
+            ? 'Create an unread notification in your own inbox.'
+            : webPush
             ? 'Queue a notification for your own subscribed browsers.'
-            : push
+            : forSelf
             ? 'Queue a notification for your own registered devices.'
             : 'Queue a message for delivery by the existing $name worker.',
       ),
-      if (info != null)
+      if (info != null && !inApp)
         Text(
-          'Provider: ${info!["provider"]}. ${push ? "${webPush ? 'Browser subscriptions' : 'Registered devices'}: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
+          'Provider: ${info!["provider"]}. ${forSelf ? "${webPush ? 'Browser subscriptions' : 'Registered devices'}: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
         ),
       if (email)
         TextField(
@@ -144,7 +156,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
           keyboardType: TextInputType.emailAddress,
           decoration: const InputDecoration(labelText: 'From'),
         ),
-      if (!push)
+      if (!forSelf)
         TextField(
           controller: recipient,
           enabled: !busy,
@@ -159,12 +171,12 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
                 : 'International format, for example +15551234567.',
           ),
         ),
-      if (email || push)
+      if (email || forSelf)
         TextField(
           controller: subject,
           enabled: !busy,
-          maxLength: push ? 100 : 200,
-          decoration: InputDecoration(labelText: push ? 'Title' : 'Subject'),
+          maxLength: forSelf ? 100 : 200,
+          decoration: InputDecoration(labelText: forSelf ? 'Title' : 'Subject'),
         ),
       TextField(
         controller: body,
@@ -174,16 +186,17 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
         maxLines: 6,
         decoration: const InputDecoration(labelText: 'Message'),
       ),
-      if (push) const Text('Push notifications open the Notifications screen.'),
+      if (forSelf && !inApp)
+        const Text('Push notifications open the Notifications screen.'),
       FilledButton.icon(
         onPressed: busy || info == null ? null : queue,
         icon: const Icon(Icons.send_outlined),
-        label: const Text('Queue message'),
+        label: Text(inApp ? 'Create notification' : 'Queue message'),
       ),
       OutlinedButton.icon(
         onPressed: busy ? null : () => run(refresh),
         icon: const Icon(Icons.refresh),
-        label: const Text('Refresh queue'),
+        label: Text(inApp ? 'Refresh messages' : 'Refresh queue'),
       ),
       if (error.isNotEmpty)
         Text(
@@ -193,7 +206,7 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
       if (message.isNotEmpty) Text(message),
       Text('Recent messages', style: Theme.of(context).textTheme.titleMedium),
       if (info != null && (info!['items'] as List).isEmpty)
-        const Text('No queued messages yet.'),
+        Text(inApp ? 'No notifications yet.' : 'No queued messages yet.'),
       for (final item in info?['items'] ?? [])
         Card(
           child: Padding(
@@ -206,10 +219,12 @@ class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
                   item['title'],
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (!push) Text('To: ${item["recipient"]}'),
+                if (!forSelf) Text('To: ${item["recipient"]}'),
                 Text(item['body']),
                 Text(
-                  push
+                  inApp
+                      ? item['status']
+                      : forSelf
                       ? 'Pending: ${item["pending"]} / Completed: ${item["completed"]} / Failed: ${item["failed"]}'
                       : '${item["status"]} / Attempts: ${item["attempts"]}',
                 ),

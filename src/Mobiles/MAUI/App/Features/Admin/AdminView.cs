@@ -6,11 +6,13 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 public sealed class AdminView : ContentView
 {
     private readonly AppServices services;
+    private readonly Func<Task> _onInboxChanged;
     private string page = "admin";
 
-    public AdminView(AppServices services)
+    public AdminView(AppServices services, Func<Task> onInboxChanged)
     {
         this.services = services;
+        _onInboxChanged = onInboxChanged;
         Render();
     }
 
@@ -38,6 +40,7 @@ public sealed class AdminView : ContentView
             content.Add(Ui.Text("Playgrounds", true));
             content.Add(MenuButton("Web Push", "notifications", "webpush"));
             content.Add(MenuButton("Mobile Push", "notifications", "mobilepush"));
+            content.Add(MenuButton("In-App", "notifications", "inapp"));
             content.Add(MenuButton("Email", "mail", "email"));
             content.Add(MenuButton("SMS", "notifications", "sms"));
             content.Add(MenuButton("Crashlytics", "configuration", "crashlytics"));
@@ -56,7 +59,7 @@ public sealed class AdminView : ContentView
             }
             else
             {
-                content.Add(new NotificationPlaygrounds(services, page));
+                content.Add(new NotificationPlaygrounds(services, page, _onInboxChanged));
             }
         }
 

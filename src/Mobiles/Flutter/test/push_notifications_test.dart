@@ -13,6 +13,7 @@ class OpenTrackingServices extends AppServices {
     String path, {
     String method = 'GET',
     Map<String, dynamic>? body,
+    Future<void>? abortTrigger,
   }) async {
     calls.add('$method $path');
     if (offline) {

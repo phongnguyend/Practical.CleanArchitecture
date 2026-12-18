@@ -25,6 +25,4 @@ data:
   Notification__Sms__Twilio__AccountSId: ""
   Notification__Sms__Twilio__AuthToken: ""
   Notification__Sms__Twilio__FromNumber: ""
-  Notification__InApp__Provider: "Fake"
-  Notification__InApp__SignalR__Endpoint: "http://{{ .Release.Name}}-webmvc"
   

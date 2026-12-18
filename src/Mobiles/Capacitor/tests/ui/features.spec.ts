@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-for (const route of ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs", "admin/playgrounds/web-push", "notifications"]) {
+for (const route of ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs", "admin/playgrounds/notification/web-push", "notifications"]) {
   test(`${route} leaves a consistent gap below the header`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`/${route}`);
-    if (route === "admin/playgrounds/web-push") {
+    if (route === "admin/playgrounds/notification/web-push") {
       await expect(page.getByText("No queued messages yet.", { exact: true })).toBeVisible();
     }
     const card = page.locator("main .card").first();
@@ -97,6 +97,45 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: body });
   });
 });
+test("notification polling skips busy ticks and cancels stale requests on inbox changes", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    let requests = 0;
+    window.fetch = async (url, options) => {
+      if (!String(url).endsWith("/notifications/unread-count")) {
+        return fetch(url, options);
+      }
+      const unreadCount = ++requests;
+      if (unreadCount === 2) {
+        options?.signal?.addEventListener("abort", () => {
+          document.body.dataset.aborted = "true";
+        });
+        // Simulate a transport that still returns the stale response after cancellation.
+        await new Promise<void>(resolve => {
+          window.addEventListener("release-count", () => resolve(), { once: true });
+        });
+      }
+      return Response.json({ unreadCount });
+    };
+  });
+  await page.goto("/home");
+  const bell = page.getByRole("link", { name: "Notifications", exact: true });
+  await expect(bell).toHaveAttribute("title", "1 unread notifications");
+  await page.clock.fastForward(28_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.clock.fastForward(2_000);
+  await expect(bell).toHaveAttribute("title", "1 unread notifications");
+  await page.evaluate(() => window.dispatchEvent(new Event("notifications-changed")));
+  await expect(page.locator("body")).toHaveAttribute("data-aborted", "true");
+  await expect(bell).toHaveAttribute("title", "3 unread notifications");
+  await page.evaluate(() => window.dispatchEvent(new Event("release-count")));
+  await page.clock.fastForward(100);
+  await expect(bell).toHaveAttribute("title", "3 unread notifications");
+  await page.clock.fastForward(30_000);
+  await expect(bell).toHaveAttribute("title", "4 unread notifications");
+});
+
 test("inbox read state updates the footer unread badge", async ({ page }) => {
   let readAt: string | null = null;
   await page.route("**/api/notifications/**", async route => {

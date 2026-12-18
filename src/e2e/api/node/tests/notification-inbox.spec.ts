@@ -16,6 +16,19 @@ test('notification inbox exposes user-scoped paging and unread count', async ({ 
   }
 });
 
+test('In-App playground creates an unread message in the caller inbox', async ({ api }) => {
+  const path = 'notifications/playgrounds/inapp';
+  const title = `In-App ${randomUUID()}`;
+  const body = 'Inbox only';
+  expect((await api.post(path, { data: { title: ' ', body } })).status()).toBe(400);
+  const { id } = await json<{ id: string }>(await api.post(path, { data: { title, body } }));
+  const inbox = await json<Inbox>(await api.get('notifications/inbox?page=1'));
+  expect(inbox.items.find(item => item.id === id)).toMatchObject({ title, body, messageType: 'General', readAt: null });
+  const recent = await json<{ items: { id: string; status: string }[] }>(await api.get(path));
+  expect(recent.items.find(item => item.id === id)?.status).toBe('Unread');
+  expect((await api.put(`notifications/inbox/${id}/read`)).status()).toBe(204);
+});
+
 for (const channel of ['playground', 'playgrounds/webpush']) {
   test(`${channel} creates independent push and inbox messages`, async ({ api }) => {
     const queue = await json<{ provider: string }>(await api.get(`notifications/${channel}`));

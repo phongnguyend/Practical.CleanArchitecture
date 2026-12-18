@@ -26,20 +26,15 @@ type Queue = { deviceCount?: number; provider: string; items: Item[] };
 export default function NotificationPlaygrounds({
   channel,
 }: {
-  channel: "webpush" | "mobilepush" | "email" | "sms";
+  channel: "webpush" | "inapp" | "mobilepush" | "email" | "sms";
 }) {
   const web = channel === "webpush";
-  const push = web || channel === "mobilepush";
+  const inApp = channel === "inapp";
+  const forSelf = inApp || web || channel === "mobilepush";
   const path =
     channel === "mobilepush" ? "playground" : `playgrounds/${channel}`;
   const email = channel === "email";
-  const name = web
-    ? "Web Push"
-    : push
-      ? "Mobile Push"
-      : email
-        ? "Email"
-        : "SMS";
+  const name = { inapp: "In-App", webpush: "Web Push", mobilepush: "Mobile Push", email: "Email", sms: "SMS" }[channel];
   const [from, setFrom] = useState("");
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
@@ -53,7 +48,7 @@ export default function NotificationPlaygrounds({
       setInfo((await client.get<Queue>(path)).data);
       setError("");
     } catch {
-      setError("Unable to load the queue. Please try again.");
+      setError(inApp ? "Unable to load notifications." : "Unable to load the queue. Please try again.");
     }
   }
   useEffect(() => {
@@ -67,7 +62,7 @@ export default function NotificationPlaygrounds({
       })
       .catch(() => {
         if (active) {
-          setError("Unable to load the queue. Please try again.");
+          setError(inApp ? "Unable to load notifications." : "Unable to load the queue. Please try again.");
         }
       });
     return () => {
@@ -81,20 +76,20 @@ export default function NotificationPlaygrounds({
     }
     setSuccess("");
     if (
-      (!push && !recipient.trim()) ||
+      (!forSelf && !recipient.trim()) ||
       !body.trim() ||
-      ((email || push) && !subject.trim()) ||
+      ((email || forSelf) && !subject.trim()) ||
       (email && !from.trim())
     ) {
       setError(
-        push
+        forSelf
           ? "Title and message are required."
           : "Complete all required fields.",
       );
       return;
     }
     if (
-      !push &&
+      !forSelf &&
       (email
         ? !/^[^\s@;]+@[^\s@;]+\.[^\s@;]+$/.test(recipient.trim()) ||
           !/^[^\s@;]+@[^\s@;]+\.[^\s@;]+$/.test(from.trim())
@@ -112,7 +107,7 @@ export default function NotificationPlaygrounds({
     try {
       const result = await client.post<{ id: string }>(
         path,
-        push
+        forSelf
           ? { title: subject.trim(), body: body.trim() }
           : {
               from: from.trim(),
@@ -121,11 +116,11 @@ export default function NotificationPlaygrounds({
               body: body.trim(),
             },
       );
-      setSuccess(`Message queued. ID: ${result.data.id}`);
+      setSuccess(inApp ? "Notification created." : `Message queued. ID: ${result.data.id}`);
       window.dispatchEvent(new Event("notifications-changed"));
-    await refresh();
+      await refresh();
     } catch {
-      setError("Unable to queue the message. Check the fields and try again.");
+      setError(inApp ? "Unable to create the notification." : "Unable to queue the message. Check the fields and try again.");
     } finally {
       setBusy(false);
     }
@@ -134,16 +129,16 @@ export default function NotificationPlaygrounds({
     <div>
       <h1>{name}</h1>
       <p>
-        {web
+        {inApp ? "Create an unread notification in your own inbox." : web
           ? "Queue a notification for your own subscribed browsers."
-          : push
+          : forSelf
             ? "Queue a notification for your own registered devices."
             : `Queue a message for delivery by the existing ${name} worker.`}
       </p>
-      {info && (
+      {info && !inApp && (
         <div role="status" className="alert alert-info">
           Provider: <strong>{info.provider}</strong>.{" "}
-          {push && (
+          {forSelf && (
             <>
               {web ? "Browser subscriptions" : "Registered devices"}:{" "}
               {info.deviceCount}.{" "}
@@ -187,7 +182,7 @@ export default function NotificationPlaygrounds({
             />
           </div>
         )}
-        {!push && (
+        {!forSelf && (
           <div>
             <label htmlFor="message-recipient" className="form-label">
               {email ? "To" : "Phone number"}
@@ -207,15 +202,15 @@ export default function NotificationPlaygrounds({
             )}
           </div>
         )}
-        {(email || push) && (
+        {(email || forSelf) && (
           <div>
             <label htmlFor="message-subject" className="form-label">
-              {push ? "Title" : "Subject"}
+              {forSelf ? "Title" : "Subject"}
             </label>
             <input
               id="message-subject"
               className="form-control"
-              maxLength={push ? 100 : 200}
+              maxLength={forSelf ? 100 : 200}
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               disabled={busy}
@@ -231,17 +226,17 @@ export default function NotificationPlaygrounds({
             id="message-body"
             className="form-control"
             rows={5}
-            maxLength={push ? 500 : email ? 10000 : 1600}
+            maxLength={forSelf ? 500 : email ? 10000 : 1600}
             value={body}
             onChange={(event) => setBody(event.target.value)}
             disabled={busy}
             required
           />
           <small>
-            {body.length}/{push ? 500 : email ? 10000 : 1600} characters
+            {body.length}/{forSelf ? 500 : email ? 10000 : 1600} characters
           </small>
         </div>
-        {push && <p>Push notifications open the Notifications page.</p>}
+        {forSelf && !inApp && <p>Push notifications open the Notifications page.</p>}
         <div className="d-flex flex-wrap gap-2">
           <button
             type="submit"
@@ -249,7 +244,7 @@ export default function NotificationPlaygrounds({
             disabled={busy || !info}
           >
             <ActionIcon action="notification" />
-            {busy ? "QueueingÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" : "Queue message"}
+            {inApp ? "Create notification" : busy ? "Queueing..." : "Queue message"}
           </button>
           <button
             type="button"
@@ -258,22 +253,22 @@ export default function NotificationPlaygrounds({
             onClick={() => void refresh()}
           >
             <ActionIcon action="refresh" />
-            Refresh queue
+            {inApp ? "Refresh messages" : "Refresh queue"}
           </button>
         </div>
       </form>
       <h2 className="mt-4">Recent messages</h2>
-      {info?.items.length === 0 && <p>No queued messages yet.</p>}
+      {info?.items.length === 0 && <p>{inApp ? "No notifications yet." : "No queued messages yet."}</p>}
       <div className="d-grid gap-3">
         {info?.items.map((item) => (
           <article key={item.id} className="border rounded p-3">
             <h3 className="h5">{item.title}</h3>
-            {!push && <p>To: {item.recipient}</p>}
+            {!forSelf && <p>To: {item.recipient}</p>}
             <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
               {item.body}
             </p>
             <p className="mb-0">
-              {push
+              {inApp ? item.status : forSelf
                 ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}`
                 : `${item.status} / Attempts: ${item.attempts}`}{" "}
               / {new Date(item.createdAt).toLocaleString()}

@@ -32,7 +32,9 @@ fun ActionLabel(label: String) {
         "Configuration Groups" -> R.drawable.action_configuration
         "Audit logs" -> R.drawable.action_history
         "Mobile Push" -> R.drawable.action_notifications
+        "In-App" -> R.drawable.action_notifications
         "Queue message" -> R.drawable.action_notifications
+        "Create notification" -> R.drawable.action_notifications
         "Enable notifications" -> R.drawable.action_notifications
         "Send test notification" -> R.drawable.action_notifications
         "Notifications" -> R.drawable.action_notifications
@@ -48,6 +50,7 @@ fun ActionLabel(label: String) {
         "View" -> R.drawable.action_view
         "History" -> R.drawable.action_history
         "Refresh queue" -> R.drawable.action_refresh
+        "Refresh messages" -> R.drawable.action_refresh
         "Refresh inbox" -> R.drawable.action_refresh
         "Refresh" -> R.drawable.action_refresh
         "Save" -> R.drawable.action_save

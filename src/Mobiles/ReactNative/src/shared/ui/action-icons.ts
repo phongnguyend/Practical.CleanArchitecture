@@ -15,6 +15,7 @@ export const actionIcons: Record<string, ImageSourcePropType> = {
   "Enable notifications": require("../../../assets/icons/action_notifications.png"),
   "Queue message": require("../../../assets/icons/action_notifications.png"),
   "Mobile Push": require("../../../assets/icons/action_notifications.png"),
+  "In-App": require("../../../assets/icons/action_notifications.png"),
   "Playgrounds": require("../../../assets/icons/action_configuration.png"),
   "Unlock with biometrics": require("../../../assets/icons/action_lock.png"),
   "Enable biometric login": require("../../../assets/icons/action_lock.png"),

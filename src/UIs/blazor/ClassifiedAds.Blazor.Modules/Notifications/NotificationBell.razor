@@ -1,5 +1,6 @@
 @implements IDisposable
 @using PollTimer = System.Threading.Timer
+@using System.Threading
 @using System.Threading.Tasks
 @inject NotificationInboxService Service
 @inject NotificationInboxState InboxState
@@ -13,41 +14,47 @@
 </NavLink>
 
 @code {
+    private static readonly TimeSpan UnreadCountInterval = TimeSpan.FromSeconds(30);
+
     private int _count;
     private PollTimer _timer;
     private bool _disposed;
-    private bool _loading;
+    private CancellationTokenSource _request;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             InboxState.Changed += Changed;
-            _timer = new PollTimer(_ => Changed(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+            _timer = new PollTimer(_ => ScheduleRefresh(fromTimer: true), null, UnreadCountInterval, UnreadCountInterval);
             await Refresh();
         }
     }
 
-    private void Changed()
+    private void Changed() => ScheduleRefresh(fromTimer: false);
+
+    private void ScheduleRefresh(bool fromTimer)
     {
         if (!_disposed)
         {
-            _ = InvokeAsync(Refresh);
+            _ = InvokeAsync(() => Refresh(fromTimer));
         }
     }
 
-    private async Task Refresh()
+    private async Task Refresh(bool fromTimer = false)
     {
-        if (_loading || _disposed)
+        if (_disposed || (fromTimer && _request != null))
         {
             return;
         }
 
-        _loading = true;
+        using var request = new CancellationTokenSource();
+        _request?.Cancel();
+        _request = request;
         try
         {
-            var result = await Service.CountAsync();
-            if (!_disposed)
+            var result = await Service.CountAsync(request.Token);
+            if (!_disposed && !request.IsCancellationRequested)
             {
                 _count = result.GetProperty("unreadCount").GetInt32();
                 StateHasChanged();
@@ -55,11 +62,14 @@
         }
         catch
         {
-            // Preserve the last count during temporary connection failures.
+            // Keep the last count if canceled or offline.
         }
         finally
         {
-            _loading = false;
+            if (_request == request)
+            {
+                _request = null;
+            }
         }
     }
 
@@ -67,6 +77,7 @@
     {
         _disposed = true;
         _timer?.Dispose();
+        _request?.Cancel();
         InboxState.Changed -= Changed;
     }
 }

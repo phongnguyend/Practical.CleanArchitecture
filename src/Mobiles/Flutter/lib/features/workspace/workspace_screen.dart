@@ -48,18 +48,33 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   String section = 'home', error = '', status = 'Connecting...';
   bool ready = false, busy = false;
   int unreadCount = 0;
+  static const unreadCountInterval = Duration(seconds: 30);
   Timer? inboxTimer;
-  Future<void> refreshUnread() async {
-    if (!widget.services.signedIn) {
+  Completer<void>? unreadRequest;
+
+  Future<void> refreshUnread({bool fromTimer = false}) async {
+    if (!mounted ||
+        !widget.services.signedIn ||
+        (fromTimer && unreadRequest != null)) {
       return;
     }
+    unreadRequest?.complete();
+    final request = Completer<void>();
+    unreadRequest = request;
     try {
-      final result = await widget.services.api('notifications/unread-count');
-      if (mounted && widget.services.signedIn) {
+      final result = await widget.services.api(
+        'notifications/unread-count',
+        abortTrigger: request.future,
+      );
+      if (mounted && widget.services.signedIn && !request.isCompleted) {
         setState(() => unreadCount = result['unreadCount'] as int);
       }
     } catch (_) {
-      // Retry on the next foreground refresh.
+      // Keep the last count if canceled or offline.
+    } finally {
+      if (unreadRequest == request) {
+        unreadRequest = null;
+      }
     }
   }
 
@@ -80,9 +95,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     initialize();
-    inboxTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+    inboxTimer = Timer.periodic(unreadCountInterval, (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        unawaited(refreshUnread());
+        unawaited(refreshUnread(fromTimer: true));
       }
     });
   }
@@ -144,6 +159,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   @override
   void dispose() {
     inboxTimer?.cancel();
+    unreadRequest?.complete();
+    unreadRequest = null;
     push.dispose();
     widget.services.beforeSessionChange = null;
     WidgetsBinding.instance.removeObserver(this);
@@ -199,7 +216,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       services: widget.services,
     ),
     'auditlogentries' => AuditLogsScreen(services: widget.services),
-    'admin' => AdminScreen(services: widget.services),
+    'admin' => AdminScreen(
+      services: widget.services,
+      onInboxChanged: () => unawaited(refreshUnread()),
+    ),
     'notifications' => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

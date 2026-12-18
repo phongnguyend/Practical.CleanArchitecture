@@ -24,6 +24,6 @@ public class NotificationPlaygroundService : HttpService
 
     private static string Path(string channel)
     {
-        return channel == "web-push" ? "api/notifications/playgrounds/webpush" : channel == "mobile-push" ? "api/notifications/playground" : $"api/notifications/playgrounds/{channel}";
+        return channel == "in-app" ? "api/notifications/playgrounds/inapp" : channel == "web-push" ? "api/notifications/playgrounds/webpush" : channel == "mobile-push" ? "api/notifications/playground" : $"api/notifications/playgrounds/{channel}";
     }
 }

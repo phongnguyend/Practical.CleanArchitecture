@@ -22,7 +22,6 @@
     <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="Dapper.StrongName" Version="2.1.100" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" Version="11.0.0" />
     <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="8.6.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />

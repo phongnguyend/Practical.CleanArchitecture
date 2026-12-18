@@ -6,7 +6,7 @@
     <nav aria-label="Playground channels" class="nav nav-tabs mb-3 flex-wrap">
         @foreach (var tab in Channels)
         {
-            <a href="@($"/admin/playgrounds/{tab.Path}")" class="nav-link @(View == tab.Path ? "active" : "")" aria-current="@(View == tab.Path ? "page" : null)"><ActionIcon Name="@tab.Icon" /> @tab.Label</a>
+            <a href="@($"/admin/playgrounds/notification/{tab.Path}")" class="nav-link @(View == tab.Path ? "active" : "")" aria-current="@(View == tab.Path ? "page" : null)"><ActionIcon Name="@tab.Icon" /> @tab.Label</a>
         }
     </nav>
 }
@@ -19,6 +19,7 @@
     {
         ("web-push", "Web Push", "bell"),
         ("mobile-push", "Mobile Push", "bell"),
+        ("in-app", "In-App", "bell"),
         ("email", "Email", "envelope-closed"),
         ("sms", "SMS", "phone"),
     };

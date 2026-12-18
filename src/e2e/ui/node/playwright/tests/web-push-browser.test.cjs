@@ -87,7 +87,7 @@ for (const app of ['angular', 'reactjs', 'bff/reactjs', 'vuejs', 'nextjs', 'blaz
       vm.runInNewContext(nestedScript, {
         exports, URL,
         document: {
-          baseURI: app === 'angular' || app.startsWith('blazor/') ? baseURL : `${baseURL}admin/playgrounds/web-push`,
+          baseURI: app === 'angular' || app.startsWith('blazor/') ? baseURL : `${baseURL}admin/playgrounds/notification/web-push`,
           querySelector: () => base === '/' ? null : { href: baseURL },
         },
         window: { location: { origin: 'https://app.example' }, isSecureContext: true, PushManager: {}, Notification: {} },

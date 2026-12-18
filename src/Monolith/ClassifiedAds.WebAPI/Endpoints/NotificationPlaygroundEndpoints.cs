@@ -19,6 +19,8 @@ using System.Threading.Tasks;
 
 namespace ClassifiedAds.WebAPI.Endpoints;
 
+public sealed record CreateInAppRequest(string Title, string Body);
+
 public sealed record QueueWebPushRequest(string Title, string Body);
 
 public sealed record QueueMobilePushRequest(string Title, string Body);
@@ -59,6 +61,21 @@ public static class NotificationPlaygroundEndpoints
             return Results.Ok(new { provider = options.Value.Provider, deviceCount, items });
         });
         var group = app.MapGroup("/api/notifications/playgrounds").RequireAuthorization().RequireRateLimiting("PushNotifications").WithTags("Notification playgrounds");
+        group.MapPost("/inapp", CreateInApp);
+        group.MapGet("/inapp", async (ClaimsPrincipal user, NotificationStore inbox, CancellationToken ct) =>
+        {
+            var subject = UserId(user);
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return Results.Forbid();
+            }
+
+            var items = await inbox.Messages.AsNoTracking().Where(x => x.UserId == subject)
+                .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Take(20)
+                .Select(x => new { x.Id, x.Title, x.Body, x.CreatedAt, Status = x.ReadAt == null ? "Unread" : "Read" })
+                .ToListAsync(ct);
+            return Results.Ok(new { items });
+        });
         group.MapPost("/webpush", async (QueueWebPushRequest request, ClaimsPrincipal user, IWebPushNotificationService notifications, NotificationStore inbox, CancellationToken ct) =>
         {
             var subject = UserId(user);
@@ -133,6 +150,25 @@ public static class NotificationPlaygroundEndpoints
                 .Select(x => new { x.Id, title = "SMS", body = x.Message, recipient = x.PhoneNumber, createdAt = x.CreatedDateTime, sentAt = x.SentDateTime, attempts = x.AttemptCount, status = x.SentDateTime != null ? "Sent" : x.AttemptCount >= (x.MaxAttemptCount == 0 ? 5 : x.MaxAttemptCount) ? "Failed" : x.ExpiredDateTime < DateTimeOffset.UtcNow ? "Expired" : "Pending" }).ToListAsync(ct);
             return Results.Ok(new { provider = configuration["Notification:Sms:Provider"] ?? "Not configured", items });
         });
+    }
+
+    public static async Task<IResult> CreateInApp(CreateInAppRequest request, ClaimsPrincipal user, NotificationStore inbox, CancellationToken ct)
+    {
+        var subject = UserId(user);
+        if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
+        {
+            return Results.Forbid();
+        }
+
+        var title = request.Title?.Trim();
+        var body = request.Body?.Trim();
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 100 || string.IsNullOrWhiteSpace(body) || body.Length > 500)
+        {
+            return Results.BadRequest(new { message = "Enter a title (1-100 characters) and message (1-500 characters)." });
+        }
+
+        var id = await inbox.CreateAsync(subject, title, body, ct: ct);
+        return Results.Ok(new { id });
     }
 
     public static async Task<IResult> QueueMobilePush(QueueMobilePushRequest request, ClaimsPrincipal user, IMobilePushNotificationService notifications, NotificationStore inbox, CancellationToken ct)

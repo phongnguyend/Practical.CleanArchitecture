@@ -294,6 +294,7 @@ class AppServices {
     String method = 'GET',
     Json? body,
     PlatformFile? file,
+    Future<void>? abortTrigger,
   }) async {
     final uri = Uri.parse(
       '${AppConfig.api.replaceFirst(RegExp(r'/+$'), '')}/${path.replaceFirst(RegExp(r'^/+'), '')}',
@@ -313,7 +314,11 @@ class AppServices {
       );
       request = form;
     } else {
-      final message = http.Request(method, uri);
+      final message = http.AbortableRequest(
+        method,
+        uri,
+        abortTrigger: abortTrigger,
+      );
       if (body != null) {
         message.headers['Content-Type'] = 'application/json';
         message.body = jsonEncode(body);
@@ -335,8 +340,18 @@ class AppServices {
     }
   }
 
-  Future<dynamic> api(String path, {String method = 'GET', Json? body}) async {
-    final bytes = await _send(path, method: method, body: body);
+  Future<dynamic> api(
+    String path, {
+    String method = 'GET',
+    Json? body,
+    Future<void>? abortTrigger,
+  }) async {
+    final bytes = await _send(
+      path,
+      method: method,
+      body: body,
+      abortTrigger: abortTrigger,
+    );
     return bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));
   }
 

@@ -17,7 +17,7 @@ test.describe('Admin / Playgrounds / Mobile Push', () => {
   });
 
   queueTest('queues a message and displays it after refresh', async ({ app, page }) => {
-    await page.goto('/admin/playgrounds/mobile-push');
+    await page.goto('/admin/playgrounds/notification/mobile-push');
     const provider = page.getByRole('status').filter({ hasText: 'Provider:' });
     await expect(provider).toBeVisible();
     test.skip(!(await provider.innerText()).includes('Provider: Fake'), 'Do not send real device notifications.');

@@ -28,6 +28,32 @@ public class NotificationInboxTests : TestBase
         }
     }
 
+    [Fact]
+    public async Task InAppPlaygroundCreatesUnreadInboxMessage()
+    {
+        await GetTokenAsync();
+        const string path = "api/notifications/playgrounds/inapp";
+        var title = $"In-App {Guid.NewGuid()}";
+        const string body = "Inbox only";
+        using var invalid = await _httpClient.PostAsJsonAsync(path, new { title = " ", body });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var response = await _httpClient.PostAsJsonAsync(path, new { title, body });
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var id = created.GetProperty("id").GetString();
+        var inbox = await GetAsync<JsonElement>("api/notifications/inbox?page=1");
+        var message = inbox.GetProperty("items").EnumerateArray().Single(item => item.GetProperty("id").GetString() == id);
+        Assert.Equal(title, message.GetProperty("title").GetString());
+        Assert.Equal(body, message.GetProperty("body").GetString());
+        Assert.Equal("General", message.GetProperty("messageType").GetString());
+        Assert.Equal(JsonValueKind.Null, message.GetProperty("readAt").ValueKind);
+        var recent = await GetAsync<JsonElement>(path);
+        var row = recent.GetProperty("items").EnumerateArray().Single(item => item.GetProperty("id").GetString() == id);
+        Assert.Equal("Unread", row.GetProperty("status").GetString());
+        using var read = await _httpClient.PutAsync($"api/notifications/inbox/{id}/read", null);
+        Assert.Equal(HttpStatusCode.NoContent, read.StatusCode);
+    }
+
     [Theory]
     [InlineData("playground")]
     [InlineData("playgrounds/webpush")]

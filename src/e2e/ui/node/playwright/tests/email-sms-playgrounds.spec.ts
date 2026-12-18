@@ -27,7 +27,7 @@ for (const channel of ['email', 'sms'] as const) {
     });
 
     queueTest('queues through the Fake provider and displays the saved message', async ({ app, page }) => {
-      await page.goto(`/admin/playgrounds/${channel}`);
+      await page.goto(`/admin/playgrounds/notification/${channel}`);
       const provider = page.getByRole('status').filter({ hasText: 'Provider:' });
       await expect(provider).toBeVisible();
       test.skip(!(await provider.innerText()).includes('Provider: Fake'), 'Avoid real email or SMS delivery.');

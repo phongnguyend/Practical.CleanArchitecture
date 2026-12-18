@@ -23,7 +23,6 @@ using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Messaging;
 using ClassifiedAds.Infrastructure.Monitoring;
 using ClassifiedAds.Infrastructure.Notification;
-using ClassifiedAds.Infrastructure.Notification.InApp;
 using ClassifiedAds.Infrastructure.Storages;
 using ClassifiedAds.Persistence;
 using Microsoft.Extensions.Configuration;
@@ -95,8 +94,6 @@ Host.CreateDefaultBuilder(args)
     services.AddOutboxMessagePublishers(Assembly.GetExecutingAssembly());
 
     services.AddNotificationServices(appSettings.Notification);
-
-    services.AddInAppNotification<SendTaskStatusMessage>(appSettings.Notification.InApp);
 
     if (appSettings.IdentityProviders?.Auth0?.Enabled ?? false)
     {

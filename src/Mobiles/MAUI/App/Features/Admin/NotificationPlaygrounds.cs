@@ -9,7 +9,11 @@ public sealed class NotificationPlaygrounds : ContentView
     private readonly AppServices services;
     private readonly string channel;
     private readonly bool email;
-    private readonly bool push;
+    private readonly bool _forSelf;
+    private readonly Func<Task> _onInboxChanged;
+
+    private bool InApp => channel == "inapp";
+
     private bool WebPush => channel == "webpush";
 
     private string Path => channel == "mobilepush" ? "notifications/playground" : $"notifications/playgrounds/{channel}";
@@ -24,16 +28,20 @@ public sealed class NotificationPlaygrounds : ContentView
     private string subject = "";
     private string message = "";
 
-    public NotificationPlaygrounds(AppServices services, string channel)
+    public NotificationPlaygrounds(AppServices services, string channel, Func<Task> onInboxChanged)
     {
         this.services = services;
         this.channel = channel;
+        _onInboxChanged = onInboxChanged;
         email = channel == "email";
-        push = channel == "mobilepush" || WebPush;
+        _forSelf = InApp || channel == "mobilepush" || WebPush;
         Content = content;
-        content.Add(Ui.Text(WebPush ? "Web Push" : push ? "Mobile Push" : email ? "Email" : "SMS", true));
-        content.Add(Ui.Text(WebPush ? "Queue a notification for your own subscribed browsers." : push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
-        content.Add(status);
+        content.Add(Ui.Text(InApp ? "In-App" : WebPush ? "Web Push" : _forSelf ? "Mobile Push" : email ? "Email" : "SMS", true));
+        content.Add(Ui.Text(InApp ? "Create an unread notification in your own inbox." : WebPush ? "Queue a notification for your own subscribed browsers." : _forSelf ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
+        if (!InApp)
+        {
+            content.Add(status);
+        }
         if (email)
         {
             var sender = Ui.Field(content, "From", from, value => from = value);
@@ -41,16 +49,16 @@ public sealed class NotificationPlaygrounds : ContentView
             sender.Keyboard = Keyboard.Email;
         }
 
-        if (!push)
+        if (!_forSelf)
         {
             var to = Ui.Field(content, email ? "To" : "Phone number", recipient, value => recipient = value);
             to.MaxLength = email ? 254 : 16;
             to.Keyboard = email ? Keyboard.Email : Keyboard.Telephone;
         }
 
-        if (email || push)
+        if (email || _forSelf)
         {
-            Ui.Field(content, push ? "Title" : "Subject", subject, value => subject = value).MaxLength = push ? 100 : 200;
+            Ui.Field(content, _forSelf ? "Title" : "Subject", subject, value => subject = value).MaxLength = _forSelf ? 100 : 200;
         }
         else
         {
@@ -61,21 +69,21 @@ public sealed class NotificationPlaygrounds : ContentView
         var editor = new Editor
         {
             Placeholder = "Message",
-            MaxLength = push ? 500 : email ? 10000 : 1600,
+            MaxLength = _forSelf ? 500 : email ? 10000 : 1600,
             MinimumHeightRequest = 120,
             AutoSize = EditorAutoSizeOption.TextChanges,
         };
         editor.TextChanged += (_, e) => message = e.NewTextValue ?? "";
         content.Add(editor);
-        if (push)
+        if (_forSelf && !InApp)
         {
             content.Add(Ui.Text("Push notifications open the Notifications screen."));
         }
 
-        queueButton = Ui.Button("Queue message", "notifications", Queue);
+        queueButton = Ui.Button(InApp ? "Create notification" : "Queue message", "notifications", Queue);
         queueButton.IsEnabled = false;
         content.Add(queueButton);
-        content.Add(Ui.Button("Refresh queue", "refresh", () => Run(Refresh)));
+        content.Add(Ui.Button(InApp ? "Refresh messages" : "Refresh queue", "refresh", () => Run(Refresh)));
         content.Add(feedback);
         content.Add(Ui.Text("Recent messages", true));
         content.Add(history);
@@ -85,14 +93,14 @@ public sealed class NotificationPlaygrounds : ContentView
     private Task Queue()
     {
         feedback.Text = "";
-        if ((!push && string.IsNullOrWhiteSpace(recipient)) || string.IsNullOrWhiteSpace(message) || ((email || push) && string.IsNullOrWhiteSpace(subject)) || (email && string.IsNullOrWhiteSpace(from)))
+        if ((!_forSelf && string.IsNullOrWhiteSpace(recipient)) || string.IsNullOrWhiteSpace(message) || ((email || _forSelf) && string.IsNullOrWhiteSpace(subject)) || (email && string.IsNullOrWhiteSpace(from)))
         {
-            feedback.Text = push ? "Title and message are required." : "Complete all required fields.";
+            feedback.Text = _forSelf ? "Title and message are required." : "Complete all required fields.";
             return Task.CompletedTask;
         }
 
         const string emailPattern = @"^[^\s@;]+@[^\s@;]+\.[^\s@;]+$";
-        if (!push && (email ? !Regex.IsMatch(from.Trim(), emailPattern) || !Regex.IsMatch(recipient.Trim(), emailPattern) : !Regex.IsMatch(recipient.Trim(), @"^\+[1-9][0-9]{7,14}$")))
+        if (!_forSelf && (email ? !Regex.IsMatch(from.Trim(), emailPattern) || !Regex.IsMatch(recipient.Trim(), emailPattern) : !Regex.IsMatch(recipient.Trim(), @"^\+[1-9][0-9]{7,14}$")))
         {
             feedback.Text = email ? "Enter valid From and To email addresses." : "Enter a phone number in international format, for example +15551234567.";
             return Task.CompletedTask;
@@ -100,9 +108,14 @@ public sealed class NotificationPlaygrounds : ContentView
 
         return Run(async () =>
         {
-            object payload = push ? new { title = subject.Trim(), body = message.Trim() } : new { from = from.Trim(), recipient = recipient.Trim(), subject = subject.Trim(), body = message.Trim() };
+            object payload = _forSelf ? new { title = subject.Trim(), body = message.Trim() } : new { from = from.Trim(), recipient = recipient.Trim(), subject = subject.Trim(), body = message.Trim() };
             await services.Api.Write(Path, HttpMethod.Post, payload);
-            feedback.Text = "Message queued successfully.";
+            feedback.Text = InApp ? "Notification created." : "Message queued successfully.";
+            if (_forSelf)
+            {
+                await _onInboxChanged();
+            }
+
             await Refresh();
         });
     }
@@ -123,7 +136,7 @@ public sealed class NotificationPlaygrounds : ContentView
         }
         catch
         {
-            feedback.Text = "Unable to access the queue. Check the fields and try again.";
+            feedback.Text = "Unable to access messages. Check the fields and try again.";
         }
         finally
         {
@@ -135,21 +148,25 @@ public sealed class NotificationPlaygrounds : ContentView
     private async Task Refresh()
     {
         var data = await services.Api.Get<JsonElement>(Path);
-        var provider = data.GetProperty("provider").GetString();
-        status.Text = $"Provider: {provider}. " + (push ? $"{(WebPush ? "Browser subscriptions" : "Registered devices")}: {data.GetProperty("deviceCount")}. " : "") + (provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.");
+        if (!InApp)
+        {
+            var provider = data.GetProperty("provider").GetString();
+            status.Text = $"Provider: {provider}. " + (_forSelf ? $"{(WebPush ? "Browser subscriptions" : "Registered devices")}: {data.GetProperty("deviceCount")}. " : "") + (provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.");
+        }
+
         queueButton.IsEnabled = true;
         history.Clear();
         var items = data.GetProperty("items");
         if (items.GetArrayLength() == 0)
         {
-            history.Add(Ui.Text("No queued messages yet."));
+            history.Add(Ui.Text(InApp ? "No notifications yet." : "No queued messages yet."));
         }
 
         foreach (var item in items.EnumerateArray())
         {
             history.Add(Ui.Stack(Ui.Text(item.GetProperty("title").GetString() ?? "", true),
-                Ui.Text(push ? "" : $"To: {item.GetProperty("recipient")}"), Ui.Text(item.GetProperty("body").GetString() ?? ""),
-                Ui.Text(push ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}" : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}")));
+                Ui.Text(_forSelf ? "" : $"To: {item.GetProperty("recipient")}"), Ui.Text(item.GetProperty("body").GetString() ?? ""),
+                Ui.Text(InApp ? item.GetProperty("status").GetString() ?? "" : _forSelf ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}" : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}")));
         }
     }
 }

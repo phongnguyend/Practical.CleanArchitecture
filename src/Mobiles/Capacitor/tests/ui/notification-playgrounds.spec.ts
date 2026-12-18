@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
-  test(`${channel} playground validates, queues, and fits a narrow screen`, async ({ page }) => {
+for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as const) {
+  test(`${channel} playground validates, saves, and fits a narrow screen`, async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.setViewportSize({ width: 320, height: 800 });
@@ -11,9 +11,11 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
         profile: { sub: "ui-fixture", preferred_username: "Test user" },
       }));
     });
+    const inApp = channel === "in-app";
+    const action = inApp ? "Create notification" : "Queue message";
     const webPush = channel === "web-push";
     const push = channel === "mobile-push" || webPush;
-    const endpoint = webPush ? "/api/notifications/playgrounds/webpush" : push ? "/api/notifications/playground" : `/api/notifications/playgrounds/${channel}`;
+    const endpoint = inApp ? "/api/notifications/playgrounds/inapp" : webPush ? "/api/notifications/playgrounds/webpush" : push ? "/api/notifications/playground" : `/api/notifications/playgrounds/${channel}`;
     let payload: Record<string, string> | undefined;
     const items: Record<string, unknown>[] = [];
     await page.route("https://localhost:44312/**", async route => {
@@ -21,11 +23,11 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
       if (path === endpoint) {
         if (route.request().method() === "POST") {
           payload = route.request().postDataJSON();
-          items.push({ id: "queued", title: payload!.title || payload!.subject || "SMS", body: payload!.body, recipient: payload!.recipient, status: "Pending", attempts: 0, createdAt: "2026-01-01T12:00:00Z", pending: 0, completed: 0, failed: 0 });
-          await route.fulfill({ status: 202, json: { id: "queued" } });
+          items.push({ id: "queued", title: payload!.title || payload!.subject || "SMS", body: payload!.body, recipient: payload!.recipient, status: inApp ? "Unread" : "Pending", attempts: 0, createdAt: "2026-01-01T12:00:00Z", pending: 0, completed: 0, failed: 0 });
+          await route.fulfill({ status: inApp ? 200 : 202, json: { id: "queued" } });
           return;
         }
-        await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items } });
+        await route.fulfill({ json: inApp ? { items } : { provider: "Fake", deviceCount: 0, items } });
         return;
       }
       if (route.request().method() === "GET" && [
@@ -44,12 +46,12 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
     await expect(page.getByRole("link", { name: "Web Push" })).toHaveCount(0);
     await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Playgrounds" })).toBeVisible();
-    await page.getByRole("link", { name: webPush ? "Web Push" : push ? "Mobile Push" : channel === "email" ? "Email" : "SMS", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/playgrounds/${channel}$`));
+    await page.getByRole("link", { name: inApp ? "In-App" : webPush ? "Web Push" : push ? "Mobile Push" : channel === "email" ? "Email" : "SMS", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/playgrounds/notification/${channel}$`));
     await expect(page.getByRole("link", { name: "Back to Playgrounds" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Queue message" })).toBeEnabled();
-    await page.getByRole("button", { name: "Queue message" }).click();
-    await expect(page.getByRole("alert")).toHaveText(push ? "Title and message are required." : "Complete all required fields.");
+    await expect(page.getByRole("button", { name: action })).toBeEnabled();
+    await page.getByRole("button", { name: action }).click();
+    await expect(page.getByRole("alert")).toHaveText(inApp || push ? "Title and message are required." : "Complete all required fields.");
     expect(payload).toBeUndefined();
     if (channel === "email") {
       await page.getByLabel("From", { exact: true }).fill(" sender@example.com ");
@@ -61,19 +63,23 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
       await page.getByLabel("Title", { exact: true }).fill(" Title ");
     }
     await page.getByLabel("Message", { exact: true }).fill(" Message ");
-    await page.getByRole("button", { name: "Queue message" }).click();
-    await expect(page.getByText("Message queued. ID: queued", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: action }).click();
+    await expect(page.getByText(inApp ? "Notification created." : "Message queued. ID: queued", { exact: true })).toBeVisible();
     expect(payload?.body).toBe("Message");
     if (webPush) {
       await expect(page.getByText(/Browser subscriptions: 0/)).toBeVisible();
     }
-    if (push) {
+    if (push || inApp) {
       expect(payload).toEqual({ title: "Title", body: "Message" });
     } else {
       expect(payload?.recipient).toBe(channel === "email" ? "recipient@example.com" : "+15551234567");
     }
-    await page.getByRole("button", { name: "Refresh queue" }).click();
+    await page.getByRole("button", { name: inApp ? "Refresh messages" : "Refresh queue" }).click();
     await expect(page.locator("article").filter({ hasText: "Message" })).toBeVisible();
+    if (inApp) {
+      await expect(page.locator("article")).toContainText("Unread");
+      await expect(page.getByText(/Provider:|Attempts:|Registered devices/)).toHaveCount(0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const buttons = await page.locator("form button").evaluateAll(nodes => nodes.map(node => {
       const bounds = node.getBoundingClientRect();
@@ -86,7 +92,7 @@ for (const channel of ["mobile-push", "web-push", "email", "sms"] as const) {
     }
     await page.getByRole("link", { name: "Back to Playgrounds" }).click();
     await expect(page.getByRole("heading", { name: "Playgrounds" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Queue message" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: action })).toHaveCount(0);
     await page.getByRole("link", { name: "Back to Admin" }).click();
     await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
     expect(pageErrors).toEqual([]);

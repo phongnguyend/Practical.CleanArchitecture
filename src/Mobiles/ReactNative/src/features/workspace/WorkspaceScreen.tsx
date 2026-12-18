@@ -2,7 +2,7 @@ import { api } from "../../core/network/api";
 import { sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -36,6 +36,8 @@ import UserScreen from "../users/UserScreen";
 import AdminScreen, { type AdminPage } from "../admin/AdminScreen";
 import PushInbox from "../notifications/PushInbox";
 import { initializePush, syncPush, consumePush } from "../../core/notifications/push";
+const unreadCountIntervalMs = 30_000;
+
 const destinations = [
   ["home", "Home"],
   ["products", "Products"],
@@ -95,29 +97,43 @@ function Workspace({
     [foreground, setForeground] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [inboxVersion, setInboxVersion] = useState(0);
-  useEffect(() => {
-    let active = true;
-    async function refreshCount() {
-      if (!signedIn || !foreground) {
-        return;
+  const unread = useRef<{ active: boolean; request?: AbortController }>({ active: false });
+  const refreshCount = useCallback(async (fromTimer = false) => {
+    const state = unread.current;
+    if (!state.active || (fromTimer && state.request)) {
+      return;
+    }
+    state.request?.abort();
+    const request = new AbortController();
+    state.request = request;
+    try {
+      const result = await api("notifications/unread-count", "GET", undefined, request);
+      if (!request.signal.aborted && sessionUnlocked()) {
+        setUnreadCount(result.unreadCount);
       }
-      try {
-        const result = await api("notifications/unread-count");
-        if (active && sessionUnlocked()) {
-          setUnreadCount(result.unreadCount);
-        }
-      } catch {
-        // Retry on the next foreground refresh.
+    } catch {
+      // Keep the last count if canceled or offline.
+    } finally {
+      if (state.request === request) {
+        state.request = undefined;
       }
     }
-    void refreshCount();
-    const timer = setInterval(() => void refreshCount(), 30000);
+  }, []);
+  useEffect(() => {
+    if (!signedIn || !foreground) {
+      return;
+    }
+    const state = unread.current;
+    state.active = true;
+    const initial = setTimeout(() => void refreshCount(), 0);
+    const timer = setInterval(() => void refreshCount(true), unreadCountIntervalMs);
     return () => {
-      active = false;
+      state.active = false;
+      state.request?.abort();
+      clearTimeout(initial);
       clearInterval(timer);
     };
-  }, [signedIn, foreground, inboxVersion]);
+  }, [signedIn, foreground, refreshCount]);
   useEffect(() => {
     restore()
       .then(setSignedIn)
@@ -134,13 +150,13 @@ function Workspace({
     }
     void initializePush(() => void openNotification(), () => {
       setToast("You have a new notification.");
-      setInboxVersion(value => value + 1);
+      void refreshCount();
     }).catch(() => undefined);
     if (signedIn && foreground) {
       void syncPush().catch(() => undefined);
       void openNotification();
     }
-  }, [signedIn, foreground]);
+  }, [signedIn, foreground, refreshCount]);
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       setForeground(state === "active");
@@ -221,13 +237,13 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
+        return <AdminScreen onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>
             <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
             <Text style={s.text}>{status}</Text>
-            <PushInbox onChanged={() => setInboxVersion(value => value + 1)} />
+            <PushInbox onChanged={() => void refreshCount()} />
           </>
         );
       default:

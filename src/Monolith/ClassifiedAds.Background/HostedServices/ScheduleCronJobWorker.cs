@@ -1,24 +1,18 @@
 ﻿using ClassifiedAds.CrossCuttingConcerns.Logging;
-using ClassifiedAds.Domain.Notification;
 using ClassifiedAds.Infrastructure.HostedServices;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.Background.HostedServices;
 
-public class ScheduleCronJobWorker : CronJobBackgroundService
+public partial class ScheduleCronJobWorker : CronJobBackgroundService
 {
     private readonly ILogger<ScheduleCronJobWorker> _logger;
-    private readonly IServiceProvider _serviceProvider;
 
-    public ScheduleCronJobWorker(ILogger<ScheduleCronJobWorker> logger,
-        IServiceProvider serviceProvider)
+    public ScheduleCronJobWorker(ILogger<ScheduleCronJobWorker> logger)
     {
         _logger = logger;
-        _serviceProvider = serviceProvider;
         Cron = "0 0/1 * 1/1 * ? *"; // every minute
     }
 
@@ -26,28 +20,15 @@ public class ScheduleCronJobWorker : CronJobBackgroundService
     {
         using var activity = ActivityExtensions.StartNew("ScheduleCronJobWorker");
 
-        try
-        {
-            _logger.LogInformation("Worker running at: {Time}", DateTimeOffset.Now);
-
-            using var scope = _serviceProvider.CreateScope();
-            var notification = scope.ServiceProvider.GetRequiredService<IInAppNotification<SendTaskStatusMessage>>();
-
-            await notification.SendAsync(new SendTaskStatusMessage { Step = "Step 1", Message = "Begining xxx" }, stoppingToken);
-
-            await Task.Delay(2000, stoppingToken);
-
-            await notification.SendAsync(new SendTaskStatusMessage { Step = "Step 1", Message = "Finished xxx" }, stoppingToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, string.Empty);
-        }
+        // TODO: Decide who should receive scheduled task updates before saving them to the inbox.
+        LogTaskStarted();
+        await Task.Delay(2000, stoppingToken);
+        LogTaskFinished();
     }
-}
 
-public class SendTaskStatusMessage
-{
-    public string Step { get; set; }
-    public string Message { get; set; }
+    [LoggerMessage(Level = LogLevel.Information, Message = "Scheduled task started.")]
+    private partial void LogTaskStarted();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Scheduled task finished.")]
+    private partial void LogTaskFinished();
 }

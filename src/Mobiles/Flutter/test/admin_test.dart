@@ -13,6 +13,7 @@ class PlaygroundServices extends AppServices {
     String path, {
     String method = 'GET',
     Map<String, dynamic>? body,
+    Future<void>? abortTrigger,
   }) async {
     if (method == 'POST') {
       queued = body;
@@ -152,9 +153,11 @@ void main() {
       expect(find.text('Message queued successfully.'), findsOneWidget);
     });
   }
-  for (final channel in ['Mobile Push', 'Web Push']) {
+  for (final channel in ['Mobile Push', 'Web Push', 'In-App']) {
+    final inApp = channel == 'In-App';
+    final action = inApp ? 'Create notification' : 'Queue message';
     testWidgets(
-      '$channel validates and queues a message for the current account',
+      '$channel validates and saves a message for the current account',
       (tester) async {
         final services = PlaygroundServices();
         await tester.pumpWidget(
@@ -170,24 +173,31 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(channel));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Queue message'));
-        await tester.tap(find.text('Queue message'));
+        await tester.ensureVisible(find.text(action));
+        await tester.tap(find.text(action));
         await tester.pumpAndSettle();
         expect(find.text('Title and message are required.'), findsOneWidget);
         expect(services.queued, isNull);
         await tester.enterText(find.byType(TextField).at(0), ' Update ');
         await tester.enterText(find.byType(TextField).at(1), ' Details ');
-        await tester.ensureVisible(find.text('Queue message'));
-        await tester.tap(find.text('Queue message'));
+        await tester.ensureVisible(find.text(action));
+        await tester.tap(find.text(action));
         await tester.pumpAndSettle();
         expect(
           services.queuedPath,
-          channel == 'Web Push'
+          inApp
+              ? 'notifications/playgrounds/inapp'
+              : channel == 'Web Push'
               ? 'notifications/playgrounds/webpush'
               : 'notifications/playground',
         );
         expect(services.queued, {'title': 'Update', 'body': 'Details'});
-        expect(find.text('Message queued successfully.'), findsOneWidget);
+        expect(
+          find.text(
+            inApp ? 'Notification created.' : 'Message queued successfully.',
+          ),
+          findsOneWidget,
+        );
       },
     );
   }
