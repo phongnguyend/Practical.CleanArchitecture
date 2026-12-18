@@ -18,6 +18,12 @@ import kotlinx.coroutines.rx3.await
 
 private const val UNREAD_COUNT_INTERVAL_MS = 30_000L
 
+data class RefreshStatus(
+    val status: String = "Waiting",
+    val startedAt: Long? = null,
+    val finishedAt: Long? = null,
+)
+
 class WorkspaceViewModel(application: Application) : AndroidViewModel(application) {
     val session = Session(application)
     val api = Api(application, session)
@@ -25,6 +31,8 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     var signedIn by mutableStateOf(session.signedIn)
     var section by mutableStateOf("home")
     var unreadCount by mutableIntStateOf(0)
+    var refreshStatus by mutableStateOf(RefreshStatus())
+        private set
     private var unreadRequest: Job? = null
     private var inboxPolling: Job? = null
     var busy by mutableStateOf(false)
@@ -110,6 +118,9 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         if (!session.signedIn) {
             unreadRequest?.cancel()
             unreadCount = 0
+            if (!signedIn) {
+                refreshStatus = RefreshStatus()
+            }
             return
         }
         if (fromTimer && unreadRequest?.isActive == true) {
@@ -117,15 +128,20 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         }
         unreadRequest?.cancel()
         unreadRequest = viewModelScope.launch {
+            refreshStatus = RefreshStatus("Refreshing", System.currentTimeMillis())
             try {
                 val result = api.json("notifications/unread-count") as org.json.JSONObject
                 if (isActive && session.signedIn) {
                     unreadCount = result.getInt("unreadCount")
+                    val finished = System.currentTimeMillis()
+                    refreshStatus = refreshStatus.copy(status = "Refreshed", finishedAt = finished)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Keep the last count until the next refresh.
+                if (isActive && session.signedIn) {
+                    refreshStatus = refreshStatus.copy(status = "Failed", finishedAt = System.currentTimeMillis())
+                }
             }
         }
     }
@@ -143,6 +159,9 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         } else {
             unreadRequest?.cancel()
             unreadCount = 0
+            if (!signedIn) {
+                refreshStatus = RefreshStatus()
+            }
         }
         if (active && signedIn && notifications?.isActive == true) {
             return
@@ -167,6 +186,7 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
         notifications = null
         val previous = hub
         hub = null
+        notificationStatus = "Disconnected"
         if (previous != null) {
             // stop() itself takes SignalR's state lock. Never acquire it on the UI
             // thread: an in-flight AppAuth refresh completes on that same thread.
@@ -185,6 +205,14 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
                 )
                 .build()
         hub = connection
+        notificationStatus = "Connecting"
+        connection.onClosed {
+            viewModelScope.launch {
+                if (hub === connection) {
+                    notificationStatus = "Disconnected"
+                }
+            }
+        }
         connection.on(
             "ReceiveMessage",
             { text: String ->
@@ -201,13 +229,22 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
             viewModelScope.launch(Dispatchers.IO) {
                 while (isActive) {
                     try {
-                        if (connection.connectionState == HubConnectionState.DISCONNECTED)
+                        if (connection.connectionState == HubConnectionState.DISCONNECTED) {
+                            withContext(Dispatchers.Main) {
+                                notificationStatus = "Connecting"
+                            }
                             connection.start().await()
-                        withContext(Dispatchers.Main) { notificationStatus = "Connected" }
+                        }
+                        val state = connection.connectionState.name.lowercase().replaceFirstChar { it.uppercase() }
+                        withContext(Dispatchers.Main) {
+                            notificationStatus = state
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        withContext(Dispatchers.Main) { notificationStatus = "Reconnecting…" }
+                        withContext(Dispatchers.Main) {
+                            notificationStatus = "Disconnected"
+                        }
                     }
                     delay(10000)
                 }

@@ -38,7 +38,14 @@ public sealed class WorkspaceLayoutTests : TestBase
             await s.Browser.Hidden(Selectors.Dialog);
             await s.Playground("Email");
             var primary = Selectors.Action("Admin", Selectors.Nav);
-            foreach (var tab in new[] { primary, Selectors.Action("Playgrounds", "//nav[@aria-label='Admin sections']"), Selectors.Action("Email", "//nav[@aria-label='Playground channels']") })
+            var tabs = new[]
+            {
+                primary,
+                Selectors.Action("Playgrounds", "//nav[@aria-label='Admin sections']"),
+                Selectors.Action("Notifications", "//nav[@aria-label='Playground sections']"),
+                Selectors.Action("Email", "//nav[@aria-label='Playground channels']"),
+            };
+            foreach (var tab in tabs)
             {
                 await s.Browser.Wait(async () => (await s.Browser.Evaluate($"getComputedStyle({UiBrowser.Element(tab)}).backgroundColor === getComputedStyle({UiBrowser.Element(primary)}).backgroundColor"))!.GetValue<bool>(), "Tab colors differ");
                 Assert.Equal("8px", (await s.Browser.Evaluate($"getComputedStyle({UiBrowser.Element(tab)}).borderRadius"))!.GetValue<string>());

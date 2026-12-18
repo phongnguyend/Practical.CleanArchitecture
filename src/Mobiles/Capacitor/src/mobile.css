@@ -383,6 +383,9 @@ form:has(.form-actions) {
   gap: 12px;
   width: 100%;
 }
+.playground-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
 .card-header > .action-group {
   display: grid;
   gap: 16px;

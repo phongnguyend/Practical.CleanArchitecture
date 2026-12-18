@@ -1,190 +1,30 @@
-@inject ClassifiedAds.Blazor.Modules.Notifications.NotificationInboxState InboxState
 @page "/admin/playgrounds/notification/{Channel}"
 @attribute [Authorize]
-@using System.Text.Json
-@using System.Text.RegularExpressions
-@using ClassifiedAds.Blazor.Modules.Admin.Services
-@inject NotificationPlaygroundService Service
 
-<section class="card"><div class="card-body">
-    <AdminTabs View="@Channel" />
-    <h1>@Name</h1>
-    <p>@(InApp ? "Create an unread notification in your own inbox." : Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
-    @if (Loaded && !InApp)
-    {
-        <div role="status" class="alert alert-info">Provider: <strong>@Provider</strong>. @(Provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.")
-            @if (Push)
+<AdminTabs>
+    <Playgrounds>
+        <nav aria-label="Playground channels" class="nav nav-tabs mb-3 flex-wrap">
+            @foreach (var tab in Channels)
             {
-                <span>@(Channel == "web-push" ? "Browser subscriptions" : "Registered devices"): @Queue.GetProperty("deviceCount").GetInt32().</span>
+                <a href="@($"/admin/playgrounds/notification/{tab.Path}")" class="nav-link @(Channel == tab.Path ? "active" : "")" aria-current="@(Channel == tab.Path ? "page" : null)">
+                    <ActionIcon Name="@tab.Icon" /> @tab.Label
+                </a>
             }
-        </div>
-    }
-    @if (!string.IsNullOrEmpty(Error))
-    {
-        <p role="alert" class="alert alert-danger">@Error</p>
-    }
-    @if (!string.IsNullOrEmpty(Success))
-    {
-        <p role="status" class="alert alert-success">@Success</p>
-    }
-    <form class="playground-form" novalidate @onsubmit="Submit" @onsubmit:preventDefault>
-        @if (Email)
-        {
-            <div><label for="message-from">From</label><input id="message-from" class="form-control" type="email" maxlength="254" required @bind="From" disabled="@Busy" /></div>
-        }
-        @if (!ForSelf)
-        {
-            <div><label for="message-recipient">@(Email ? "To" : "Phone number")</label><input id="message-recipient" class="form-control" type="@(Email ? "email" : "tel")" maxlength="@(Email ? 254 : 16)" required @bind="Recipient" disabled="@Busy" /></div>
-        }
-        @if (Email || ForSelf)
-        {
-            <div><label for="message-subject">@(ForSelf ? "Title" : "Subject")</label><input id="message-subject" class="form-control" maxlength="@(ForSelf ? 100 : 200)" required @bind="Subject" disabled="@Busy" /></div>
-        }
-        <div><label for="message-body">Message</label><textarea id="message-body" class="form-control" rows="5" maxlength="@MaxLength" required @bind="Body" @bind:event="oninput" disabled="@Busy"></textarea><small>@Body.Length/@MaxLength characters</small></div>
-        @if (Push)
-        {
-            <p>Push notifications open the Notifications page.</p>
-        }
-        <div class="playground-actions">
-            <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(InApp ? "Create notification" : Busy ? "Queueing..." : "Queue message")</button>
-            <button class="btn btn-outline-secondary" type="button" disabled="@Busy" @onclick="Refresh"><ActionIcon Name="reload" /> @(InApp ? "Refresh messages" : "Refresh queue")</button>
-        </div>
-    </form>
-    <h2 class="mt-4">Recent messages</h2>
-    @if (Loaded)
-    {
-        <div class="queue-history">
-            @foreach (var item in Queue.GetProperty("items").EnumerateArray())
-            {
-                <article @key="@(item.GetProperty("id").GetString())">
-                    <h3 class="h5">@Text(item, "title")</h3>
-                    @if (!ForSelf)
-                    {
-                        <p>To: @Text(item, "recipient")</p>
-                    }
-                    <p class="message-body">@Text(item, "body")</p>
-                    <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
-                </article>
-            }
-            @if (Queue.GetProperty("items").GetArrayLength() == 0)
-            {
-                <p>@(InApp ? "No notifications yet." : "No queued messages yet.")</p>
-            }
-        </div>
-    }
-</div></section>
+        </nav>
+        <NotificationPlayground @key="Channel" Channel="@Channel" />
+    </Playgrounds>
+</AdminTabs>
 
 @code {
     [Parameter]
-    public string Channel { get; set; } = "mobile-push";
+    public string Channel { get; set; }
 
-    private bool InApp => Channel == "in-app";
-
-    private bool ForSelf => InApp || Push;
-
-    private bool Push => Channel == "mobile-push" || Channel == "web-push";
-
-    private bool Email => Channel == "email";
-
-    private string Name => InApp ? "In-App" : Channel == "web-push" ? "Web Push" : Push ? "Mobile Push" : Email ? "Email" : "SMS";
-
-    private int MaxLength => ForSelf ? 500 : Email ? 10000 : 1600;
-
-    private string Provider => Queue.GetProperty("provider").GetString();
-
-
-    private JsonElement Queue;
-    private bool Loaded;
-    private bool Busy;
-    private string From = "";
-    private string Recipient = "";
-    private string Subject = "";
-    private string Body = "";
-    private string Error = "";
-    private string Success = "";
-
-    protected override async System.Threading.Tasks.Task OnParametersSetAsync()
+    private static readonly (string Path, string Label, string Icon)[] Channels =
     {
-        Loaded = false;
-        From = Recipient = Subject = Body = Error = Success = "";
-        await Refresh();
-    }
-
-    private async System.Threading.Tasks.Task Refresh()
-    {
-        if (Channel != "email" && Channel != "sms" && Channel != "mobile-push" && Channel != "web-push" && !InApp)
-        {
-            Error = "Unknown notification playground.";
-            return;
-        }
-
-        try
-        {
-            Queue = await Service.LoadAsync(Channel);
-            Loaded = true;
-            Error = "";
-        }
-        catch (HttpRequestException)
-        {
-            Error = "Unable to load messages. Please try again.";
-        }
-    }
-
-    private async System.Threading.Tasks.Task Submit()
-    {
-        if (Busy || !Loaded)
-        {
-            return;
-        }
-
-        Success = "";
-        if (string.IsNullOrWhiteSpace(Body) || ((!ForSelf) && string.IsNullOrWhiteSpace(Recipient)) || ((ForSelf || Email) && string.IsNullOrWhiteSpace(Subject)) || (Email && string.IsNullOrWhiteSpace(From)))
-        {
-            Error = ForSelf ? "Title and message are required." : "Complete all required fields.";
-            return;
-        }
-
-        if (Email && (!ValidEmail(From) || !ValidEmail(Recipient)))
-        {
-            Error = "Enter valid From and To email addresses.";
-            return;
-        }
-
-        if (!ForSelf && !Email && !Regex.IsMatch(Recipient.Trim(), @"^\+[1-9][0-9]{7,14}$"))
-        {
-            Error = "Enter a phone number in international format, for example +15551234567.";
-            return;
-        }
-
-        Busy = true;
-        Error = "";
-        try
-        {
-            object message = ForSelf
-                ? new { title = Subject.Trim(), body = Body.Trim() }
-                : new { from = From.Trim(), recipient = Recipient.Trim(), subject = Subject.Trim(), body = Body.Trim() };
-            var result = await Service.QueueAsync(Channel, message);
-            InboxState.NotifyChanged();
-            Success = InApp ? "Notification created." : $"Message queued. ID: {result.GetProperty("id").GetString()}";
-            await Refresh();
-        }
-        catch (HttpRequestException)
-        {
-            Error = "Unable to save the message. Check the fields and try again.";
-        }
-        finally
-        {
-            Busy = false;
-        }
-    }
-
-    private static bool ValidEmail(string value)
-    {
-        return Regex.IsMatch(value.Trim(), @"^[^\s@;]+@[^\s@;]+\.[^\s@;]+$");
-    }
-
-    private static string Text(JsonElement item, string property)
-    {
-        return item.TryGetProperty(property, out var value) ? value.ToString() : "";
-    }
+        ("web-push", "Web Push", "bell"),
+        ("mobile-push", "Mobile Push", "bell"),
+        ("in-app", "In-App", "bell"),
+        ("email", "Email", "envelope-closed"),
+        ("sms", "SMS", "phone"),
+    };
 }

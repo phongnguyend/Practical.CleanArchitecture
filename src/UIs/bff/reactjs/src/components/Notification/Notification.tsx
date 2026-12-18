@@ -1,3 +1,4 @@
+import { setNotificationStatus } from "../../containers/Notifications/refreshStatus";
 import { useEffect } from "react";
 import { HubConnectionBuilder } from "@microsoft/signalr";
 import ToastContainer from "../Toast/ToastContainer";
@@ -13,14 +14,29 @@ function Notification() {
       .build();
 
     let disposed = false;
+    const updateStatus = () => {
+      if (!disposed) {
+        setNotificationStatus(connection.state);
+      }
+    };
+    connection.onreconnecting(updateStatus);
+    connection.onreconnected(updateStatus);
+    connection.onclose(updateStatus);
+    setNotificationStatus("Connecting");
     connection.start().then(
       function () {
-        if (disposed) return;
+        if (disposed) {
+          return;
+        }
+        updateStatus();
         console.log("Connected to NotificationHub");
         toast.success("Connected to NotificationHub");
       },
       function () {
-        if (disposed) return;
+        if (disposed) {
+          return;
+        }
+        updateStatus();
         console.log(
           "Cannot connect to NotificationHub: " + env.ResourceServer.NotificationEndpoint
         );
@@ -36,6 +52,7 @@ function Notification() {
     });
     return () => {
       disposed = true;
+      setNotificationStatus("Disconnected");
       void connection.stop();
     };
   }, []);

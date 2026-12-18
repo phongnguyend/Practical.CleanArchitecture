@@ -89,15 +89,7 @@ function App() {
           <Home />
         ) : (
           <Routes>
-            <Route path="/admin" element={<Admin view="admin" />} />
-            <Route path="/admin/playgrounds" element={<Admin view="playgrounds" />} />
-            <Route path="/admin/playgrounds/notification/web-push" element={<Admin view="webpush" />} />
-            <Route path="/admin/playgrounds/notification/mobile-push" element={<Admin view="mobilepush" />} />
-            <Route path="/admin/playgrounds/notification/in-app" element={<Admin view="inapp" />} />
-            <Route path="/admin/playgrounds/notification/email" element={<Admin view="email" />} />
-            <Route path="/admin/playgrounds/notification/sms" element={<Admin view="sms" />} />
-            <Route path="/admin/playgrounds/crashlytics" element={<Admin view="crashlytics" />} />
-            <Route path="/admin/playgrounds/sentry" element={<Admin view="sentry" />} />
+            <Route path="/admin/*" element={<Admin />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/home" element={<Home />} />
             <Route

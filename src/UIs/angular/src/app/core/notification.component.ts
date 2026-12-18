@@ -10,6 +10,7 @@ import {
   ToastContainerComponent,
 } from "../shared/toast/toast.component";
 
+import { NotificationsService } from "../notifications/notifications.service";
 import { AuthService } from "../auth/auth.service";
 import { environment } from "../../environments/environment";
 
@@ -26,6 +27,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
     this.cleanup?.();
   }
   constructor(
+    private notifications: NotificationsService,
     public auth: AuthService,
     private toastr: ToastService,
   ) {}
@@ -41,14 +43,25 @@ export class NotificationComponent implements OnInit, OnDestroy {
     let disposed = false;
     this.cleanup = () => {
       disposed = true;
+      this.notifications.signalRStatus.set("Disconnected");
       void connection.stop();
     };
 
+    const updateStatus = () => {
+      if (!disposed) {
+        this.notifications.signalRStatus.set(connection.state);
+      }
+    };
+    connection.onreconnecting(updateStatus);
+    connection.onreconnected(updateStatus);
+    connection.onclose(updateStatus);
+    this.notifications.signalRStatus.set("Connecting");
     connection.start().then(
       () => {
         if (disposed) {
           return;
         }
+        updateStatus();
         console.log("Connected to NotificationHub");
         this.toastr.success("Connected to NotificationHub");
       },
@@ -56,6 +69,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
         if (disposed) {
           return;
         }
+        updateStatus();
         console.log(
           "Cannot connect to NotificationHub: " +
             environment.ResourceServer.NotificationEndpoint,

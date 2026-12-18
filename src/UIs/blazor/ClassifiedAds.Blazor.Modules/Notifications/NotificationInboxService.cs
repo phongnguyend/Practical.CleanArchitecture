@@ -1,4 +1,5 @@
 using ClassifiedAds.Blazor.Modules.Core.Services;
+using Microsoft.AspNetCore.SignalR.Client;
 using System;
 using System.Net.Http;
 using System.Text.Json;
@@ -9,6 +10,12 @@ namespace ClassifiedAds.Blazor.Modules.Notifications;
 
 public sealed class NotificationInboxState
 {
+    internal HubConnection NotificationHub { get; set; }
+
+    public HubConnectionState SignalRStatus => NotificationHub?.State ?? HubConnectionState.Disconnected;
+
+    public NotificationRefreshStatus RefreshStatus { get; } = new();
+
     public event Action Changed;
 
     public void NotifyChanged() => Changed?.Invoke();

@@ -9,7 +9,6 @@ using ClassifiedAds.Infrastructure.AI;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
 using ClassifiedAds.WebAPI.Authorization;
 using ClassifiedAds.WebAPI.ConfigurationOptions;
-using ClassifiedAds.WebAPI.Hubs;
 using ClassifiedAds.WebAPI.Models.Files;
 using CryptographyHelper;
 using CryptographyHelper.SymmetricAlgorithms;
@@ -18,11 +17,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -118,11 +115,8 @@ public class FilesEndpoints
             .Produces<IEnumerable<AuditLogEntryDTO>>(StatusCodes.Status200OK);
     }
 
-    private static async Task<IResult> Get([FromServices] Dispatcher dispatcher,
-        [FromServices] IHubContext<NotificationHub> notificationHubContext,
-        [FromServices] IStringLocalizer stringLocalizer)
+    private static async Task<IResult> Get([FromServices] Dispatcher dispatcher)
     {
-        await notificationHubContext.Clients.All.SendAsync("ReceiveMessage", $"{stringLocalizer["Getting files ..."]}");
         var fileEntries = await dispatcher.DispatchAsync(new GetFileEntriesQuery());
         return Results.Ok(fileEntries.ToModels());
     }

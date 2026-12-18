@@ -118,7 +118,7 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         }
         capture("notification-badge-layout");
         click("Notifications");
-        awaitLabel("Notification inbox");
+        awaitLabel("Refresh inbox");
         assertNull("Notifications replaces the home screen", find("Practical.CleanArchitecture"));
         capture("footer-notifications");
         home();

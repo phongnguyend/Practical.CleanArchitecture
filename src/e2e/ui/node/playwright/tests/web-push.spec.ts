@@ -19,7 +19,7 @@ test('Web Push playground validates required fields without browser settings', a
 });
 
 test('Notifications inbox contains browser subscription settings', async ({ app, page }) => {
-  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  await app.nav.getByRole('link', { name: 'Notifications', exact: true }).click();
   await expect(page).toHaveURL(/\/notifications$/);
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
   const settings = page.getByRole('region', { name: 'Browser notifications' });

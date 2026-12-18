@@ -15,7 +15,15 @@ fun ActionLabel(label: String) {
         "Back to groups" -> R.drawable.action_back
         "Back to Admin" -> R.drawable.action_back
         "Back to Playgrounds" -> R.drawable.action_back
+        "Back to Notifications" -> R.drawable.action_back
         "Web Push" -> R.drawable.action_notifications
+        "Record non-fatal test report" -> R.drawable.action_configuration
+        "Record non-fatal test event" -> R.drawable.action_roles
+        "Trigger test crash" -> R.drawable.action_close
+        "Mark as read" -> R.drawable.action_check
+        "Assign user" -> R.drawable.action_add
+        "Remove" -> R.drawable.action_delete
+        "Close menu" -> R.drawable.action_close
         "Crashlytics" -> R.drawable.action_configuration
         "Sentry" -> R.drawable.action_roles
         "View entries" -> R.drawable.action_view
@@ -49,6 +57,7 @@ fun ActionLabel(label: String) {
         "Open notification" -> R.drawable.action_view
         "View" -> R.drawable.action_view
         "History" -> R.drawable.action_history
+        "Diagnostics" -> R.drawable.action_history
         "Refresh queue" -> R.drawable.action_refresh
         "Refresh messages" -> R.drawable.action_refresh
         "Refresh inbox" -> R.drawable.action_refresh

@@ -42,7 +42,6 @@ fun PushInbox(model: WorkspaceViewModel) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Notification inbox", style = MaterialTheme.typography.titleLarge)
         if (!BuildConfig.PUSH_NOTIFICATIONS_ENABLED) {
             Text("Push notifications are not configured for this build.")
         }

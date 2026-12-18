@@ -29,7 +29,7 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy() {
     clearInterval(this.timer);
-    this.service.cancelRefresh();
+    this.service.reset();
     window.removeEventListener("focus", this.refresh);
     window.removeEventListener("notifications-changed", this.refresh);
   }

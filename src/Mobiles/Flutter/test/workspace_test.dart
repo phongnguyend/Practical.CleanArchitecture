@@ -50,10 +50,7 @@ class WorkspaceServices extends SignedOutServices {
           },
         ];
   @override
-  Future<void> startNotifications(
-    void Function(String) received, {
-    void Function(String)? status,
-  }) async {
+  Future<void> startNotifications(void Function(String) received) async {
     receive = received;
   }
 }

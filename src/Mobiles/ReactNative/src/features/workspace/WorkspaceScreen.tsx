@@ -33,6 +33,7 @@ import StoredFileScreen from "../files/StoredFileScreen";
 import ProductScreen from "../products/ProductScreen";
 import RoleScreen from "../roles/RoleScreen";
 import UserScreen from "../users/UserScreen";
+import { recordRefresh, resetRefreshStatus } from "../notifications/refreshStatus";
 import AdminScreen, { type AdminPage } from "../admin/AdminScreen";
 import PushInbox from "../notifications/PushInbox";
 import { initializePush, syncPush, consumePush } from "../../core/notifications/push";
@@ -106,13 +107,17 @@ function Workspace({
     state.request?.abort();
     const request = new AbortController();
     state.request = request;
+    recordRefresh("Refreshing");
     try {
       const result = await api("notifications/unread-count", "GET", undefined, request);
       if (!request.signal.aborted && sessionUnlocked()) {
         setUnreadCount(result.unreadCount);
+        recordRefresh("Refreshed");
       }
     } catch {
-      // Keep the last count if canceled or offline.
+      if (!request.signal.aborted && sessionUnlocked()) {
+        recordRefresh("Failed");
+      }
     } finally {
       if (state.request === request) {
         state.request = undefined;
@@ -120,7 +125,11 @@ function Workspace({
     }
   }, []);
   useEffect(() => {
-    if (!signedIn || !foreground) {
+    if (!signedIn) {
+      resetRefreshStatus();
+      return;
+    }
+    if (!foreground) {
       return;
     }
     const state = unread.current;
@@ -237,12 +246,11 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
+        return <AdminScreen signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>
             <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
-            <Text style={s.text}>{status}</Text>
             <PushInbox onChanged={() => void refreshCount()} />
           </>
         );

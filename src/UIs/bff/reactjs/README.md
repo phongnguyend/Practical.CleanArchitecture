@@ -74,4 +74,4 @@ The retained project key is shared with standalone React. Use a separate Sonar p
 
 ## Browser notifications
 
-See [Web Push setup and testing](../../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+See [Web Push setup and testing](../../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Notifications → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.

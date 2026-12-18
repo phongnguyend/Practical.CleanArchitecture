@@ -14,15 +14,21 @@ import com.classifiedads.mobile.shared.ui.HomeButton
 @Composable
 fun AdminScreen(model: WorkspaceViewModel, scrollState: ScrollState) {
     var page by remember { mutableStateOf("admin") }
-    val parent = if (page == "playgrounds") "admin" else "playgrounds"
+    val (parent, backLabel) = when (page) {
+        "diagnostics", "playgrounds" -> "admin" to "Back to Admin"
+        "notification", "crashlytics", "sentry" -> "playgrounds" to "Back to Playgrounds"
+        else -> "notification" to "Back to Notifications"
+    }
     LaunchedEffect(page) {
         scrollState.scrollTo(0)
     }
-    BackHandler(enabled = page != "admin") { page = parent }
+    BackHandler(enabled = page != "admin") {
+        page = parent
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (page != "admin") {
-            HomeButton(if (page == "playgrounds") "Back to Admin" else "Back to Playgrounds") {
+            HomeButton(backLabel) {
                 page = parent
             }
         }
@@ -30,20 +36,14 @@ fun AdminScreen(model: WorkspaceViewModel, scrollState: ScrollState) {
             "admin" -> {
                 Text("Admin", style = MaterialTheme.typography.titleLarge)
                 HomeButton("Playgrounds") { page = "playgrounds" }
+                HomeButton("Diagnostics") { page = "diagnostics" }
             }
-            "playgrounds" -> {
-                Text("Playgrounds", style = MaterialTheme.typography.titleLarge)
-                HomeButton("Web Push") { page = "webpush" }
-                HomeButton("Mobile Push") { page = "mobilepush" }
-                HomeButton("In-App") { page = "inapp" }
-                HomeButton("Email") { page = "email" }
-                HomeButton("SMS") { page = "sms" }
-                HomeButton("Crashlytics") { page = "crashlytics" }
-                HomeButton("Sentry") { page = "sentry" }
-            }
-            "crashlytics" -> CrashlyticsPlayground()
-            "sentry" -> SentryPlayground()
-            else -> NotificationPlaygrounds(model, page)
+            "diagnostics" -> DiagnosticsScreen(model.refreshStatus, model.notificationStatus)
+            "playgrounds" -> PlaygroundsScreen { page = it }
+            "notification" -> NotificationPlaygroundsScreen { page = it }
+            "crashlytics" -> CrashlyticsPlaygroundScreen()
+            "sentry" -> SentryPlaygroundScreen()
+            else -> NotificationPlayground(model, page)
         }
     }
 }

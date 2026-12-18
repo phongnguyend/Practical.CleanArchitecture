@@ -95,6 +95,6 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 
 ## Browser notifications
 
-See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Notifications → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
 
 The Vue type checker uses the TypeScript 6 compiler API; TypeScript remains on 6.0.3 for compatibility with `vue-tsc`.

@@ -21,7 +21,7 @@ import com.classifiedads.mobile.shared.ui.dangerButtonBorder
 import com.classifiedads.mobile.shared.ui.dangerButtonColors
 
 @Composable
-fun CrashlyticsPlayground() {
+fun CrashlyticsPlaygroundScreen() {
     var confirm by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val available = CrashlyticsReporting.available

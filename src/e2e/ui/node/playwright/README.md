@@ -154,7 +154,7 @@ All five failures are PDF export. The other exercised scenarios pass, including 
 Set `E2E_ARTIFACTS_DIR` to a separate directory per run when retaining multiple reports or running independent projects concurrently. It contains HTML, JUnit and failure artifacts; keep it outside tracked source or in an ignored directory. The default artifact locations are unchanged.
 # Mobile Push playground
 
-`tests/mobile-push.spec.ts` runs against Angular, React, Vue, Next.js, and BFF React using the same selectors. It checks **Admin → Playgrounds → Mobile Push**, required fields, and queue history. The write scenario requires `E2E_ALLOW_WRITES=1` and runs only with the **Fake** provider. It leaves its uniquely named message in the test account's inbox; use a disposable backend.
+`tests/mobile-push.spec.ts` runs against Angular, React, Vue, Next.js, and BFF React using the same selectors. It checks **Admin → Playgrounds → Notifications → Mobile Push**, required fields, and queue history. The write scenario requires `E2E_ALLOW_WRITES=1` and runs only with the **Fake** provider. It leaves its uniquely named message in the test account's inbox; use a disposable backend.
 
 ```powershell
 $env:E2E_APPS = 'angular,reactjs,vuejs'
@@ -163,11 +163,11 @@ npx playwright test tests/mobile-push.spec.ts
 
 Run Next.js and BFF React separately when they share React's development port. Apply the backend's notification schema migration and restart the API before running these tests.
 
-`tests/email-sms-playgrounds.spec.ts` covers Email and SMS navigation, required fields, recipient validation, and persistence through the Fake provider. Write tests require `E2E_ALLOW_WRITES=1`, retain their queue records, and skip when the selected provider is not Fake. Email/SMS use existing tables and do not require a new playground schema migration. All three channel forms share each application's `NotificationPlaygrounds` component.
+`tests/email-sms-playgrounds.spec.ts` covers Email and SMS navigation, required fields, recipient validation, and persistence through the Fake provider. Write tests require `E2E_ALLOW_WRITES=1`, retain their queue records, and skip when the selected provider is not Fake. Email/SMS use existing tables and do not require a new playground schema migration. `NotificationPlaygrounds` renders the five channel tabs. `NotificationPlayground` renders the selected form and message history.
 
 ## Blazor Server and WebAssembly
 
-The Blazor hosts in `src/UIs/blazor` share navigation, Home, theme switching, Roles, dialogs, and **Admin ? Playgrounds ? Mobile Push / Email / SMS** through ClassifiedAds.Blazor.Modules. They use the same accessible labels and routes as the JavaScript UIs.
+The Blazor hosts in `src/UIs/blazor` share navigation, Home, theme switching, Roles, dialogs, and **Admin > Playgrounds > Notifications > Web Push / Mobile Push / In-App / Email / SMS** through ClassifiedAds.Blazor.Modules. They use the same accessible labels and routes as the JavaScript UIs.
 
 Build the hosts from the repository root before enabling managed startup:
 

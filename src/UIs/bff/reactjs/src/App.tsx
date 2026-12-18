@@ -1,6 +1,9 @@
 import OpenNotification from "./containers/Notifications/OpenNotification";
 import Notifications from "./containers/Notifications/Notifications";
 import Admin from "./containers/Admin/Admin";
+import Diagnostics from "./containers/Admin/Diagnostics";
+import Playgrounds from "./containers/Admin/Playgrounds";
+import NotificationPlaygrounds from "./containers/Admin/NotificationPlaygrounds";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import "./App.css";
@@ -30,14 +33,21 @@ function App() {
       <Routes>
         <Route path="/notifications/open/:deliveryId" element={<OpenNotification />} />
         <Route path="/notifications" element={<Notifications />} />
-            <Route path="/admin" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
-            <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
-            <Route path="/admin/playgrounds/notification" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
-            <Route path="/admin/playgrounds/notification/mobile-push" element={<Admin view="mobilepush" />} />
-            <Route path="/admin/playgrounds/notification/in-app" element={<Admin view="inapp" />} />
-            <Route path="/admin/playgrounds/notification/web-push" element={<Admin view="webpush" />} />
-            <Route path="/admin/playgrounds/notification/email" element={<Admin view="email" />} />
-            <Route path="/admin/playgrounds/notification/sms" element={<Admin view="sms" />} />
+            <Route path="/admin" element={<Admin />}>
+              <Route index element={<Navigate to="playgrounds/notification/web-push" replace />} />
+              <Route path="diagnostics" element={<Diagnostics />} />
+              <Route path="playgrounds" element={<Playgrounds />}>
+                <Route index element={<Navigate to="notification/web-push" replace />} />
+                <Route path="notification">
+                  <Route index element={<Navigate to="web-push" replace />} />
+                  <Route path="web-push" element={<NotificationPlaygrounds channel="webpush" />} />
+                  <Route path="mobile-push" element={<NotificationPlaygrounds channel="mobilepush" />} />
+                  <Route path="in-app" element={<NotificationPlaygrounds channel="inapp" />} />
+                  <Route path="email" element={<NotificationPlaygrounds channel="email" />} />
+                  <Route path="sms" element={<NotificationPlaygrounds channel="sms" />} />
+                </Route>
+              </Route>
+            </Route>
         <Route path="/home" element={<Home />} />
         <Route path="/configurationgroups" element={<ListConfigurationEntries />} />
         <Route path="/files/upload" element={<UploadFile />} />

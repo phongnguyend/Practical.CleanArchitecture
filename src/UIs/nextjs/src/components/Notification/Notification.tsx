@@ -1,5 +1,6 @@
 "use client";
 
+import { setNotificationStatus } from "../../containers/Notifications/refreshStatus";
 import { useEffect } from "react";
 import { HubConnectionBuilder, HttpTransportType, LogLevel } from "@microsoft/signalr";
 import { toast } from "../Toast/ToastContainer";
@@ -17,6 +18,7 @@ export default function Notification() {
 
     const connected = () => {
       if (!disposed) {
+        setNotificationStatus(connection.state);
         reportedFailure = false;
         toast.success("Connected to NotificationHub");
       }
@@ -26,10 +28,12 @@ export default function Notification() {
         return;
       }
       try {
+        setNotificationStatus("Connecting");
         await connection.start();
         connected();
       } catch {
         if (!disposed) {
+          setNotificationStatus(connection.state);
           if (!reportedFailure) {
             toast.error("Cannot connect to NotificationHub");
             reportedFailure = true;
@@ -46,17 +50,20 @@ export default function Notification() {
     connection.onreconnected(connected);
     connection.onreconnecting(() => {
       if (!disposed) {
+        setNotificationStatus(connection.state);
         toast.error("Connection to NotificationHub lost. Reconnecting...");
       }
     });
     connection.onclose(() => {
       if (!disposed) {
+        setNotificationStatus(connection.state);
         retry = setTimeout(start, 10000);
       }
     });
     void start();
     return () => {
       disposed = true;
+      setNotificationStatus("Disconnected");
       clearTimeout(retry);
       connection.off("ReceiveMessage");
       void connection.stop();

@@ -39,5 +39,8 @@
   
   <ItemGroup>
     <Compile Include="../ClassifiedAds.WebAPI/Endpoints/NotificationPlaygroundEndpoints.cs" Link="Notification/NotificationPlaygroundEndpoints.cs" />
+    <Compile Include="../ClassifiedAds.WebAPI/Hubs/NotificationHub.cs" Link="Notification/NotificationHub.cs" />
+    <Compile Include="../ClassifiedAds.WebAPI/Hubs/NotificationHubService.cs" Link="Notification/NotificationHubService.cs" />
+    <Compile Include="../ClassifiedAds.WebAPI/Hubs/NotificationUserIdProvider.cs" Link="Notification/NotificationUserIdProvider.cs" />
   </ItemGroup>
 </Project>

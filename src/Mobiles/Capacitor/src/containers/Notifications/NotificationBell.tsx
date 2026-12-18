@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import { pushApi } from "../../core/push";
+import { recordRefresh, resetRefreshStatus } from "./refreshStatus";
 import "./NotificationBell.css";
 
 const unreadCountIntervalMs = 30_000;
@@ -20,13 +21,17 @@ export default function NotificationBell() {
       current?.abort();
       const request = new AbortController();
       current = request;
+      recordRefresh("Refreshing");
       try {
         const data = await pushApi("unread-count", "GET", undefined, request.signal);
         if (!request.signal.aborted) {
+          recordRefresh("Refreshed");
           setCount(data.unreadCount ?? 0);
         }
       } catch {
-        // Keep the last count if canceled or offline.
+        if (!request.signal.aborted) {
+          recordRefresh("Failed");
+        }
       } finally {
         if (current === request) {
           current = undefined;
@@ -40,6 +45,7 @@ export default function NotificationBell() {
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      resetRefreshStatus();
       current?.abort();
       window.clearInterval(timer);
       window.removeEventListener("notifications-changed", refresh);

@@ -1,139 +1,65 @@
-using ClassifiedAds.Mobile.Core;
+using ClassifiedAds.Mobile.Features.Notifications;
 using ClassifiedAds.Mobile.Shared;
 
 namespace ClassifiedAds.Mobile.Features.Admin;
 
 public sealed class AdminView : ContentView
 {
-    private readonly AppServices services;
+    private readonly AppServices _services;
+    private readonly NotificationRefreshStatus _refreshStatus;
     private readonly Func<Task> _onInboxChanged;
-    private string page = "admin";
 
-    public AdminView(AppServices services, Func<Task> onInboxChanged)
+    public AdminView(AppServices services, Func<Task> onInboxChanged, NotificationRefreshStatus refreshStatus)
     {
-        this.services = services;
+        _services = services;
+        _refreshStatus = refreshStatus;
         _onInboxChanged = onInboxChanged;
-        Render();
+        ShowAdmin();
     }
 
-    private Button MenuButton(string title, string icon, string target)
+    private void ShowAdmin()
     {
-        return Ui.Button(title, icon, () =>
-        {
-            page = target;
-            Render();
-            return Task.CompletedTask;
-        });
+        var menu = Ui.Stack();
+        menu.Add(Ui.Text("Admin", true));
+        menu.Add(MenuButton("Playgrounds", "configuration", ShowPlaygrounds));
+        menu.Add(MenuButton("Diagnostics", "history", () => Show(new DiagnosticsView(_refreshStatus, _services), "Back to Admin", ShowAdmin)));
+        Content = new ScrollView { Content = menu };
     }
 
-    private void Render()
+    private void ShowPlaygrounds()
+    {
+        Show(new PlaygroundsView(ShowNotifications, ShowDiagnostic), "Back to Admin", ShowAdmin);
+    }
+
+    private void ShowDiagnostic(ContentView view)
+    {
+        Show(view, "Back to Playgrounds", ShowPlaygrounds);
+    }
+
+    private void ShowNotifications()
+    {
+        Show(new NotificationPlaygroundsView(ShowChannel), "Back to Playgrounds", ShowPlaygrounds);
+    }
+
+    private void ShowChannel(string channel)
+    {
+        Show(new NotificationPlayground(_services, channel, _onInboxChanged), "Back to Notifications", ShowNotifications);
+    }
+
+    private void Show(View view, string backLabel, Action back)
     {
         var content = Ui.Stack();
-        if (page == "admin")
-        {
-            content.Add(Ui.Text("Admin", true));
-            content.Add(MenuButton("Playgrounds", "configuration", "playgrounds"));
-        }
-        else if (page == "playgrounds")
-        {
-            content.Add(MenuButton("Back to Admin", "back", "admin"));
-            content.Add(Ui.Text("Playgrounds", true));
-            content.Add(MenuButton("Web Push", "notifications", "webpush"));
-            content.Add(MenuButton("Mobile Push", "notifications", "mobilepush"));
-            content.Add(MenuButton("In-App", "notifications", "inapp"));
-            content.Add(MenuButton("Email", "mail", "email"));
-            content.Add(MenuButton("SMS", "notifications", "sms"));
-            content.Add(MenuButton("Crashlytics", "configuration", "crashlytics"));
-            content.Add(MenuButton("Sentry", "roles", "sentry"));
-        }
-        else
-        {
-            content.Add(MenuButton("Back to Playgrounds", "back", "playgrounds"));
-            if (page == "crashlytics")
-            {
-                RenderCrashlytics(content);
-            }
-            else if (page == "sentry")
-            {
-                RenderSentry(content);
-            }
-            else
-            {
-                content.Add(new NotificationPlaygrounds(services, page, _onInboxChanged));
-            }
-        }
-
+        content.Add(MenuButton(backLabel, "back", back));
+        content.Add(view);
         Content = new ScrollView { Content = content };
     }
 
-    private static void RenderCrashlytics(VerticalStackLayout content)
+    internal static Button MenuButton(string title, string icon, Action navigate)
     {
-        content.Add(Ui.Text("Crashlytics", true));
-        var status = Ui.Text(CrashlyticsReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
-        var record = Ui.Button("Record non-fatal test report", "configuration", () =>
+        return Ui.Button(title, icon, () =>
         {
-            try
-            {
-                CrashlyticsReporting.RecordTest();
-                status.Text = "Test report recorded locally. Check Firebase for delivery.";
-            }
-            catch (Exception)
-            {
-                status.Text = "Could not record the Crashlytics test report.";
-            }
-
+            navigate();
             return Task.CompletedTask;
         });
-        record.IsEnabled = CrashlyticsReporting.Available;
-        content.Add(record);
-        var crash = Ui.Button("Trigger test crash", "configuration", async () =>
-        {
-            if (await Dialog.Confirm("Crash this app now? Reopen it to send the test report."))
-            {
-                try
-                {
-                    CrashlyticsReporting.CrashForTest();
-                }
-                catch (Exception)
-                {
-                    status.Text = "Could not trigger the Crashlytics test crash.";
-                }
-            }
-        }, danger: true);
-        crash.IsEnabled = CrashlyticsReporting.Available;
-        content.Add(crash);
-        content.Add(status);
-    }
-
-    private static void RenderSentry(VerticalStackLayout content)
-    {
-        content.Add(Ui.Text("Sentry", true));
-        var status = Ui.Text(SentryReporting.Available ? string.Empty : "Sentry is not enabled for this build.");
-        var record = Ui.Button("Record non-fatal test event", "configuration", () =>
-        {
-            try
-            {
-                SentryReporting.RecordTest();
-                status.Text = "Test event recorded locally. Check Sentry for delivery.";
-            }
-            catch (Exception)
-            {
-                status.Text = "Could not record the Sentry test event.";
-            }
-
-            return Task.CompletedTask;
-        });
-        record.IsEnabled = SentryReporting.Available;
-        content.Add(record);
-        var crash = Ui.Button("Trigger test crash", "configuration", async () =>
-        {
-            if (await Dialog.Confirm("Crash this app now? Reopen it to send the test report."))
-            {
-                SentryReporting.CrashForTest();
-            }
-        }, danger: true);
-        crash.IsEnabled = SentryReporting.Available;
-        content.Add(crash);
-        content.Add(status);
     }
 }

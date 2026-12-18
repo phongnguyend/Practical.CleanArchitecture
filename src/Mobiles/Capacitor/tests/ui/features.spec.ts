@@ -58,7 +58,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith("/notifications/playgrounds/webpush")) {
+    if (url.pathname.endsWith("/notifications/playgrounds/webpush") || url.pathname.endsWith("/notifications/playgrounds/inapp")) {
       await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } });
       return;
     }
@@ -156,6 +156,7 @@ test("inbox read state updates the footer unread badge", async ({ page }) => {
   await expect(bell.getByLabel("1 unread notifications", { exact: true })).toBeVisible();
   await bell.click();
   await expect(page.getByRole("heading", { name: "Shared inbox message" })).toBeVisible();
+  await expect(page.getByText(/^(Connected|Connecting|Reconnecting|Disconnected)$/)).toHaveCount(0);
   await page.getByRole("button", { name: "Mark as read", exact: true }).click();
   await expect(page.getByText(/\/ Read$/)).toBeVisible();
   await expect(bell.locator(".badge")).toHaveCount(0);
@@ -301,13 +302,55 @@ for (const width of [320, 360, 412]) {
     await theme.click();
     await badge.click();
     await expect(page).toHaveURL(/\/notifications$/);
-    await expect(page.getByRole("heading", { name: "Notification inbox", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
     await expect(page.getByText("No saved notifications yet.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Clear notifications" })).toHaveCount(0);
     await expect(page.getByText("No notifications yet.", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+
+test("In-App actions fit their labels and stack on phones", async ({ page }) => {
+  await page.goto("/admin/playgrounds/notification/in-app");
+  const create = page.getByRole("button", { name: "Create notification", exact: true });
+  const refresh = page.getByRole("button", { name: "Refresh messages", exact: true });
+  await expect(create).toBeEnabled();
+  for (const width of [320, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 840 });
+    const first = await create.boundingBox();
+    const second = await refresh.boundingBox();
+    expect(first!.height).toBeLessThan(60);
+    expect(second!.height).toBe(first!.height);
+    expect(first!.width).toBeCloseTo(second!.width, 0);
+    if (width < 500) {
+      expect(first!.x).toBe(second!.x);
+      expect(second!.y - first!.y - first!.height).toBeGreaterThanOrEqual(12);
+    } else {
+      expect(first!.y).toBe(second!.y);
+    }
+  }
+});
+
+test("Admin Diagnostics shows one current notification refresh including failures", async ({ page }) => {
+  let fail = false;
+  await page.route("**/api/notifications/unread-count", route => route.fulfill(
+    fail ? { status: 503 } : { json: { unreadCount: 0 } },
+  ));
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Diagnostics", exact: true }).click();
+  const signalR = page.getByRole("region", { name: "SignalR", exact: true });
+  await expect(signalR.getByRole("status")).toHaveText("Disconnected");
+  const panel = page.getByRole("region", { name: "Notification refresh" });
+  await expect(panel.getByRole("status")).toHaveText("Refreshed");
+  await expect(panel.locator("dd").nth(1)).toHaveText(/^\d+ seconds? ago$/);
+  await expect(panel.locator("dd").nth(2)).toHaveAttribute("title", / UTC$/);
+  fail = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("notifications-changed")));
+  await expect(panel.getByRole("status")).toHaveText("Failed");
+  await expect(panel.locator("dd")).toHaveCount(3);
+  await page.getByRole("link", { name: "Back to Admin" }).click();
+  await expect(page.getByRole("link", { name: "Playgrounds", exact: true })).toBeVisible();
+});
 
 test("Crashlytics playground is reachable but cannot report or crash in the browser", async ({ page }) => {
   await page.goto("/admin");

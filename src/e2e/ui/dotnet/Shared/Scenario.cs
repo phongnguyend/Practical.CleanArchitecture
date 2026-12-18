@@ -97,8 +97,11 @@ public sealed class Scenario
     public async Task Playground(string channel)
     {
         await Open("Admin");
-        await Click("Playgrounds", "//nav[@aria-label='Admin sections']");
-        await Path("/admin/playgrounds/notification/web-push");
+        await SelectPlaygroundChannel(channel);
+    }
+
+    public async Task SelectPlaygroundChannel(string channel)
+    {
         await Click(channel, "//nav[@aria-label='Playground channels']");
         await Path("/admin/playgrounds/notification/" + channel.ToLowerInvariant().Replace(' ', '-'));
         await Browser.Visible("//*[self::h1 or self::h2 or self::h3][normalize-space(.)=" + Selectors.Literal(channel) + "]");

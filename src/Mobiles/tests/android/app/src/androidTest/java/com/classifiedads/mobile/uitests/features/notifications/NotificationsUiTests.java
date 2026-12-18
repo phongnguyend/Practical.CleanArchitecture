@@ -20,12 +20,12 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
 
     private void openNotifications() {
         click("Notifications");
-        awaitLabel("Notification inbox");
+        awaitLabel("Refresh inbox");
     }
 
     @Test
     public void playgroundMessageAppearsInNotificationInbox() {
-        openAdmin();
+        openNotificationPlaygrounds();
         click("Mobile Push");
         awaitLabel("Title");
         scrollToPageAction("Queue message");
@@ -88,7 +88,7 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
             contains("Notification request failed") || contains("Push notifications are not configured")
                 || contains("Allow notifications in device settings") || contains("Request failed")
                 || contains("API disabled"));
-        openAdmin();
+        openNotificationPlaygrounds();
         click("Mobile Push");
         awaitLabel("Title");
         String title = "FCM UI " + app + " " + InstrumentationRegistry.getArguments().getString("runId", "manual");
@@ -141,10 +141,11 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         }
     }
 
-    private void openAdmin() {
+    private void openNotificationPlaygrounds() {
         navigate("Admin");
         click("Playgrounds");
         awaitLabel("Back to Admin");
+        openNotificationsMenu();
         awaitLabel("Mobile Push");
     }
 

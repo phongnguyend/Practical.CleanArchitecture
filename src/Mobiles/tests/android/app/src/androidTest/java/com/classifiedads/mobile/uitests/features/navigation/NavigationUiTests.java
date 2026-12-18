@@ -107,9 +107,11 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         capture("audit-event-collapsed-again");
     }
 
-    @Test public void notificationsConnectAndReturnHome() {
+    @Test
+    public void notificationsOpenInboxAndReturnHome() {
         click("Notifications");
-        waitFor("Notification hub connects", () -> findPattern("Connected(?: to NotificationHub)?") != null);
+        awaitLabel("Refresh inbox");
+        assertNull("SignalR status belongs in Diagnostics", findPattern("^(Connected|Connecting|Reconnecting|Disconnected)( to NotificationHub)?$"));
         assertNull("Notifications must not leave the previous record list visible", find("Refresh"));
         capture("notifications-page");
         navigate("Home");

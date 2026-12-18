@@ -169,7 +169,7 @@ Notification taps always open the Notifications screen after authentication/unlo
 
 `NotificationMessages`, `PushMessages`, and `WebPushMessages` are independent tables with independently generated IDs and no foreign keys between them. Push services create delivery records only. The push playgrounds explicitly create both an inbox message and a push record in a transaction; other callers can create either or both. The `Section` destination is no longer sent or stored. Apply the `AddNotificationMessages` migration through the existing migrator before running the updated API; it preserves existing inbox history and removes the obsolete destination columns.
 
-To verify without live delivery, use **Admin → Playgrounds → Mobile Push**, confirm `Provider: Fake`, queue a message, refresh its history, then open the notification inbox. Live Firebase/APNs verification must be performed after credentials and native provisioning are supplied.
+To verify without live delivery, use **Admin → Playgrounds → Notifications → Mobile Push**, confirm `Provider: Fake`, queue a message, refresh its history, then open the notification inbox. Live Firebase/APNs verification must be performed after credentials and native provisioning are supplied.
 
 ### Tracking notification opens
 

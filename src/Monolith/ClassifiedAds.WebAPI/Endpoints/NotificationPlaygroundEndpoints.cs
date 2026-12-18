@@ -3,6 +3,7 @@ using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Infrastructure.Notification.MobilePush;
 using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Persistence;
+using ClassifiedAds.WebAPI.Hubs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -152,7 +153,12 @@ public static class NotificationPlaygroundEndpoints
         });
     }
 
-    public static async Task<IResult> CreateInApp(CreateInAppRequest request, ClaimsPrincipal user, NotificationStore inbox, CancellationToken ct)
+    public static async Task<IResult> CreateInApp(
+        CreateInAppRequest request,
+        ClaimsPrincipal user,
+        NotificationStore inbox,
+        NotificationHubService notificationHub,
+        CancellationToken ct)
     {
         var subject = UserId(user);
         if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
@@ -168,6 +174,7 @@ public static class NotificationPlaygroundEndpoints
         }
 
         var id = await inbox.CreateAsync(subject, title, body, ct: ct);
+        await notificationHub.SendToUserAsync(subject, $"{title}: {body}", ct);
         return Results.Ok(new { id });
     }
 
@@ -194,7 +201,7 @@ public static class NotificationPlaygroundEndpoints
         return Results.Accepted(value: new { id });
     }
 
-    private static string UserId(ClaimsPrincipal user) => user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
+    private static string UserId(ClaimsPrincipal user) => NotificationUserIdProvider.GetSubject(user);
 
     public static async Task<IResult> QueueEmail(QueueEmailRequest request, ClaimsPrincipal user, AdsDbContext db, CancellationToken ct)
     {

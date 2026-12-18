@@ -128,9 +128,8 @@ public sealed class AppServices
 
     public bool SignedIn => session is not null;
 
-    public string Status { get; private set; } = "Disconnected";
+    public HubConnectionState SignalRStatus => hub?.State ?? HubConnectionState.Disconnected;
 
-    public event Action? NotificationStatusChanged;
     public event Action<string>? MessageReceived;
     public AppServices()
     {
@@ -273,15 +272,6 @@ public sealed class AppServices
         }
     }
 
-    private void Publish(string status)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            Status = status;
-            NotificationStatusChanged?.Invoke();
-        });
-    }
-
     public void StartNotifications()
     {
         if (hubLifetime is not null || !SignedIn)
@@ -295,16 +285,6 @@ public sealed class AppServices
         {
             MessageReceived?.Invoke(value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText());
         }));
-        hub.Reconnecting += _ =>
-        {
-            Publish("Reconnecting...");
-            return Task.CompletedTask;
-        };
-        hub.Reconnected += _ =>
-        {
-            Publish("Connected to NotificationHub");
-            return Task.CompletedTask;
-        };
         var connection = hub;
         var token = hubLifetime.Token;
         hub.Closed += _ => Connect(connection, token);
@@ -318,7 +298,6 @@ public sealed class AppServices
             try
             {
                 await connection.StartAsync(token);
-                Publish("Connected to NotificationHub");
                 return;
             }
             catch (OperationCanceledException)
@@ -327,7 +306,7 @@ public sealed class AppServices
             }
             catch
             {
-                Publish("Cannot connect to NotificationHub. Retrying...");
+                // Retry after the delay below unless the session has stopped.
             }
 
             try
@@ -352,7 +331,6 @@ public sealed class AppServices
         hubLifetime?.Dispose();
         hubLifetime = null;
         hub = null;
-        Publish("Disconnected");
     }
 
     public async Task Download(string path, string fileName)
