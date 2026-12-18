@@ -157,11 +157,11 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     @Test
     public void notificationPlaygroundsReturnToList() {
         openPlaygrounds();
-        for (String channel : new String[] { "Web Push", "Mobile Push", "Email", "SMS" }) {
+        for (String channel : new String[] { "Web Push", "Mobile Push", "In-App", "Email", "SMS" }) {
             scrollToControl(channel);
             click(channel);
             awaitLabel("Back to Playgrounds");
-            awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
+            awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push") || channel.equals("In-App")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
             assertNull("Individual playground hides the parent menu", find("Back to Admin"));
             backToPlaygrounds();
         }
@@ -226,6 +226,22 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         scrollToText(title);
         assertTrue("Queued notification appears in history", contains(title));
         capture("web-push-delivery-queued");
+    }
+
+    @Test
+    public void inAppPlaygroundNavigationAndValidation() {
+        openPlaygrounds();
+        scrollToControl("In-App");
+        click("In-App");
+        awaitLabel("Title");
+        scrollToPageAction("Create notification");
+        waitFor("Inbox is ready", () -> button("Create notification").isEnabled());
+        click("Create notification");
+        showValidation("Title and message are required.");
+        scrollToText("Refresh messages");
+        click("Refresh messages");
+        scrollToText("Recent messages");
+        capture("in-app-playground");
     }
 
     private void pushPlayground(String channel) {

@@ -2,11 +2,11 @@ import { test, expect } from '../support/fixtures.js';
 
 test('Web Push playground validates required fields without browser settings', async ({ app, page }) => {
   await app.open('Admin');
-  await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
+  await expect(page).toHaveURL(/\/admin\/playgrounds\/notification\/web-push$/);
   await expect(page.getByRole('heading', { name: 'Web Push', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Playground channels' }).getByRole('link', { name: 'Web Push', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Playgrounds', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/playgrounds\/web-push$/);
+  await expect(page).toHaveURL(/\/admin\/playgrounds\/notification\/web-push$/);
   await expect(page.getByRole('heading', { name: 'Web Push', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Browser notifications' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Queue message', exact: true }).click();

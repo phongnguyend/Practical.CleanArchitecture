@@ -18,7 +18,7 @@
         <router-link
           v-for="tab in channels"
           :key="tab.value"
-          :to="'/admin/playgrounds/' + tab.path"
+          :to="'/admin/playgrounds/notification/' + tab.path"
           class="nav-link"
           :class="{ active: view === tab.value }"
           :aria-current="view === tab.value ? 'page' : undefined"
@@ -42,21 +42,13 @@ import ActionIcon from "../../components/ActionIcon.vue";
 const channels = [
   { value: "webpush", path: "web-push", label: "Web Push" },
   { value: "mobilepush", path: "mobile-push", label: "Mobile Push" },
+  { value: "inapp", path: "in-app", label: "In-App" },
   { value: "email", path: "email", label: "Email" },
   { value: "sms", path: "sms", label: "SMS" },
 ];
 const route = useRoute();
 const view = computed(() =>
-  route.path.endsWith("web-push")
-    ? "webpush"
-    : route.path.endsWith("mobile-push")
-      ? "mobilepush"
-      : route.path.endsWith("/email")
-        ? "email"
-        : route.path.endsWith("/sms")
-          ? "sms"
-          : route.path.endsWith("playgrounds")
-            ? "playgrounds"
-            : "admin",
+  channels.find(channel => route.path.endsWith("/" + channel.path))?.value ??
+  (route.path.endsWith("playgrounds") ? "playgrounds" : "admin"),
 );
 </script>

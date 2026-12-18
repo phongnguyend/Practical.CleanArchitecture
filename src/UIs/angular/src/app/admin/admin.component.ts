@@ -13,6 +13,7 @@ export class AdminComponent {
   readonly channels = [
     { value: "webpush", path: "web-push", label: "Web Push" },
     { value: "mobilepush", path: "mobile-push", label: "Mobile Push" },
+    { value: "inapp", path: "in-app", label: "In-App" },
     { value: "email", path: "email", label: "Email" },
     { value: "sms", path: "sms", label: "SMS" },
   ];

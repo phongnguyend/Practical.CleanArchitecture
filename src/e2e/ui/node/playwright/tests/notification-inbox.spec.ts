@@ -59,8 +59,27 @@ test('notification bell opens the shared inbox', async ({ app, page }) => {
 });
 
 const queueTest = process.env.E2E_ALLOW_WRITES === '1' ? test : test.skip;
+queueTest('In-App playground saves a notification to the current inbox', async ({ app, page }) => {
+  await page.goto('/admin');
+  await page.getByRole('link', { name: 'In-App', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/playgrounds\/notification\/in-app$/);
+  const create = page.getByRole('button', { name: 'Create notification', exact: true });
+  await create.click();
+  await expect(page.getByText('Title and message are required.', { exact: true })).toBeVisible();
+  const title = `Inbox UI ${randomUUID()}`;
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByLabel('Message', { exact: true }).fill('Inbox only');
+  await create.click();
+  await expect(page.getByText('Notification created.', { exact: true })).toBeVisible();
+  await expect(page.locator('article').filter({ hasText: title })).toContainText('Unread');
+  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  const message = page.locator('article').filter({ hasText: title });
+  await message.getByRole('button', { name: 'Mark as read' }).click();
+  await expect(message.getByText('Read', { exact: true })).toBeVisible();
+});
+
 queueTest('playground message appears in inbox and can be marked read', async ({ app, page }) => {
-  await page.goto('/admin/playgrounds/mobile-push');
+  await page.goto('/admin/playgrounds/notification/mobile-push');
   const provider = page.getByRole('status').filter({ hasText: 'Provider:' });
   await expect(provider).toBeVisible();
   test.skip(!(await provider.innerText()).includes('Provider: Fake'), 'Do not send real device notifications.');

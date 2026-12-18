@@ -8,27 +8,42 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { notificationApi } from "../notifications";
 import ActionIcon from "./ActionIcon.vue";
+const unreadCountIntervalMs = 30_000;
+
 const count = ref(0);
 let active = true;
 let timer: ReturnType<typeof setInterval>;
-async function refresh() {
+let current: AbortController | undefined;
+async function refreshCount(fromTimer = false) {
+  if (!active || (fromTimer && current)) {
+    return;
+  }
+  current?.abort();
+  const request = new AbortController();
+  current = request;
   try {
-    const { data } = await notificationApi.get<{ unreadCount: number }>("unread-count");
-    if (active) {
+    const { data } = await notificationApi.get<{ unreadCount: number }>("unread-count", { signal: request.signal });
+    if (!request.signal.aborted) {
       count.value = data.unreadCount;
     }
   } catch {
-    // Preserve the last count on temporary connection failures.
+    // Keep the last count if canceled or offline.
+  } finally {
+    if (current === request) {
+      current = undefined;
+    }
   }
 }
+const refresh = () => void refreshCount();
 onMounted(() => {
-  void refresh();
-  timer = setInterval(refresh, 30000);
+  refresh();
+  timer = setInterval(() => void refreshCount(true), unreadCountIntervalMs);
   window.addEventListener("notifications-changed", refresh);
   window.addEventListener("focus", refresh);
 });
 onUnmounted(() => {
   active = false;
+  current?.abort();
   clearInterval(timer);
   window.removeEventListener("notifications-changed", refresh);
   window.removeEventListener("focus", refresh);

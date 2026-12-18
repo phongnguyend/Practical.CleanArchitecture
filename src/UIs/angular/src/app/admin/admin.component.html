@@ -5,7 +5,7 @@
   @if (view !== 'admin') {
     <nav aria-label="Playground channels" class="nav nav-tabs mb-3 flex-wrap">
       @for (tab of channels; track tab.value) {
-        <a [routerLink]="'/admin/playgrounds/' + tab.path" class="nav-link" [class.active]="view === tab.value" [attr.aria-current]="view === tab.value ? 'page' : null"><app-action-icon action="notification" />{{ tab.label }}</a>
+        <a [routerLink]="'/admin/playgrounds/notification/' + tab.path" class="nav-link" [class.active]="view === tab.value" [attr.aria-current]="view === tab.value ? 'page' : null"><app-action-icon action="notification" />{{ tab.label }}</a>
       }
     </nav>
   }

@@ -7,8 +7,9 @@ import 'crashlytics_playground.dart';
 import 'sentry_playground.dart';
 
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key, required this.services});
+  const AdminScreen({super.key, required this.services, this.onInboxChanged});
   final AppServices services;
+  final VoidCallback? onInboxChanged;
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -40,6 +41,7 @@ class _AdminScreenState extends State<AdminScreen> {
           Text('Playgrounds', style: heading),
           HomeButton(label: 'Web Push', onPressed: () => open('webpush')),
           HomeButton(label: 'Mobile Push', onPressed: () => open('mobilepush')),
+          HomeButton(label: 'In-App', onPressed: () => open('inapp')),
           HomeButton(label: 'Email', onPressed: () => open('email')),
           HomeButton(label: 'SMS', onPressed: () => open('sms')),
           HomeButton(
@@ -57,7 +59,11 @@ class _AdminScreenState extends State<AdminScreen> {
           else if (page == 'sentry')
             const SentryPlayground()
           else
-            NotificationPlaygrounds(services: widget.services, channel: page),
+            NotificationPlaygrounds(
+              services: widget.services,
+              channel: page,
+              onInboxChanged: widget.onInboxChanged,
+            ),
         ],
       ],
     );

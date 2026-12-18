@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:classified_ads_mobile/shared/models/record.dart';
@@ -30,8 +32,12 @@ class WorkspaceServices extends SignedOutServices {
   @override
   bool get signedIn => true;
   @override
-  Future<dynamic> api(String path, {String method = 'GET', Json? body}) async =>
-      path == 'notifications/unread-count'
+  Future<dynamic> api(
+    String path, {
+    String method = 'GET',
+    Json? body,
+    Future<void>? abortTrigger,
+  }) async => path == 'notifications/unread-count'
       ? {'unreadCount': unreadCount}
       : path.startsWith('notifications/')
       ? {'items': [], 'total': 0, 'allowTestMessages': false}
@@ -52,7 +58,77 @@ class WorkspaceServices extends SignedOutServices {
   }
 }
 
+class DelayedCountServices extends WorkspaceServices {
+  final delayed = Completer<Json>();
+  int requests = 0;
+  bool canceled = false;
+
+  @override
+  Future<dynamic> api(
+    String path, {
+    String method = 'GET',
+    Json? body,
+    Future<void>? abortTrigger,
+  }) async {
+    if (path == 'notifications/unread-count') {
+      requests++;
+      if (requests == 2) {
+        abortTrigger?.then((_) {
+          canceled = true;
+        });
+        return delayed.future;
+      }
+      return {'unreadCount': requests};
+    }
+    return super.api(path, method: method, body: body);
+  }
+}
+
 void main() {
+  testWidgets('Unread count polls every 30 seconds without overlapping', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final services = DelayedCountServices();
+    await tester.pumpWidget(ClassifiedAdsApp(services: services));
+    await tester.pumpAndSettle();
+    expect(services.requests, 1);
+    await tester.pump(const Duration(seconds: 29));
+    expect(services.requests, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(services.requests, 2);
+    await tester.pump(const Duration(seconds: 30));
+    expect(services.requests, 2);
+    services.delayed.completeError(Exception('Offline'));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    expect(services.requests, 3);
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('Resume cancels the old poll and ignores a late result', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final services = DelayedCountServices();
+    await tester.pumpWidget(ClassifiedAdsApp(services: services));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 30));
+    expect(services.requests, 2);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(services.canceled, isTrue);
+    expect(services.requests, 3);
+    expect(find.text('3'), findsOneWidget);
+    services.delayed.complete({'unreadCount': 2});
+    await tester.pumpAndSettle();
+    expect(find.text('3'), findsOneWidget);
+    expect(services.requests, 3);
+  });
+
   testWidgets('Live notifications appear only as a snackbar', (tester) async {
     final services = WorkspaceServices();
     await tester.pumpWidget(ClassifiedAdsApp(services: services));

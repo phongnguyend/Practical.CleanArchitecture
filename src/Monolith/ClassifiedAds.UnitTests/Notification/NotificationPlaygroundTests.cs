@@ -1,4 +1,5 @@
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Persistence;
 using ClassifiedAds.WebAPI.Endpoints;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +18,39 @@ namespace ClassifiedAds.UnitTests.Notification;
 public sealed class NotificationPlaygroundTests
 {
     private static readonly ClaimsPrincipal User = new(new ClaimsIdentity(new[] { new Claim("sub", "test-user") }, "test"));
+
+    [Fact]
+    public async Task InAppCreatesOnlyAnUnreadInboxRecordForTheCaller()
+    {
+        using var fixture = new Fixture();
+        var inbox = new NotificationStore(fixture.Context);
+        var result = await NotificationPlaygroundEndpoints.CreateInApp(new CreateInAppRequest(" Title ", " Body "), User, inbox, CancellationToken.None);
+        Assert.Equal(200, ((IStatusCodeHttpResult)result).StatusCode);
+        var message = await inbox.Messages.AsNoTracking().SingleAsync();
+        Assert.Equal("test-user", message.UserId);
+        Assert.Equal("Title", message.Title);
+        Assert.Equal("Body", message.Body);
+        Assert.Equal("General", message.MessageType);
+        Assert.Null(message.ReadAt);
+        Assert.Equal(0, await fixture.Context.Set<EmailMessage>().CountAsync());
+        Assert.Equal(0, await fixture.Context.Set<SmsMessage>().CountAsync());
+    }
+
+    [Fact]
+    public async Task InAppRejectsInvalidMessagesAndMissingUser()
+    {
+        using var fixture = new Fixture();
+        var inbox = new NotificationStore(fixture.Context);
+        var request = new CreateInAppRequest("Title", "Body");
+        Assert.IsType<ForbidHttpResult>(await NotificationPlaygroundEndpoints.CreateInApp(request, new ClaimsPrincipal(), inbox, CancellationToken.None));
+        foreach (var invalid in new[] { request with { Title = " " }, request with { Body = " " }, request with { Title = new string('x', 101) }, request with { Body = new string('x', 501) } })
+        {
+            var result = await NotificationPlaygroundEndpoints.CreateInApp(invalid, User, inbox, CancellationToken.None);
+            Assert.Equal(400, ((IStatusCodeHttpResult)result).StatusCode);
+        }
+
+        Assert.False(await inbox.Messages.AnyAsync());
+    }
 
     [Fact]
     public async Task EmailIsPersistedInExistingQueueWithRetryDefaults()
@@ -116,6 +150,7 @@ public sealed class NotificationPlaygroundTests
         protected override void OnModelCreating(ModelBuilder model)
         {
             model.Entity<EmailMessage>().ToTable("EmailMessages").Ignore(x => x.EmailMessageAttachments);
+            model.Entity<NotificationMessage>().ToTable("NotificationMessages");
             model.Entity<SmsMessage>().ToTable("SmsMessages");
         }
     }

@@ -35,6 +35,7 @@ fun AdminScreen(model: WorkspaceViewModel, scrollState: ScrollState) {
                 Text("Playgrounds", style = MaterialTheme.typography.titleLarge)
                 HomeButton("Web Push") { page = "webpush" }
                 HomeButton("Mobile Push") { page = "mobilepush" }
+                HomeButton("In-App") { page = "inapp" }
                 HomeButton("Email") { page = "email" }
                 HomeButton("SMS") { page = "sms" }
                 HomeButton("Crashlytics") { page = "crashlytics" }

@@ -4,10 +4,11 @@ import NotificationPlaygrounds from "./NotificationPlaygrounds";
 import CrashlyticsPlayground from "./CrashlyticsPlayground";
 import SentryPlayground from "./SentryPlayground";
 
-export type AdminPage = "admin" | "playgrounds" | "mobilepush" | "webpush" | "email" | "sms" | "crashlytics" | "sentry";
+export type AdminPage = "admin" | "playgrounds" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
 
-export default function AdminScreen({ page = "admin", onNavigate }: {
+export default function AdminScreen({ page = "admin", onInboxChanged, onNavigate }: {
   page?: AdminPage;
+  onInboxChanged?: () => void;
   onNavigate: (page: AdminPage) => void;
 }) {
   const s = useStyles();
@@ -24,6 +25,7 @@ export default function AdminScreen({ page = "admin", onNavigate }: {
           <Text accessibilityRole="header" style={s.sectionTitle}>Playgrounds</Text>
           <Button title="Web Push" onPress={() => onNavigate("webpush")} />
           <Button title="Mobile Push" onPress={() => onNavigate("mobilepush")} />
+          <Button title="In-App" onPress={() => onNavigate("inapp")} />
           <Button title="Email" onPress={() => onNavigate("email")} />
           <Button title="SMS" onPress={() => onNavigate("sms")} />
           <Button title="Crashlytics" onPress={() => onNavigate("crashlytics")} />
@@ -34,7 +36,7 @@ export default function AdminScreen({ page = "admin", onNavigate }: {
           <Button title="Back to Playgrounds" onPress={() => onNavigate("playgrounds")} />
           {page === "crashlytics" ? <CrashlyticsPlayground /> :
             page === "sentry" ? <SentryPlayground /> :
-            <NotificationPlaygrounds key={page} channel={page} />}
+            <NotificationPlaygrounds key={page} channel={page} onInboxChanged={onInboxChanged} />}
         </>
       )}
     </View>

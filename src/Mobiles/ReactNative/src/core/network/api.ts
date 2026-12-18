@@ -2,8 +2,7 @@ import { apiError } from "../../shared/models/record";
 import { accessToken } from "../auth/session";
 import { config } from "../config/environment";
 
-export async function response(path: string, method = "GET", body?: any) {
-  const controller = new AbortController();
+export async function response(path: string, method = "GET", body?: any, controller = new AbortController()) {
   const timeout = setTimeout(() => controller.abort(), 60000);
   try {
     const result = await fetch(config.api + path.replace(/^\//, ""), {
@@ -31,7 +30,7 @@ export async function response(path: string, method = "GET", body?: any) {
     clearTimeout(timeout);
   }
 }
-export async function api(path: string, method = "GET", body?: any) {
-  const text = await (await response(path, method, body)).text();
+export async function api(path: string, method = "GET", body?: any, controller?: AbortController) {
+  const text = await (await response(path, method, body, controller)).text();
   return text ? JSON.parse(text) : null;
 }

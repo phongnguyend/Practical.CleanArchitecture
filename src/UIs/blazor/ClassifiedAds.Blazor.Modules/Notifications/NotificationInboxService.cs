@@ -2,6 +2,7 @@ using ClassifiedAds.Blazor.Modules.Core.Services;
 using System;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.Blazor.Modules.Notifications;
@@ -21,7 +22,7 @@ public sealed class NotificationInboxService : HttpService
 
     public Task<JsonElement> LoadAsync(int page) => GetAsync<JsonElement>($"api/notifications/inbox?page={page}");
 
-    public Task<JsonElement> CountAsync() => GetAsync<JsonElement>("api/notifications/unread-count");
+    public Task<JsonElement> CountAsync(CancellationToken cancellationToken) => GetAsync<JsonElement>("api/notifications/unread-count", cancellationToken);
 
     public Task<JsonElement> BrowserStatusAsync() => GetAsync<JsonElement>("api/notifications/webpush/status");
 

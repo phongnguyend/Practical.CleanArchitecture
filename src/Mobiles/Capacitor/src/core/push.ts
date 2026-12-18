@@ -17,12 +17,13 @@ export function pushTarget(data: Record<string, unknown> | undefined) {
     ...(typeof data.deliveryId === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.deliveryId) ? { deliveryId: data.deliveryId } : {}),
   };
 }
-export async function pushApi(path: string, method = "GET", body?: unknown) {
+export async function pushApi(path: string, method = "GET", body?: unknown, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(20000);
   const response = await fetch(`${env.ResourceServer.Endpoint}notifications/${path}`, {
     method,
     headers: { Authorization: `Bearer ${await getAccessToken()}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(20000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {
     throw new Error(`Notification request failed (${response.status}).`);

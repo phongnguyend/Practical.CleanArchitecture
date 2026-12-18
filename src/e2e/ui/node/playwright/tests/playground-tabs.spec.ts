@@ -5,13 +5,14 @@ test('Admin preserves both subtab levels when switching playground channels', as
   const admin = page.getByRole('navigation', { name: 'Admin sections', exact: true });
   await admin.getByRole('link', { name: 'Playgrounds', exact: true }).click();
   const channels = page.getByRole('navigation', { name: 'Playground channels', exact: true });
-  for (const label of ['Web Push', 'Mobile Push', 'Email', 'SMS']) {
+  for (const label of ['Web Push', 'Mobile Push', 'In-App', 'Email', 'SMS']) {
     await channels.getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/playgrounds/notification/${label.toLowerCase().replace(' ', '-')}$`));
     await expect(page.getByRole('heading', { name: label, exact: true, level: 1 })).toBeVisible();
     await expect(admin.getByRole('link', { name: 'Playgrounds', exact: true })).toHaveClass(/active/);
     await expect(channels.getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(channels.locator('a.active')).toHaveCount(1);
-    await expect(channels.getByRole('link')).toHaveCount(4);
+    await expect(channels.getByRole('link')).toHaveCount(5);
   }
   await page.reload();
   await expect(channels.getByRole('link', { name: 'SMS', exact: true })).toHaveAttribute('aria-current', 'page');

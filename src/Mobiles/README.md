@@ -29,6 +29,12 @@ The existing CSV/Excel import endpoints parse and return rows without persisting
 
 The feature reference is the implementation in `src/UIs/angular`, `src/UIs/reactjs`, and `src/UIs/vuejs`. Native screens retain the same API operations and validation, with date/time pickers, platform file sharing, and mobile layouts. Details show labeled fields; history shows snapshots and changed fields, with JSON available for inspection. Editors distinguish unchanged cancellation from discarding edits.
 
+## Unread notifications
+
+Open **Admin > Playgrounds > In-App**, enter a title and message, then choose **Create notification**. This saves an unread message to your own inbox and refreshes the badge. The playground shows your 20 most recent inbox messages and their read status. No push subscription or delivery provider is required.
+
+The bell refreshes the unread count every 30 seconds. The timer skips a tick if a request is already running. An explicit refresh cancels the previous request immediately. Only the latest response can update the badge. A failed request leaves the last known count visible.
+
 ## Biometric login
 
 All five apps support optional biometric unlock of a saved Identity Server session. Sign in normally, then select **Enable biometric login** on Home and complete the system biometric prompt. Enabling requires a refresh token and an enrolled biometric. Biometrics stay on the device; passwords and biometric data are never sent to the API.
@@ -198,7 +204,7 @@ All five apps support optional Sentry reporting alongside Crashlytics. See [Sent
 
 The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
 
-Open **Admin** from the footer or drawer and select **Playgrounds**. The list contains Web Push, Mobile Push, Email, SMS, Crashlytics and Sentry. Use **Back to Playgrounds** at the top of each screen to choose another playground, then **Back to Admin** to return to the Admin menu.
+Open **Admin** from the footer or drawer and select **Playgrounds**. The list contains Web Push, Mobile Push, In-App, Email, SMS, Crashlytics and Sentry. Use **Back to Playgrounds** at the top of each screen to choose another playground, then **Back to Admin** to return to the Admin menu.
 
 All five apps have **Admin → Playgrounds → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 

@@ -2,6 +2,7 @@ using ClassifiedAds.CrossCuttingConcerns.ExtensionMethods;
 using Microsoft.AspNetCore.Components.Forms;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.Blazor.Modules.Core.Services;
@@ -44,15 +45,14 @@ public class HttpService
         }
     }
 
-    protected async Task<T> GetAsync<T>(string url)
+    protected async Task<T> GetAsync<T>(string url, CancellationToken cancellationToken = default)
     {
         await SetBearerToken();
 
-        var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await _httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
 
-        var data = await response.Content.ReadAs<T>();
-        return data;
+        return await response.Content.ReadAs<T>(cancellationToken);
     }
 
     protected async Task<T> PostAsync<T>(string url, object data = null)

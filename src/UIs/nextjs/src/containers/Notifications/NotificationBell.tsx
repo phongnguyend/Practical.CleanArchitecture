@@ -6,26 +6,41 @@ import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import { notificationApi } from "./api";
 import "./NotificationBell.css";
 
+const unreadCountIntervalMs = 30_000;
+
 export default function NotificationBell() {
   const [count, setCount] = useState(0);
   useEffect(() => {
     let active = true;
-    async function refresh() {
+    let current: AbortController | undefined;
+    async function refreshCount(fromTimer = false) {
+      if (!active || (fromTimer && current)) {
+        return;
+      }
+      current?.abort();
+      const request = new AbortController();
+      current = request;
       try {
-        const { data } = await notificationApi.get<{ unreadCount: number }>("unread-count");
-        if (active) {
+        const { data } = await notificationApi.get<{ unreadCount: number }>("unread-count", { signal: request.signal });
+        if (!request.signal.aborted) {
           setCount(data.unreadCount);
         }
       } catch {
-        // Keep the last known count during a temporary connection failure.
+        // Keep the last count if canceled or offline.
+      } finally {
+        if (current === request) {
+          current = undefined;
+        }
       }
     }
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 30000);
+    const refresh = () => void refreshCount();
+    queueMicrotask(refresh);
+    const timer = window.setInterval(() => void refreshCount(true), unreadCountIntervalMs);
     window.addEventListener("notifications-changed", refresh);
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      current?.abort();
       window.clearInterval(timer);
       window.removeEventListener("notifications-changed", refresh);
       window.removeEventListener("focus", refresh);

@@ -21,6 +21,7 @@ const _icons = <String, String>{
   'Enable notifications': 'notifications',
   'Queue message': 'notifications',
   'Mobile Push': 'notifications',
+  'In-App': 'notifications',
   'Playgrounds': 'configuration',
   'Home': 'home',
   'Unlock with biometrics': 'lock',

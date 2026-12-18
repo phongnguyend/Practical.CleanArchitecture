@@ -33,12 +33,14 @@ function App() {
       <Routes>
         <Route path="/notifications/open/:deliveryId" element={<OpenNotification />} />
         <Route path="/notifications" element={<Notifications />} />
-            <Route path="/admin" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
-            <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/web-push" replace />} />
-            <Route path="/admin/playgrounds/mobile-push" element={<Admin view="mobilepush" />} />
-            <Route path="/admin/playgrounds/web-push" element={<Admin view="webpush" />} />
-            <Route path="/admin/playgrounds/email" element={<Admin view="email" />} />
-            <Route path="/admin/playgrounds/sms" element={<Admin view="sms" />} />
+            <Route path="/admin" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
+            <Route path="/admin/playgrounds" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
+            <Route path="/admin/playgrounds/notification" element={<Navigate to="/admin/playgrounds/notification/web-push" replace />} />
+            <Route path="/admin/playgrounds/notification/mobile-push" element={<Admin view="mobilepush" />} />
+            <Route path="/admin/playgrounds/notification/in-app" element={<Admin view="inapp" />} />
+            <Route path="/admin/playgrounds/notification/web-push" element={<Admin view="webpush" />} />
+            <Route path="/admin/playgrounds/notification/email" element={<Admin view="email" />} />
+            <Route path="/admin/playgrounds/notification/sms" element={<Admin view="sms" />} />
         <Route path="/home" element={<Home />} />
         <Route path="/oidc-login-redirect" element={<OidcLoginRedirect />} />
         <Route path="/configurationgroups" element={<ListConfigurationEntries />} />

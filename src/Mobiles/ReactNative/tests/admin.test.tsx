@@ -56,22 +56,24 @@ test.each(["email", "sms"] as const)("%s playground validates fields and queues 
   expect(screen.getByText("Message queued successfully.")).toBeTruthy();
 });
 
-test.each(["Mobile Push", "Web Push"])("%s validates fields and queues trimmed content for the current account", async (label) => {
+test.each(["Mobile Push", "Web Push", "In-App"])("%s validates fields and saves trimmed content for the current account", async (label) => {
   jest.mocked(api).mockClear();
-  const path = label === "Web Push" ? "notifications/playgrounds/webpush" : "notifications/playground";
+  const inApp = label === "In-App";
+  const action = inApp ? "Create notification" : "Queue message";
+  const path = inApp ? "notifications/playgrounds/inapp" : label === "Web Push" ? "notifications/playgrounds/webpush" : "notifications/playground";
   jest.mocked(api).mockImplementation(async (_path, method) => method === "POST" ? { id: "queued-id" } : { provider: "Fake", deviceCount: 0, items: [] });
   await openPlayground(label);
-  await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
-  await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: action })).toBeEnabled());
+  await fireEvent.press(screen.getByRole("button", { name: action }));
   expect(screen.getByText("Title and message are required.")).toBeTruthy();
   expect(api).not.toHaveBeenCalledWith(path, "POST", expect.anything());
   await fireEvent.changeText(screen.getByLabelText("Title"), " Update ");
   await fireEvent.changeText(screen.getByLabelText("Message"), " Details ");
-  await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
+  await fireEvent.press(screen.getByRole("button", { name: action }));
   await waitFor(() => expect(api).toHaveBeenCalledWith(path, "POST", {
     title: "Update", body: "Details",
   }));
-  expect(screen.getByText("Message queued successfully.")).toBeTruthy();
+  expect(screen.getByText(inApp ? "Notification created." : "Message queued successfully.")).toBeTruthy();
 });
 
 

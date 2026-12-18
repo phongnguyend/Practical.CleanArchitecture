@@ -5,15 +5,16 @@ import SentryPlayground from "./SentryPlayground";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
 const playgrounds = [
-  ["web-push", "Web Push", "notification"],
-  ["mobile-push", "Mobile Push", "notification"],
-  ["email", "Email", "mail"],
-  ["sms", "SMS", "sms"],
+  ["notification/web-push", "Web Push", "notification"],
+  ["notification/mobile-push", "Mobile Push", "notification"],
+  ["notification/in-app", "In-App", "notification"],
+  ["notification/email", "Email", "mail"],
+  ["notification/sms", "SMS", "sms"],
   ["crashlytics", "Crashlytics", "bug"],
   ["sentry", "Sentry", "sentry"],
 ] as const;
 
-export default function Admin({ view = "admin" }: { view?: "admin" | "playgrounds" | "mobilepush" | "webpush" | "email" | "sms" | "crashlytics" | "sentry" }) {
+export default function Admin({ view = "admin" }: { view?: "admin" | "playgrounds" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry" }) {
   const list = view === "playgrounds";
   return (
     <section className="card">

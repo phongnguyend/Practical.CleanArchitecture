@@ -10,14 +10,14 @@ public sealed class ApiClient(HttpClient http, Func<Task<string>> token)
     {
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
     };
-    public async Task<HttpResponseMessage> Send(string path, HttpMethod method, HttpContent? body = null)
+    public async Task<HttpResponseMessage> Send(string path, HttpMethod method, HttpContent? body = null, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(method, path)
         {
             Content = body
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await token());
-        var response = await http.SendAsync(request);
+        var response = await http.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var message = await response.Content.ReadAsStringAsync();
@@ -29,10 +29,10 @@ public sealed class ApiClient(HttpClient http, Func<Task<string>> token)
         return response;
     }
 
-    public async Task<T> Get<T>(string path)
+    public async Task<T> Get<T>(string path, CancellationToken cancellationToken = default)
     {
-        using var response = await Send(path, HttpMethod.Get);
-        return (await response.Content.ReadFromJsonAsync<T>(Json))!;
+        using var response = await Send(path, HttpMethod.Get, cancellationToken: cancellationToken);
+        return (await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken))!;
     }
 
     public async Task Write(string path, HttpMethod method, object? value = null)
