@@ -9,7 +9,11 @@ kotlin = ROOT / 'Kotlin/app/src/main/java/com/classifiedads/mobile'
 maps = {
     'ReactNative': dict(re.findall(r'"([^"]+)": require\(".*?/action_(\w+)\.png"\)', (rn / 'shared/ui/action-icons.ts').read_text())),
     'Flutter': dict(re.findall(r"'([^']+)': '(\w+)'", (flutter / 'shared/widgets/action_label.dart').read_text())),
-    'Kotlin': dict(re.findall(r'"([^"]+)" -> R.drawable.action_(\w+)', (kotlin / 'shared/ui/ActionLabel.kt').read_text())),
+    'Kotlin': {
+        label: icon
+        for labels, icon in re.findall(r'((?:"[^"]+"(?:, )?)+) -> R\.drawable\.action_(\w+)', (kotlin / 'shared/ui/ActionLabel.kt').read_text())
+        for label in re.findall(r'"([^"]+)"', labels)
+    },
 }
 assert maps['ReactNative'] == maps['Flutter'] == maps['Kotlin'], 'Action icons differ between apps'
 for icon in set(maps['ReactNative'].values()):

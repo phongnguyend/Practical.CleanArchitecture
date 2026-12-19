@@ -30,6 +30,8 @@ public sealed class PushInbox : ContentView
         try
         {
             content.Clear();
+            content.Add(Ui.ScreenHeader("Notifications", refresh: Ui.Button("Refresh inbox", "refresh", Refresh)));
+            content.Add(Ui.Text("Device notifications", true));
             if (!PushNotifications.Configured)
             {
                 content.Add(Ui.Text("Push notifications are not configured for this build."));
@@ -41,7 +43,6 @@ public sealed class PushInbox : ContentView
             var disable = Ui.Button("Disable notifications", "close", services.Push.Disable);
             disable.IsEnabled = PushNotifications.Configured;
             content.Add(disable);
-            content.Add(Ui.Button("Refresh inbox", "refresh", Refresh));
             var status = await services.Api.Get<JsonElement>("notifications/status");
             if (status.GetProperty("allowTestMessages").GetBoolean())
             {
@@ -61,6 +62,7 @@ public sealed class PushInbox : ContentView
 
             await changed();
             var items = result.GetProperty("items");
+            content.Add(Ui.Text("Saved messages", true));
             foreach (var item in items.EnumerateArray())
             {
                 var id = item.GetProperty("id").GetString();
@@ -71,14 +73,23 @@ public sealed class PushInbox : ContentView
                     await services.Api.Write($"notifications/inbox/{id}/read", HttpMethod.Put);
                     await Refresh();
                 });
-                markRead.IsEnabled = item.GetProperty("readAt").ValueKind == JsonValueKind.Null;
+                var panel = Ui.Card(card);
+                if (item.GetProperty("readAt").ValueKind == JsonValueKind.Null)
+                {
+                    panel.Stroke = Ui.Primary;
+                }
+                else
+                {
+                    markRead.IsEnabled = false;
+                }
+
                 card.Add(markRead);
-                content.Add(card);
+                content.Add(panel);
             }
 
             if (items.GetArrayLength() == 0)
             {
-                content.Add(Ui.Text("No saved notifications yet."));
+                content.Add(Ui.Card(Ui.Text("No saved notifications yet.")));
             }
 
             var total = result.GetProperty("total").GetInt32();

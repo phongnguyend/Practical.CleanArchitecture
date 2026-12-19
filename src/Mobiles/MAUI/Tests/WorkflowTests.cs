@@ -1,7 +1,7 @@
-using System.Net;
-using System.Text.Json;
 using ClassifiedAds.Mobile.Core.Models;
 using ClassifiedAds.Mobile.Core.Network;
+using System.Net;
+using System.Text.Json;
 using Xunit;
 
 namespace ClassifiedAds.Mobile.Tests;
@@ -119,6 +119,22 @@ public class WorkflowTests
         Assert.Contains("report.txt", handler.Body);
         Assert.Contains("encrypted", handler.Body);
         Assert.Contains("true", handler.Body);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "token")]
+    [InlineData(HttpStatusCode.Forbidden, null)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, null)]
+    public async Task OnlyUnauthorizedReportsTheRejectedToken(HttpStatusCode status, string? expected)
+    {
+        using var http = new HttpClient(new RecordingHandler { Status = status })
+        {
+            BaseAddress = new Uri("https://example.test/api/")
+        };
+        string? rejected = null;
+        var api = new ApiClient(http, () => Task.FromResult("token"), token => rejected = token);
+        await Assert.ThrowsAsync<HttpRequestException>(() => api.Get<object>("products"));
+        Assert.Equal(expected, rejected);
     }
 
     [Fact]

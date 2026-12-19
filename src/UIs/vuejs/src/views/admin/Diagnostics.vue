@@ -1,21 +1,21 @@
 <template>
-  <h1>Diagnostics</h1>
-  <section aria-label="Notification refresh" class="border-top mt-3 pt-3">
+  <h1 class="diagnostics-title">Diagnostics</h1>
+  <section aria-label="Notification refresh" class="diagnostic-section">
     <h2 class="h5">Notification refresh</h2>
-    <dl class="row mb-0">
-      <dt class="col-sm-4">Last refresh status</dt>
-      <dd class="col-sm-8" role="status">{{ refreshStatus.status }}</dd>
-      <dt class="col-sm-4">Last refresh started at</dt>
-      <dd class="col-sm-8" :title="timestamp(refreshStatus.startedAt)">{{ timeAgo(now, refreshStatus.startedAt, "Not yet") }}</dd>
-      <dt class="col-sm-4">Last refresh finished at</dt>
-      <dd class="col-sm-8" :title="timestamp(refreshStatus.finishedAt)">{{ timeAgo(now, refreshStatus.finishedAt, "-") }}</dd>
+    <dl>
+      <dt>Last refresh status</dt>
+      <dd :data-status="refreshStatus.status" role="status">{{ refreshStatus.status }}</dd>
+      <dt>Last refresh started at</dt>
+      <dd :title="timestamp(refreshStatus.startedAt)">{{ timeAgo(now, refreshStatus.startedAt, "Not yet") }}</dd>
+      <dt>Last refresh finished at</dt>
+      <dd :title="timestamp(refreshStatus.finishedAt)">{{ timeAgo(now, refreshStatus.finishedAt, "-") }}</dd>
     </dl>
   </section>
-  <section aria-label="SignalR" class="border-top mt-3 pt-3">
+  <section aria-label="SignalR" class="diagnostic-section">
     <h2 class="h5">SignalR</h2>
-    <dl class="row mb-0">
-      <dt class="col-sm-4">Connection status</dt>
-      <dd class="col-sm-8" role="status">{{ signalRStatus }}</dd>
+    <dl>
+      <dt>Connection status</dt>
+      <dd :data-status="signalRStatus" role="status">{{ signalRStatus }}</dd>
     </dl>
   </section>
 </template>

@@ -3,6 +3,8 @@ import { NotificationsComponent } from "./notifications/notifications.component"
 import { DiagnosticsComponent } from "./admin/diagnostics.component";
 import { AdminComponent } from "./admin/admin.component";
 import { PlaygroundsComponent } from "./admin/playgrounds.component";
+import { MediaPlaygroundComponent } from "./admin/media-playground.component";
+import { LocationPlaygroundComponent } from "./admin/location-playground.component";
 import { NotificationPlaygroundsComponent } from "./admin/notification-playgrounds.component";
 import { Routes } from "@angular/router";
 import { WelcomeComponent } from "./core/welcome.component";
@@ -48,6 +50,8 @@ export const routes: Routes = [
         component: PlaygroundsComponent,
         children: [
           { path: "", redirectTo: "notification/web-push", pathMatch: "full" },
+          { path: "media", component: MediaPlaygroundComponent },
+          { path: "location", component: LocationPlaygroundComponent },
           { path: "notification", redirectTo: "notification/web-push", pathMatch: "full" },
           { path: "notification/web-push", component: NotificationPlaygroundsComponent, data: { channel: "webpush" } },
           { path: "notification/mobile-push", component: NotificationPlaygroundsComponent, data: { channel: "mobilepush" } },

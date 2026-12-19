@@ -198,7 +198,39 @@ public abstract class MobileUiTestSupport {
     protected void scrollToControl(String text) {
         scrollTo(text, true);
     }
+    protected void assertFloatingCreate(String label) {
+        var bounds = button(label).getVisibleBounds();
+        int bottomGap = button("Open menu").getVisibleBounds().top - bounds.bottom;
+        int rightGap = device.getDisplayWidth() - bounds.right;
+        assertTrue(label + " needs a full touch target: " + bounds,
+            bounds.height() >= dp(48) - 2 && bounds.width() >= dp(48) - 2);
+        assertTrue(label + " should float above the footer: " + bounds,
+            bottomGap >= dp(8) && bottomGap <= dp(32));
+        assertTrue(label + " should float on the right: " + bounds,
+            rightGap >= dp(8) && rightGap <= dp(32) && bounds.centerX() > device.getDisplayWidth() / 2);
+    }
+
+    protected void assertCompactAction(String label) {
+        var bounds = button(label).getVisibleBounds();
+        assertTrue(label + " needs a usable touch target: " + bounds,
+            bounds.width() >= dp(44) - 2 && bounds.height() >= dp(44) - 2);
+        assertTrue(label + " must be compact: " + bounds, bounds.width() <= dp(56) + 2);
+        if (label.startsWith("Refresh")) {
+            assertTrue(label + " belongs on the right", bounds.centerX() > device.getDisplayWidth() / 2);
+        } else if (label.startsWith("Back")) {
+            assertTrue(label + " belongs on the left", bounds.centerX() < device.getDisplayWidth() / 2);
+        }
+    }
+
+    protected void scrollToHeader(String label) {
+        scrollTo(label, true, Direction.UP);
+    }
+
     private void scrollTo(String text, boolean exact) {
+        scrollTo(text, exact, Direction.DOWN);
+    }
+
+    private void scrollTo(String text, boolean exact, Direction direction) {
         refreshAccessibility();
         dismissKeyboard();
         for (int attempt = 0; attempt < 30; attempt++) {
@@ -228,7 +260,7 @@ public abstract class MobileUiTestSupport {
             scroller.setGestureMargins(dp(16), verticalMargin, dp(16), verticalMargin);
             // Compose can return false before its updated scroll semantics arrive.
             // Re-query the target after each gesture instead of treating that as the end.
-            scroller.scroll(Direction.DOWN, .8f);
+            scroller.scroll(direction, .8f);
             SystemClock.sleep(200);
             refreshAccessibility();
         }

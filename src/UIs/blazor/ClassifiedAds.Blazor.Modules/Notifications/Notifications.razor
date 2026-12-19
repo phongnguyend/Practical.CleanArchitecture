@@ -6,27 +6,27 @@
 @inject NotificationInboxService Service
 @inject NotificationInboxState InboxState
 
-<section class="card">
-    <div class="card-header d-flex align-items-center justify-content-between gap-2">
-        <h1 class="h5 mb-0"><ActionIcon Name="bell" /> Notifications</h1>
+<section class="card notification-inbox">
+    <div class="card-header">
+        <h1 class="mb-0"><ActionIcon Name="bell" /> Notifications</h1>
         <button class="btn btn-outline-secondary" disabled="@_busy" @onclick="Refresh"><ActionIcon Name="reload" /> Refresh inbox</button>
     </div>
     <div class="card-body" aria-busy="@_busy">
         <BrowserNotifications />
-        <p>@_unreadCount unread notifications</p>
+        <div class="inbox-summary"><h2>Saved messages</h2><p>@_unreadCount unread notifications</p></div>
         @if (_error != null)
         {
             <p role="alert" class="text-danger">@_error</p>
         }
         @if (!_busy && _error == null && _items.Length == 0)
         {
-            <p>No saved notifications yet.</p>
+            <p class="inbox-empty">No saved notifications yet.</p>
         }
         @foreach (var item in _items)
         {
             var id = item.GetProperty("id").GetString();
             var read = item.GetProperty("readAt").ValueKind != JsonValueKind.Null;
-            <article class="border-bottom py-3">
+            <article>
                 <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">@item.GetProperty("title").GetString()</h2>
                     @if (!read)
                     {

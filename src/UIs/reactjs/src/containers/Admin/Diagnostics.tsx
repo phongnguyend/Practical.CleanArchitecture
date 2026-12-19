@@ -11,23 +11,23 @@ export default function Diagnostics() {
   }, []);
   return (
     <div>
-      <h1>Diagnostics</h1>
-      <section aria-label="Notification refresh" className="border-top mt-3 pt-3">
+      <h1 className="diagnostics-title">Diagnostics</h1>
+      <section aria-label="Notification refresh" className="diagnostic-section">
         <h2 className="h5">Notification refresh</h2>
-        <dl className="row mb-0">
-          <dt className="col-sm-4">Last refresh status</dt>
-          <dd className="col-sm-8" role="status">{status}</dd>
-          <dt className="col-sm-4">Last refresh started at</dt>
-          <dd className="col-sm-8" title={timestamp(startedAt)}>{timeAgo(now, startedAt, "Not yet")}</dd>
-          <dt className="col-sm-4">Last refresh finished at</dt>
-          <dd className="col-sm-8" title={timestamp(finishedAt)}>{timeAgo(now, finishedAt, "-")}</dd>
+        <dl>
+          <dt>Last refresh status</dt>
+          <dd data-status={status} role="status">{status}</dd>
+          <dt>Last refresh started at</dt>
+          <dd title={timestamp(startedAt)}>{timeAgo(now, startedAt, "Not yet")}</dd>
+          <dt>Last refresh finished at</dt>
+          <dd title={timestamp(finishedAt)}>{timeAgo(now, finishedAt, "-")}</dd>
         </dl>
       </section>
-      <section aria-label="SignalR" className="border-top mt-3 pt-3">
+      <section aria-label="SignalR" className="diagnostic-section">
         <h2 className="h5">SignalR</h2>
-        <dl className="row mb-0">
-          <dt className="col-sm-4">Connection status</dt>
-          <dd className="col-sm-8" role="status">{signalRStatus}</dd>
+        <dl>
+          <dt>Connection status</dt>
+          <dd data-status={signalRStatus} role="status">{signalRStatus}</dd>
         </dl>
       </section>
     </div>

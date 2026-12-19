@@ -28,6 +28,7 @@
     "@ngrx/store": "^22.0.1",
     "@ngrx/store-devtools": "^22.0.1",
     "bootstrap": "^5.3.9",
+    "jsqr": "1.4.0",
     "oidc-client-ts": "^3.5.0",
     "rxjs": "^7.8.2",
     "tslib": "^2.9.1",

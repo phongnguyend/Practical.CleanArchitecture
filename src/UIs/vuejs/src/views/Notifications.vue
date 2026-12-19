@@ -1,15 +1,15 @@
 <template>
-  <section class="card">
-    <div class="card-header d-flex align-items-center justify-content-between gap-2">
-      <h1 class="h5 mb-0"><ActionIcon action="notification" />Notifications</h1>
+  <section class="card notification-inbox">
+    <div class="card-header">
+      <h1 class="mb-0"><ActionIcon action="notification" />Notifications</h1>
       <button class="btn btn-outline-secondary" :disabled="busy" @click="refresh"><ActionIcon action="refresh" />Refresh inbox</button>
     </div>
     <div class="card-body" :aria-busy="busy">
       <BrowserNotifications />
-      <p>{{ inbox.unreadCount }} unread notifications</p>
+      <div class="inbox-summary"><h2>Saved messages</h2><p>{{ inbox.unreadCount }} unread notifications</p></div>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
-      <p v-if="!busy && !error && !inbox.items.length">No saved notifications yet.</p>
-      <article v-for="item in inbox.items" :key="item.id" class="border-bottom py-3">
+      <p v-if="!busy && !error && !inbox.items.length" class="inbox-empty">No saved notifications yet.</p>
+      <article v-for="item in inbox.items" :key="item.id">
         <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">{{ item.title }}</h2><span v-if="!item.readAt" class="badge bg-primary">Unread</span></div>
         <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ item.body }}</p>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">

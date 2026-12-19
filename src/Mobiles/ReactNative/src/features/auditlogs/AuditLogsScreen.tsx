@@ -1,9 +1,10 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { Pagination } from "../../shared/ui/Pagination";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Text, TextInput } from "react-native";
 import { api } from "../../core/services";
 import AuditEntry, { AuditLog } from "./AuditEntry";
-import { Button, useStyles } from "../../shared/ui/ui";
+import { useStyles } from "../../shared/ui/ui";
 export default function AuditLogsScreen() {
   const s = useStyles();
   const [page, setPage] = useState(1),
@@ -43,15 +44,10 @@ export default function AuditLogsScreen() {
   }, [load, refresh]);
   return (
     <>
-      <Text accessibilityRole="header" style={s.sectionTitle}>Audit logs</Text>
-      <Button
-        title="Refresh"
-        disabled={busy}
-        onPress={() => {
-          setBusy(true);
-          setRefresh(refresh + 1);
-        }}
-      />
+      <ScreenHeader title="Audit logs" busy={busy} refresh={() => {
+        setBusy(true);
+        setRefresh(refresh + 1);
+      }} />
       <TextInput
         accessibilityLabel="Search current records"
         placeholder="Search records"

@@ -1,6 +1,24 @@
 plugins { id("com.android.application") }
 
+val deviceApp = providers.gradleProperty("deviceApp").orElse(providers.gradleProperty("calendarApp")).orElse("Kotlin").get()
+
 android {
+    // Compile one app's device adapters into the isolated test harness.
+    sourceSets.getByName("debug") {
+        for (feature in listOf("Calendar", "Contacts")) {
+            val folder = feature.lowercase()
+            val source = when (deviceApp) {
+                "Kotlin" -> "Kotlin/app/src/main/java/com/classifiedads/$folder"
+                "Capacitor", "Flutter" -> "$deviceApp/android/app/src/main/java/com/classifiedads/$folder"
+                "ReactNative" -> "ReactNative/modules/phone-$folder/android/src/main/java/com/classifiedads/$folder"
+                "MAUI" -> "MAUI/App/Platforms/Android/$feature"
+                else -> error("Unknown mobile app: $deviceApp")
+            }
+            java.srcDir("../../../$source")
+            java.srcDir("src/$folder/java")
+        }
+        manifest.srcFile("src/playgrounds/AndroidManifest.xml")
+    }
     namespace = "com.classifiedads.mobile.uitests"
     compileSdk = 36
     defaultConfig {

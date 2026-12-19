@@ -1,6 +1,6 @@
+import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
 import ActionGroup from "../../../components/ActionGroup/ActionGroup";
 import { useState, useEffect } from "react";
-import { ChevronLeft } from "lucide-react";
 import { NavLink, useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { Button } from "react-bootstrap";
@@ -365,10 +365,9 @@ const ViewUser = () => {
   );
 
   const page = user ? (
-    <div className="card">
+    <div className="card mobile-screen">
       <div className="card-header">
-        <ActionIcon action="users" />
-        {"User Detail: " + user.userName}
+        <ScreenHeader title={"User Detail: " + user.userName} back={back} />
       </div>
 
       <div className="card-body">
@@ -434,9 +433,6 @@ const ViewUser = () => {
 
       <div className="card-footer">
         <ActionGroup>
-          <button className="btn btn-outline-secondary" onClick={back}>
-            <ChevronLeft size={16} aria-hidden="true" /> Back
-          </button>
 
           <NavLink className="btn btn-primary" to={"/users/edit/" + user.id}>
             <ActionIcon action="edit" /> Edit

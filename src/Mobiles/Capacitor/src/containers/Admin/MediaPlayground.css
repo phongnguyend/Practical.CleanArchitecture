@@ -1,0 +1,26 @@
+.signature-actions,
+.media-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.media-tool-grid .btn.btn-secondary {
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #818cf81a;
+  border-color: #818cf866;
+  color: var(--bs-body-color);
+}
+
+.media-tool-grid .btn:active {
+  background: #818cf84d;
+}
+
+.media-tool-grid .btn svg {
+  width: 26px;
+  height: 26px;
+}

@@ -13,6 +13,14 @@ import kotlinx.coroutines.sync.withLock
 import net.openid.appauth.*
 
 class Session(private val context: Context) {
+    var onExpired: (() -> Unit)? = null
+
+    fun unauthorized(token: String) {
+        if (state.accessToken == token) {
+            onExpired?.invoke()
+        }
+    }
+
     private val vault = TokenVault(context)
     private val biometric = BiometricVault(context)
     private var generation = 0
@@ -154,7 +162,10 @@ class Session(private val context: Context) {
                     if (token != null && state === previous) {
                         continuation.resume(token)
                     } else {
-                        continuation.resumeWithException(failure ?: IOException("Session expired or locked. Sign in again."))
+                        if (failure?.error == "invalid_grant" || previous.refreshToken == null) {
+                            onExpired?.invoke()
+                        }
+                        continuation.resumeWithException(failure ?: IOException("Session expired. Please sign in again."))
                     }
                 }
             }

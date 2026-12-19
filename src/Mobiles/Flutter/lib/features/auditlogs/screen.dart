@@ -1,5 +1,5 @@
+import '../../shared/widgets/screen_header.dart';
 import '../../shared/widgets/pagination.dart';
-import '../../shared/widgets/action_label.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -55,17 +55,10 @@ class _AuditLogsState extends State<AuditLogsScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
     children: [
-      Text('Audit logs', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 16),
-      TextButton(
-        onPressed: busy
-            ? null
-            : () {
-                setState(() => busy = true);
-                load();
-              },
-        child: const ActionLabel('Refresh'),
-      ),
+      ScreenHeader('Audit logs', busy: busy, onRefresh: () {
+        setState(() => busy = true);
+        load();
+      }),
       TextField(
         decoration: const InputDecoration(labelText: 'Search current records'),
         onChanged: (value) => setState(() => search = value),

@@ -8,6 +8,7 @@ const plugins = [
   "@capacitor/browser",
   "@capacitor/clipboard",
   "@capacitor/filesystem",
+  "@capacitor/geolocation",
   "@capacitor/share",
 ];
 const withFirebase = (file: string) =>

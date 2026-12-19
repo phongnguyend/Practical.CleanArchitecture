@@ -28,10 +28,11 @@ class Api(private val context: Context, private val session: Session) {
         method: String = "GET",
         body: RequestBody? = null,
     ): ByteArray {
+        val token = session.token()
         val request =
             Request.Builder()
                 .url(BuildConfig.API_URL.trimEnd('/') + "/" + path.trimStart('/'))
-                .header("Authorization", "Bearer ${session.token()}")
+                .header("Authorization", "Bearer $token")
                 .method(method, body)
                 .build()
         val response =
@@ -51,6 +52,9 @@ class Api(private val context: Context, private val session: Session) {
                     }
                 )
             }
+        if (response.code == 401) {
+            session.unauthorized(token)
+        }
         return withContext(Dispatchers.IO) {
             response.use {
                 val bytes = it.body?.bytes() ?: byteArrayOf()

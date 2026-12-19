@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.classifiedads.contacts.PhoneContactsModule"] },
+  "apple": { "modules": ["PhoneContactsModule"] }
+}

@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -31,13 +32,23 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
         model.run { refresh() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(if (inApp) "In-App" else if (webPush) "Web Push" else if (forSelf) "Mobile Push" else if (email) "Email" else "SMS", style = MaterialTheme.typography.titleLarge)
+        ScreenHeader(
+            if (inApp) "In-App" else if (webPush) "Web Push" else if (forSelf) "Mobile Push" else if (email) "Email" else "SMS",
+            busy = model.busy,
+            refreshLabel = if (inApp) "Refresh messages" else "Refresh queue",
+        ) {
+            model.run { refresh() }
+        }
 
         Text(if (inApp) "Create an unread notification in your own inbox." else if (webPush) "Queue a notification for your own subscribed browsers." else if (forSelf) "Queue a notification for your own registered devices." else "Queue a message for delivery by the existing ${if (email) "Email" else "SMS"} worker.")
         info?.takeUnless { inApp }?.let { data ->
-            Text("Provider: ${data.getString("provider")}. " + if (data.getString("provider") == "Fake") "Delivery is simulated; no message is sent." else "Queued messages may be delivered to the specified recipient.")
-            if (forSelf) {
-                Text("${if (webPush) "Browser subscriptions" else "Registered devices"}: ${data.getInt("deviceCount")}")
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Provider: ${data.getString("provider")}. " + if (data.getString("provider") == "Fake") "Delivery is simulated; no message is sent." else "Queued messages may be delivered to the specified recipient.")
+                    if (forSelf) {
+                        Text("${if (webPush) "Browser subscriptions" else "Registered devices"}: ${data.getInt("deviceCount")}")
+                    }
+                }
             }
         }
         if (email) {
@@ -77,12 +88,10 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
         }) {
             ActionLabel(if (inApp) "Create notification" else "Queue message")
         }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = { model.run { refresh() } }) {
-            ActionLabel(if (inApp) "Refresh messages" else "Refresh queue")
-        }
         if (feedback.isNotEmpty()) {
             Text(feedback)
         }
+        androidx.compose.material3.HorizontalDivider()
         Text("Recent messages", style = MaterialTheme.typography.titleMedium)
         val items = info?.getJSONArray("items")
         if (items?.length() == 0) {
@@ -92,7 +101,9 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
             val item = items!!.getJSONObject(index)
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
+                    if (item.optString("title").isNotBlank()) {
+                        Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
+                    }
                     if (!forSelf) {
                         Text("To: ${item.getString("recipient")}")
                     }

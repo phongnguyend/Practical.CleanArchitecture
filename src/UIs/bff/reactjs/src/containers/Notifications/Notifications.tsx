@@ -54,17 +54,17 @@ export default function Notifications() {
       setBusy(false);
     }
   }
-  return <section className="card">
-    <div className="card-header d-flex align-items-center justify-content-between gap-2">
-      <h1 className="h5 mb-0"><ActionIcon action="notification" />Notifications</h1>
+  return <section className="card notification-inbox">
+    <div className="card-header">
+      <h1 className="mb-0"><ActionIcon action="notification" />Notifications</h1>
       <button className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />Refresh inbox</button>
     </div>
     <div className="card-body" aria-busy={busy}>
       <BrowserNotifications />
-      <p>{inbox.unreadCount} unread notifications</p>
+      <div className="inbox-summary"><h2>Saved messages</h2><p>{inbox.unreadCount} unread notifications</p></div>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      {!busy && !error && !inbox.items.length && <p>No saved notifications yet.</p>}
-      {inbox.items.map(item => <article key={item.id} className="border-bottom py-3">
+      {!busy && !error && !inbox.items.length && <p className="inbox-empty">No saved notifications yet.</p>}
+      {inbox.items.map(item => <article key={item.id}>
         <div className="d-flex align-items-center gap-2"><h2 className="h6 mb-0">{item.title}</h2>{!item.readAt && <span className="badge bg-primary">Unread</span>}</div>
         <p className="my-2" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.body}</p>
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">

@@ -1,9 +1,12 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
+import com.classifiedads.mobile.shared.ui.ActionLabel
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,10 +29,11 @@ fun SentryPlaygroundScreen() {
     var status by remember { mutableStateOf("") }
     val available = SentryReporting.available
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sentry", style = MaterialTheme.typography.titleLarge)
+        ScreenHeader("Sentry")
         if (!available) {
             Text("Sentry is not enabled for this build.")
         }
+        Text("Record a handled error while keeping the app open.")
         Button(modifier = Modifier.fillMaxWidth(), enabled = available, onClick = {
             status = try {
                 SentryReporting.recordTest()
@@ -37,7 +41,12 @@ fun SentryPlaygroundScreen() {
             } catch (_: Exception) {
                 "Could not record the Sentry test event."
             }
-        }) { Text("Record non-fatal test event") }
+        }) {
+            ActionLabel("Record non-fatal test event")
+        }
+        HorizontalDivider()
+        Text("Test crash", style = MaterialTheme.typography.titleMedium)
+        Text("This closes the app immediately. Reopen it to send the report.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             enabled = available,
@@ -47,7 +56,7 @@ fun SentryPlaygroundScreen() {
                 confirm = true
             },
         ) {
-            Text("Trigger test crash")
+            ActionLabel("Trigger test crash")
         }
         if (status.isNotEmpty()) {
             Text(status)
@@ -56,7 +65,7 @@ fun SentryPlaygroundScreen() {
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Trigger test crash") },
+            title = { ActionLabel("Trigger test crash") },
             text = { Text("Crash this app now? Reopen it to send the test report.") },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
             confirmButton = { TextButton(onClick = { SentryReporting.crashForTest() }) { Text("Confirm crash") } },

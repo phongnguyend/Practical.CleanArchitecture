@@ -29,6 +29,24 @@ The existing CSV/Excel import endpoints parse and return rows without persisting
 
 The feature reference is the implementation in `src/UIs/angular`, `src/UIs/reactjs`, and `src/UIs/vuejs`. Native screens retain the same API operations and validation, with date/time pickers, platform file sharing, and mobile layouts. Details show labeled fields; history shows snapshots and changed fields, with JSON available for inspection. Editors distinguish unchanged cancellation from discarding edits.
 
+## Location playground
+
+Open **Admin > Playgrounds > Location** and tap **Find my location**. The app requests foreground access and shows one position with its estimated accuracy. The embedded map loads OpenStreetMap tiles for that area. Drag to pan and pinch or use the minus and plus buttons to zoom. The marker stays at the last device fix. **Maximize map** fills the screen and **Restore map** keeps the viewport and zoom. **Recenter** returns to the device position at zoom 15. Switching providers preserves the center. **Open in Maps** still opens the original position externally.
+
+See [Map providers](../MAPS.md) for Google Maps and Azure Maps configuration, location privacy and testing.
+
+On Android Emulator, set a test position in Extended controls under Location. On iOS Simulator, choose a simulated location. If the request fails, check device location services and the app's foreground permission, then retry.
+
+## Media playground
+
+Open **Admin > Playgrounds > Media** to take a picture, record voice or video, record the screen, scan a QR code, or draw a signature. The tools work locally. Camera capture uses the system camera. For a QR code, take a clear photo and confirm it to see the decoded text. The app never follows the link automatically.
+
+- Tap **Stop recording** to finish a voice or screen recording. Both have a three-minute limit. Android also provides a system stop action. On iOS, ReplayKit captures the current app and opens its preview when recording ends.
+- Draw on the signature pad, then use **Undo**, **Clear**, or **Preview**. Signatures are exported as PNG images.
+- Use **Share** to keep a copy or send it through the system share sheet. Captures use temporary storage. Leave private information off screen while recording.
+
+Each project owns its Media screen and platform adapters. Android uses the system capture intents, MediaRecorder, MediaProjection and ZXing. iOS uses the camera picker, AVFoundation, ReplayKit and Vision. The apps do not require a hosted media page or an upload API.
+
 ## Unread notifications
 
 Open **Admin > Playgrounds > Notifications > In-App**, enter a title and message, then choose **Create notification**. This saves an unread message to your own inbox and refreshes the badge. The playground shows your 20 most recent inbox messages and their read status. No push subscription or delivery provider is required.
@@ -200,11 +218,29 @@ See [Capacitor setup and tests](Capacitor/README.md). It bundles React feature s
 
 All five apps support optional Sentry reporting alongside Crashlytics. See [Sentry setup](SENTRY.md) for local configuration, GitHub/Expo settings, symbol uploads, and verification. Reporting stays disabled until configured.
 
+## Calendar
+
+Open **Admin > Playgrounds > Calendar** and choose **Allow calendar access**. On iOS choose full access. Use the month arrows or Today, then tap a date to see its agenda. Use the **Calendar view** icon beside the month arrows to switch between **Compact** (colored dots), **Stacked** (event bars), **Details** (event titles, the default), and **List** (the month's agenda grouped by date). The view stays selected as you move between months. In List, multi-day events appear on each day they cover. Refresh reloads changes made in the phone's calendar app. Events stay in the phone's calendar provider. Changes to synced calendars can reach other devices and invitees.
+
+Choose **Add event** to start on the selected date. Select a writable calendar and enter the title, location and times, or choose **All day**. Open a writable event to edit or delete it. For all-day events, the end date is the first day outside the event. Recurring events and calendars without write access are read-only. If there is no writable calendar, add a calendar account on the device first.
+
+Each app renders Calendar and Contacts in its own UI framework. The platform adapters handle permissions and device operations through Android providers or iOS EventKit and Contacts. The event form works without a separate calendar app.
+
+## Contacts
+
+Open **Admin > Playgrounds > Contacts**, directly below Calendar. Select **Allow contacts access** to see contacts on this phone. If access is denied, use **Open settings** and then refresh. On iOS 18 or later you can share selected contacts.
+
+- Search by name, organization, phone number or email. **Phone** and **Email** filter the list to people with that contact method.
+- Tap **Add contact** to open the phone's contact editor. Choose the account and save there. Tap an existing contact to view details, edit it, or open the dialer, messaging or email app. Refresh reloads changes made outside the app.
+- Open the contact and choose **Delete**. Android requests write access only when needed. If prompted, grant permission and choose **Delete** again. Confirm only if you intend to remove the contact from the phone and linked accounts. Changes may sync to other devices.
+
+The playground uses the phone's address book. It does not upload contacts to the Classified Ads API.
+
 ## Mobile push and playground
 
 The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
 
-Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
+Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Calendar, Contacts, Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
 
 All five apps have **Admin → Playgrounds → Notifications → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 

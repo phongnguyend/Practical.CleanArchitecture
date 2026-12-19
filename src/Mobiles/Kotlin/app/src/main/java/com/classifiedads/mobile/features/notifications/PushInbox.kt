@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.notifications
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +43,10 @@ fun PushInbox(model: WorkspaceViewModel) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenHeader("Notifications", busy = model.busy, refreshLabel = "Refresh inbox") {
+            model.run { refresh() }
+        }
+        Text("Device notifications", style = MaterialTheme.typography.titleMedium)
         if (!BuildConfig.PUSH_NOTIFICATIONS_ENABLED) {
             Text("Push notifications are not configured for this build.")
         }
@@ -67,18 +72,25 @@ fun PushInbox(model: WorkspaceViewModel) {
                 ActionLabel("Send test notification")
             }
         }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = { model.run { refresh() } }) {
-            ActionLabel("Refresh inbox")
-        }
+        HorizontalDivider()
+        Text("Saved messages", style = MaterialTheme.typography.titleMedium)
         if (items.isEmpty()) {
             Text("No saved notifications yet.")
         }
         for (item in items) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            val unread = item.isNull("readAt")
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth(),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
                     Text(item.getString("body"))
-                    Text(item.getString("createdAt") + if (item.isNull("readAt")) " / Unread" else " / Read")
+                    Text(
+                        item.getString("createdAt") + if (unread) " / Unread" else " / Read",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy && item.isNull("readAt"), onClick = {
                         model.run {
                             model.api.json("notifications/inbox/${item.getString("id")}/read", "PUT", JSONObject())

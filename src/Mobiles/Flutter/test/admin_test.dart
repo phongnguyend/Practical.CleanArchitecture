@@ -85,7 +85,7 @@ void main() {
     expect(find.text('Last refresh status'), findsOneWidget);
     expect(find.text('Waiting'), findsOneWidget);
     expect(find.text('Disconnected'), findsOneWidget);
-    await tester.tap(find.text('Back to Admin'));
+    await tester.tap(find.byTooltip('Back to Admin'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Playgrounds'));
     await tester.pumpAndSettle();
@@ -99,12 +99,12 @@ void main() {
       await tester.pumpAndSettle();
       final action = channel == 'In-App' ? 'Create notification' : 'Queue message';
       expect(find.text(action), findsOneWidget);
-      expect(find.text('Back to Admin'), findsNothing);
-      await tester.tap(find.text('Back to Notifications'));
+      expect(find.byTooltip('Back to Admin'), findsNothing);
+      await tester.tap(find.byTooltip('Back to Notifications'));
       await tester.pumpAndSettle();
       expect(find.text('Queue message'), findsNothing);
     }
-    await tester.tap(find.text('Back to Playgrounds'));
+    await tester.tap(find.byTooltip('Back to Playgrounds'));
     await tester.pumpAndSettle();
     final crashlytics = find.text('Crashlytics');
     await tester.ensureVisible(crashlytics);
@@ -131,13 +131,13 @@ void main() {
       isNull,
     );
     expect(find.text('Queue message'), findsNothing);
-    await tester.tap(find.text('Back to Playgrounds'));
+    await tester.tap(find.byTooltip('Back to Playgrounds'));
     await tester.pumpAndSettle();
     final sentry = find.text('Sentry');
     await tester.ensureVisible(sentry);
     await tester.tap(sentry);
     await tester.pumpAndSettle();
-    expect(find.text('Back to Playgrounds').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Back to Playgrounds').hitTestable(), findsOneWidget);
     expect(find.text('Sentry is not enabled for this build.'), findsOneWidget);
     expect(
       tester
@@ -156,9 +156,9 @@ void main() {
       isNull,
     );
     expect(find.text('Queue message'), findsNothing);
-    await tester.tap(find.text('Back to Playgrounds'));
+    await tester.tap(find.byTooltip('Back to Playgrounds'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Back to Admin'));
+    await tester.tap(find.byTooltip('Back to Admin'));
     await tester.pumpAndSettle();
     expect(find.text('Playgrounds'), findsOneWidget);
     expect(find.text('Web Push'), findsNothing);

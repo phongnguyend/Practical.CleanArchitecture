@@ -1,6 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { useCancelForm } from "./useCancelForm";
 import { useLayoutEffect, useRef, useState } from "react";
-import { confirmModal } from "../Modal/modalRuntime";
 import ActionIcon from "../ActionIcon/ActionIcon";
 export default function FormActions({
   dirty,
@@ -9,7 +8,7 @@ export default function FormActions({
   dirty: boolean;
   to: string;
 }) {
-  const navigate = useNavigate();
+  const cancel = useCancelForm(dirty, to);
   const footer = useRef<HTMLDivElement>(null);
   const [footerHeight, setFooterHeight] = useState(80);
   useLayoutEffect(() => {
@@ -22,18 +21,6 @@ export default function FormActions({
     observer.observe(footer.current);
     return () => observer.disconnect();
   }, []);
-  async function cancel() {
-    if (
-      dirty &&
-      !(await confirmModal("Discard unsaved changes?", {
-        title: "Confirm",
-        confirmText: "Confirm",
-      }))
-    ) {
-      return;
-    }
-    navigate(to);
-  }
   return (
     <>
       <div aria-hidden="true" style={{ height: footerHeight }} />

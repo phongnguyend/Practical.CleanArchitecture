@@ -1,6 +1,8 @@
+import { FloatingCreateButton } from "./FloatingCreateButton";
+import { ScreenHeader } from "./ScreenHeader";
 import { Pagination } from "./Pagination";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, TextInput, View } from "react-native";
 import type { PickedFile } from "../../core/services";
 import { auditSnapshot, Row } from "../models/record";
 import { JsonTools } from "./record-ui";
@@ -152,99 +154,88 @@ export function RecordPage<T extends Entity>({
     searchText(row).toLowerCase().includes(search.toLowerCase()),
   );
   return (
-    <>
-      {leading}
-      <Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>
-      <ActionGroup>
-        <Button
-          title="Refresh"
-          disabled={busy}
-          onPress={() => void run(reload)}
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={[s.body, { paddingBottom: 88 }]} keyboardShouldPersistTaps="handled">
+        <ScreenHeader title={title} leading={leading} busy={busy} refresh={() => void run(reload)} />
+        {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
+        <TextInput
+          accessibilityLabel="Search current records"
+          placeholder="Search records"
+          value={search}
+          onChangeText={(text) => {
+            setSearch(text);
+            setPage(1);
+          }}
+          style={s.input}
         />
-        <Button
-          title={createTitle}
-          variant="primary"
-          disabled={busy}
-          onPress={() => edit(empty())}
-        />
-      </ActionGroup>
-      {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
-      <TextInput
-        accessibilityLabel="Search current records"
-        placeholder="Search records"
-        value={search}
-        onChangeText={(text) => {
-          setSearch(text);
-          setPage(1);
-        }}
-        style={s.input}
-      />
-      {busy && <ActivityIndicator />}
-      {!filtered.length && !busy && (
-        <Text style={s.muted}>No records found.</Text>
-      )}
-      {filtered.slice((page - 1) * 20, page * 20).map((row) => (
-        <View key={row.id} style={s.card}>
-          <Text style={s.heading}>{label(row)}</Text>
-          {showSummary && <Summary value={row} />}
-          {primaryAction?.(row, busy)}
-          <ActionGroup>
-            {!primaryAction && <Button
-              title="View"
-              disabled={busy}
-              onPress={() =>
-                void run(async () => setDetail(await repository.get(row.id)))
-              }
-            />}
-            <Button
-              title="Edit"
-              disabled={busy}
-              onPress={() =>
-                void run(async () => edit(await repository.get(row.id)))
-              }
-            />
-            <Button
-              title="Delete"
-              danger
-              disabled={busy}
-              onPress={() =>
-                setConfirm({
-                  text: `Delete ${label(row)}? This cannot be undone.`,
-                  destructive: true,
-                  action: async () => {
-                    await repository.remove(row.id);
-                    await reload();
-                    setToast("Deleted");
-                  },
-                })
-              }
-            />
-            {repository.history && (
-              <Button
-                title="History"
+        {busy && <ActivityIndicator />}
+        {!filtered.length && !busy && (
+          <Text style={s.muted}>No records found.</Text>
+        )}
+        {filtered.slice((page - 1) * 20, page * 20).map((row) => (
+          <View key={row.id} style={s.card}>
+            <Text style={s.heading}>{label(row)}</Text>
+            {showSummary && <Summary value={row} />}
+            {primaryAction?.(row, busy)}
+            <ActionGroup>
+              {!primaryAction && <Button
+                title="View"
                 disabled={busy}
                 onPress={() =>
-                  void run(async () =>
-                    setHistory(await repository.history!(row.id)),
-                  )
+                  void run(async () => setDetail(await repository.get(row.id)))
+                }
+              />}
+              <Button
+                title="Edit"
+                disabled={busy}
+                onPress={() =>
+                  void run(async () => edit(await repository.get(row.id)))
                 }
               />
-            )}
-            {RowActions && <RowActions value={row} actions={controls} />}
-          </ActionGroup>
-        </View>
-      ))}
-      <Pagination page={page} total={filtered.length} pageSize={20} busy={busy} onPage={setPage} />
-      {!!error && (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
-        </Text>
-      )}
-      {!!toast && (
-        <Text accessibilityRole="alert" style={s.text}>
-          {toast}
-        </Text>
-      )}
+              <Button
+                title="Delete"
+                danger
+                disabled={busy}
+                onPress={() =>
+                  setConfirm({
+                    text: `Delete ${label(row)}? This cannot be undone.`,
+                    destructive: true,
+                    action: async () => {
+                      await repository.remove(row.id);
+                      await reload();
+                      setToast("Deleted");
+                    },
+                  })
+                }
+              />
+              {repository.history && (
+                <Button
+                  title="History"
+                  disabled={busy}
+                  onPress={() =>
+                    void run(async () =>
+                      setHistory(await repository.history!(row.id)),
+                    )
+                  }
+                />
+              )}
+              {RowActions && <RowActions value={row} actions={controls} />}
+            </ActionGroup>
+          </View>
+        ))}
+        <Pagination page={page} total={filtered.length} pageSize={20} busy={busy} onPage={setPage} />
+        {!!error && (
+          <Text accessibilityRole="alert" style={s.error}>
+            {error}
+          </Text>
+        )}
+        {!!toast && (
+          <Text accessibilityRole="alert" style={s.text}>
+            {toast}
+          </Text>
+        )}
+      </ScrollView>
+      <FloatingCreateButton title={createTitle} disabled={busy} onPress={() => edit(empty())} />
       {(confirm || draft || detail || history) && (
         <Sheet
           title={
@@ -360,7 +351,7 @@ export function RecordPage<T extends Entity>({
           {busy && <ActivityIndicator />}
         </Sheet>
       )}
-    </>
+    </View>
   );
 }
 

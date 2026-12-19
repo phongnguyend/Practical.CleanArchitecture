@@ -8,18 +8,18 @@ import { NotificationsService, Inbox } from "./notifications.service";
   selector: "app-notifications",
   standalone: true,
   imports: [CommonModule, ActionIconComponent, BrowserNotificationsComponent],
-  template: `<section class="card">
-    <div class="card-header d-flex align-items-center justify-content-between gap-2">
-      <h1 class="h5 mb-0"><app-action-icon action="notification" />Notifications</h1>
+  template: `<section class="card notification-inbox">
+    <div class="card-header">
+      <h1 class="mb-0"><app-action-icon action="notification" />Notifications</h1>
       <button class="btn btn-outline-secondary" [disabled]="busy()" (click)="refresh()"><app-action-icon action="refresh" />Refresh inbox</button>
     </div>
     <div class="card-body" [attr.aria-busy]="busy()">
       <app-browser-notifications />
-      <p>{{inbox().unreadCount}} unread notifications</p>
+      <div class="inbox-summary"><h2>Saved messages</h2><p>{{inbox().unreadCount}} unread notifications</p></div>
       @if (error()) { <p role="alert" class="text-danger">{{error()}}</p> }
-      @if (!busy() && !error() && !inbox().items.length) { <p>No saved notifications yet.</p> }
+      @if (!busy() && !error() && !inbox().items.length) { <p class="inbox-empty">No saved notifications yet.</p> }
       @for (item of inbox().items; track item.id) {
-        <article class="border-bottom py-3">
+        <article>
           <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">{{item.title}}</h2>@if (!item.readAt) { <span class="badge bg-primary">Unread</span> }</div>
           <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">{{item.body}}</p>
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">

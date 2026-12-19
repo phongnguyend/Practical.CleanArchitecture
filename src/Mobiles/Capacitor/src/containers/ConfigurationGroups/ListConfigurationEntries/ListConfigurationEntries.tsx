@@ -447,10 +447,14 @@ const ListConfigurationEntries = (props: any) => {
           setGroups(values);
         }}
       />
-      <div className="card" hidden={!groupId}>
+      <div className="card mobile-screen" hidden={!groupId}>
         <PageHeader
           title={`Configuration Entries (${selectedGroupName})`}
-          icon="settings"
+          backLabel="Back to groups"
+          back={() => {
+            setGroupId("");
+            setSelectedGroupName("");
+          }}
           onRefresh={() => props.fetchConfigurationEntries(groupId)}
         >
           <button

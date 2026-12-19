@@ -27,13 +27,29 @@ fun ActionLabel(label: String) {
         "Crashlytics" -> R.drawable.action_configuration
         "Sentry" -> R.drawable.action_roles
         "View entries" -> R.drawable.action_view
+        "Open in Contacts" -> R.drawable.action_users
+        "Call" -> R.drawable.action_phone
+        "Calendar view" -> R.drawable.action_calendar
+        "Open settings" -> R.drawable.action_configuration
+        "Next month" -> R.drawable.action_next
+        "Previous month" -> R.drawable.action_back
+        "Message" -> R.drawable.action_message
+        "All" -> R.drawable.action_users
+        "Phone" -> R.drawable.action_phone
+        "Today" -> R.drawable.action_today
+        "Compact" -> R.drawable.action_compact
+        "Stacked" -> R.drawable.action_stacked
+        "Details" -> R.drawable.action_details
+        "List" -> R.drawable.action_list
+        "Allow calendar access" -> R.drawable.action_calendar
+        "Allow contacts access" -> R.drawable.action_users
         "Email" -> R.drawable.action_mail
         "SMS" -> R.drawable.action_notifications
         "Dismiss error" -> R.drawable.action_close
         "Home" -> R.drawable.action_home
         "Products" -> R.drawable.action_products
         "Files" -> R.drawable.action_files
-        "Users" -> R.drawable.action_users
+        "Users", "Contacts" -> R.drawable.action_users
         "Roles" -> R.drawable.action_roles
         "Admin" -> R.drawable.action_configuration
         "Playgrounds" -> R.drawable.action_configuration
@@ -48,7 +64,7 @@ fun ActionLabel(label: String) {
         "Notifications" -> R.drawable.action_notifications
         "Practical.CleanArchitecture" -> R.drawable.action_link
         "Sign out" -> R.drawable.action_logout
-        "Add new" -> R.drawable.action_add
+        "Add new", "Add event", "Add contact" -> R.drawable.action_add
         "Add group" -> R.drawable.action_add
         "Edit" -> R.drawable.action_edit
         "Delete" -> R.drawable.action_delete
@@ -83,6 +99,22 @@ fun ActionLabel(label: String) {
         "Next" -> R.drawable.action_next
         "Choose file" -> R.drawable.action_files
         "Show more" -> R.drawable.action_add
+        "Calendar" -> R.drawable.action_calendar
+        "Location" -> R.drawable.action_location
+        "Find my location" -> R.drawable.action_location
+        "Open in Maps" -> R.drawable.action_location
+        "Stop recording" -> R.drawable.action_voice
+        "Back to Media" -> R.drawable.action_back
+        "Share" -> R.drawable.action_upload
+        "Preview" -> R.drawable.action_image
+        "Undo" -> R.drawable.action_back
+        "Media" -> R.drawable.action_image
+        "Take picture" -> R.drawable.action_photo
+        "Record voice" -> R.drawable.action_voice
+        "Record video" -> R.drawable.action_video
+        "Share screen" -> R.drawable.action_share_screen
+        "Scan QR" -> R.drawable.action_qr
+        "Draw signature" -> R.drawable.action_edit
         "Choose date/time" -> R.drawable.action_calendar
         "Choose date and time" -> R.drawable.action_calendar
         "Choose date" -> R.drawable.action_calendar

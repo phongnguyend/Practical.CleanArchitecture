@@ -12,29 +12,74 @@ public sealed class DiagnosticsView : ContentView
         return divider;
     }
 
-    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services)
+    private static Grid StatusRow(string label, Label value)
+    {
+        var badge = new Border
+        {
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 },
+            Padding = new Thickness(12, 5),
+            Content = value,
+            VerticalOptions = LayoutOptions.Center
+        };
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection(
+                new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)),
+            ColumnSpacing = 12
+        };
+        var title = Ui.Text(label);
+        title.VerticalOptions = LayoutOptions.Center;
+        row.Add(title);
+        row.Add(badge, 1);
+        value.FontFamily = "OpenSansSemibold";
+        value.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(Label.Text))
+            {
+                return;
+            }
+
+            var (background, foreground) = value.Text switch
+            {
+                "Refreshed" or "Connected" => ("#dcfce7", "#166534"),
+                "Failed" or "Disconnected" => ("#ffe4e6", "#9f1239"),
+                _ => ("#fef3c7", "#92400e")
+            };
+            badge.BackgroundColor = Color.FromArgb(background);
+            value.TextColor = Color.FromArgb(foreground);
+        };
+        return row;
+    }
+
+    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services, Button back)
     {
         var status = Ui.Text("");
         var started = Ui.Text("");
         var finished = Ui.Text("");
         var signalR = Ui.Text("");
+        var hint = Ui.Text("Tap a time for UTC");
+        hint.FontSize = 12;
         Content = Ui.Stack(
-            Ui.Text("Diagnostics", true),
+            Ui.ScreenHeader("Diagnostics", back),
             Divider(),
             Ui.Text("Notification refresh", true),
-            Ui.Text("Tap a time for UTC"),
-            Ui.Text("Last refresh status", true), status,
-            Ui.Text("Last refresh started at", true), started,
-            Ui.Text("Last refresh finished at", true), finished,
+            StatusRow("Last refresh status", status),
+            Ui.Text("Last refresh started at"), started,
+            Ui.Text("Last refresh finished at"), finished,
+            hint,
             Divider(),
             Ui.Text("SignalR", true),
-            Ui.Text("Connection status", true), signalR);
+            StatusRow("Connection status", signalR));
 
         var timer = Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(1);
         Label? selected = null;
         foreach (var label in new[] { started, finished })
         {
+            label.FontFamily = "OpenSansSemibold";
+            label.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#4338ca"), Color.FromArgb("#c4b5fd"));
+            label.Padding = new Thickness(0, 6);
             var tap = new TapGestureRecognizer();
             tap.Tapped += (_, _) =>
             {

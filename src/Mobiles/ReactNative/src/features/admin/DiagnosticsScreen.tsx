@@ -1,9 +1,27 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { Button, useStyles } from "../../shared/ui/ui";
+import { useStyles } from "../../shared/ui/ui";
 import { timeAgo, timestamp, useRefreshStatus } from "../notifications/refreshStatus";
 
-export default function DiagnosticsScreen({ signalRStatus, onBack }: { signalRStatus: string; onBack: () => void }) {
+function StatusRow({ label, status }: { label: string; status: string }) {
+  const s = useStyles();
+  const [backgroundColor, color] = ["Connected", "Refreshed"].includes(status)
+    ? ["#dcfce7", "#166534"]
+    : ["Failed", "Disconnected"].includes(status)
+      ? ["#ffe4e6", "#9f1239"]
+      : ["#fef3c7", "#92400e"];
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+      <Text style={s.text}>{label}</Text>
+      <View style={{ backgroundColor, borderRadius: 24, paddingHorizontal: 12, paddingVertical: 5 }}>
+        <Text style={{ color, fontWeight: "600" }}>{status}</Text>
+      </View>
+    </View>
+  );
+}
+
+export default function DiagnosticsScreen({ signalRStatus }: { signalRStatus: string }) {
   const s = useStyles();
   const refresh = useRefreshStatus();
   const sectionHeading = [s.heading, { borderTopWidth: 1, borderColor: s.card.borderColor, paddingTop: 12 }];
@@ -15,30 +33,23 @@ export default function DiagnosticsScreen({ signalRStatus, onBack }: { signalRSt
   }, []);
   return (
     <>
-      <Button title="Back to Admin" onPress={onBack} />
-      <Text accessibilityRole="header" style={s.sectionTitle}>Diagnostics</Text>
+      <ScreenHeader title="Diagnostics" />
       <Text style={sectionHeading}>Notification refresh</Text>
-      <Text style={s.text}>Tap a time for UTC</Text>
-      <View>
-        <Text style={s.heading}>Last refresh status</Text>
-        <Text style={s.text}>{refresh.status}</Text>
-      </View>
+      <StatusRow label="Last refresh status" status={refresh.status} />
       {([
         ["Last refresh started at", refresh.startedAt, "Not yet"],
         ["Last refresh finished at", refresh.finishedAt, "-"],
       ] as const).map(([label, at, fallback]) => (
         <View key={label}>
-          <Text style={s.heading}>{label}</Text>
-          <Text style={s.text} onPress={at == null ? undefined : () => setSelected(selected === label ? null : label)}>
+          <Text style={s.text}>{label}</Text>
+          <Text style={[s.secondaryButtonText, { paddingVertical: 9 }]} accessibilityRole="button" onPress={at == null ? undefined : () => setSelected(selected === label ? null : label)}>
             {selected === label && at != null ? timestamp(at) : timeAgo(now, at, fallback)}
           </Text>
         </View>
       ))}
+      <Text style={s.muted}>Tap a time for UTC</Text>
       <Text style={sectionHeading}>SignalR</Text>
-      <View>
-        <Text style={s.heading}>Connection status</Text>
-        <Text style={s.text}>{signalRStatus}</Text>
-      </View>
+      <StatusRow label="Connection status" status={signalRStatus} />
     </>
   );
 }

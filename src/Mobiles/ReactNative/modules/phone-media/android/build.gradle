@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.library'
+    id 'expo-module-gradle-plugin'
+}
+
+group = 'com.classifiedads.media'
+version = '1.0.0'
+
+android {
+    namespace 'com.classifiedads.media'
+}
+
+dependencies {
+    implementation("com.google.zxing:core:3.5.3")
+}

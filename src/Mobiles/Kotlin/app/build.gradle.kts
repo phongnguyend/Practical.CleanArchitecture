@@ -103,6 +103,7 @@ tasks.configureEach {
     if (name == "preDebugBuild") dependsOn(generateLocalCertificateResources)
 }
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.firebase:firebase-messaging")
     implementation("io.sentry:sentry-android:8.67.0")
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))

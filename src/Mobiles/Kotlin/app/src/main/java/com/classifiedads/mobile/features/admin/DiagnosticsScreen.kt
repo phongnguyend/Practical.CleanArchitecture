@@ -1,6 +1,16 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,29 +32,39 @@ fun DiagnosticsScreen(refresh: RefreshStatus, signalRStatus: String) {
             value = System.currentTimeMillis()
         }
     }
-    Text("Diagnostics", style = MaterialTheme.typography.titleLarge)
+    ScreenHeader("Diagnostics")
     HorizontalDivider()
     Text("Notification refresh", style = MaterialTheme.typography.titleMedium)
-    Text("Tap a time for UTC")
-    Column {
-        Text("Last refresh status", style = MaterialTheme.typography.labelLarge)
-        Text(refresh.status)
-    }
+    DiagnosticRow("Last refresh status", refresh.status)
     RefreshTime("Last refresh started at", refresh.startedAt, now, "Not yet")
     RefreshTime("Last refresh finished at", refresh.finishedAt, now, "-")
+    Text("Tap a time for UTC", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider()
     Text("SignalR", style = MaterialTheme.typography.titleMedium)
-    Column {
-        Text("Connection status", style = MaterialTheme.typography.labelLarge)
-        Text(signalRStatus)
+    DiagnosticRow("Connection status", signalRStatus)
+}
+
+@Composable
+private fun DiagnosticRow(label: String, status: String) {
+    val (background, foreground) = when (status) {
+        "Connected", "Refreshed" -> Color(0xFFDCFCE7) to Color(0xFF166534)
+        "Failed", "Disconnected" -> Color(0xFFFFE4E6) to Color(0xFF9F1239)
+        else -> Color(0xFFFEF3C7) to Color(0xFF92400E)
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(status, Modifier.background(background, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
+            color = foreground, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 @Composable
 private fun RefreshTime(label: String, at: Long?, now: Long, fallback: String) {
     var exact by remember(at) { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+    Column(Modifier.fillMaxWidth().clickable(enabled = at != null) {
+        exact = !exact
+    }.padding(vertical = 4.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (at == null) {
             Text(fallback)
         } else {
@@ -62,7 +82,7 @@ private fun RefreshTime(label: String, at: Long?, now: Long, fallback: String) {
                 }
                 "$amount $unit${if (amount == 1L) "" else "s"} ago"
             }
-            Text(text, Modifier.clickable { exact = !exact })
+            Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

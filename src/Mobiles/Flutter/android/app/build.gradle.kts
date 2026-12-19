@@ -123,3 +123,7 @@ sentry {
     tracingInstrumentation.enabled.set(false)
     autoInstallation.enabled.set(false)
 }
+
+dependencies {
+    implementation("com.google.zxing:core:3.5.3")
+}

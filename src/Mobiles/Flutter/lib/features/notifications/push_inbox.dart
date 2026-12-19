@@ -1,3 +1,5 @@
+import '../../shared/widgets/screen_header.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
@@ -73,6 +75,18 @@ class _PushInboxState extends State<PushInbox> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      ScreenHeader(
+        'Notifications',
+        busy: busy,
+        refreshLabel: 'Refresh inbox',
+        onRefresh: () => run(refresh),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        'Device notifications',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const SizedBox(height: 12),
       if (!pushConfigured)
         const Text('Push notifications are not configured for this build.'),
       button(
@@ -94,15 +108,25 @@ class _PushInboxState extends State<PushInbox> {
           );
           await refresh();
         }),
-      button('Refresh inbox', Icons.refresh, refresh),
       if (error.isNotEmpty)
         Text(
           error,
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
+      const Divider(),
+      Text('Saved messages', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 12),
       if (items.isEmpty) const Text('No saved notifications yet.'),
       for (final item in items)
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: item['readAt'] == null
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outline,
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -118,14 +142,21 @@ class _PushInboxState extends State<PushInbox> {
                 Text(
                   '${item['createdAt']} / ${item['readAt'] == null ? 'Unread' : 'Read'}',
                 ),
-                button('Mark as read', Icons.open_in_new, item['readAt'] != null ? null : () async {
-                  await widget.services.api(
-                    'notifications/inbox/${item['id']}/read',
-                    method: 'PUT',
-                    body: {},
-                  );
-                  await refresh();
-                }),
+                const SizedBox(height: 12),
+                button(
+                  'Mark as read',
+                  Icons.open_in_new,
+                  item['readAt'] != null
+                      ? null
+                      : () async {
+                          await widget.services.api(
+                            'notifications/inbox/${item['id']}/read',
+                            method: 'PUT',
+                            body: {},
+                          );
+                          await refresh();
+                        },
+                ),
               ],
             ),
           ),

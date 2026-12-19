@@ -54,6 +54,7 @@ val destinations =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MobileApp(model: WorkspaceViewModel = viewModel()) {
+    var adminVisit by remember { mutableIntStateOf(0) }
     val darkTheme = model.dark ?: isSystemInDarkTheme()
     val activity = LocalActivity.current
     SideEffect {
@@ -76,6 +77,25 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 model.signedIn = model.session.signedIn
             }
         }
+    fun signIn() {
+        model.run {
+            model.changingSession = true
+            model.sessionExpired = false
+            model.setNotifications(false)
+            model.signedIn = false
+            model.section = "home"
+            try {
+                try {
+                    model.push.disable()
+                } catch (_: Exception) {
+                    // A rejected token must not block interactive sign-in.
+                }
+                login.launch(model.session.loginIntent())
+            } finally {
+                model.changingSession = false
+            }
+        }
+    }
     val logout =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     DisposableEffect(owner, model.signedIn) {
@@ -189,7 +209,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 },
                 bottomBar = {
                     if (model.signedIn) {
-                        WorkspaceFooter(model, darkTheme) {
+                        WorkspaceFooter(model, darkTheme, { adminVisit++ }) {
                             scope.launch { drawer.open() }
                         }
                     }
@@ -237,12 +257,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                             }
                             Button(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
                                 enabled = !model.busy,
-                                onClick = { model.run { try {
-                                        model.push.disable()
-                                    } catch (_: Exception) {
-                                        // Local token cleanup still runs if the API is offline.
-                                    }
-                                    login.launch(model.session.loginIntent()) } },
+                                onClick = ::signIn,
                             ) {
                                 ActionLabel("Sign in")
                             }
@@ -250,41 +265,50 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     } else {
                         key(model.section) {
                             val scrollState = rememberScrollState()
-                            Column(
-                                Modifier.fillMaxWidth().weight(1f).verticalScroll(scrollState).padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                when (model.section) {
-                                    "products" -> ProductScreen(model.api)
-                                    "files" -> StoredFileScreen(model.api)
-                                    "users" -> UserScreen(model.api)
-                                    "roles" -> RoleScreen(model.api)
-                                    "configurationgroups" -> ConfigurationEntryScreen(model.api)
-                                    "auditlogentries" -> AuditLogsScreen(model.api)
-                                    "admin" -> AdminScreen(model, scrollState)
-                                    "notifications" -> {
-                                        Text("Notifications", style = MaterialTheme.typography.headlineSmall)
-                                        PushInbox(model)
-                                    }
-                                    else -> {
-                                        HomeInfo()
-                                        if (model.session.biometricEnabled || model.session.biometricAvailable()) {
-                                            HomeButton(if (model.session.biometricEnabled) "Disable biometric login" else "Enable biometric login") {
-                                                model.run {
-                                                    if (model.session.biometricEnabled) {
-                                                        model.session.disableBiometrics(checkNotNull(activity))
-                                                    } else {
-                                                        model.session.enableBiometrics(checkNotNull(activity))
+                            if (model.section == "admin") {
+                                key(adminVisit) {
+                                    AdminScreen(model)
+                                }
+                            } else {
+                                val layout = if (model.section in setOf("home", "auditlogentries", "notifications")) {
+                                    Modifier.verticalScroll(scrollState).padding(16.dp)
+                                } else {
+                                    Modifier
+                                }
+                                Column(
+                                    Modifier.fillMaxWidth().weight(1f).then(layout),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    when (model.section) {
+                                        "products" -> ProductScreen(model.api)
+                                        "files" -> StoredFileScreen(model.api)
+                                        "users" -> UserScreen(model.api)
+                                        "roles" -> RoleScreen(model.api)
+                                        "configurationgroups" -> ConfigurationEntryScreen(model.api)
+                                        "auditlogentries" -> AuditLogsScreen(model.api)
+                                        "notifications" -> {
+                                            PushInbox(model)
+                                        }
+                                        else -> {
+                                            HomeInfo()
+                                            if (model.session.biometricEnabled || model.session.biometricAvailable()) {
+                                                HomeButton(if (model.session.biometricEnabled) "Disable biometric login" else "Enable biometric login") {
+                                                    model.run {
+                                                        if (model.session.biometricEnabled) {
+                                                            model.session.disableBiometrics(checkNotNull(activity))
+                                                        } else {
+                                                            model.session.enableBiometrics(checkNotNull(activity))
+                                                        }
                                                     }
                                                 }
                                             }
-                                        }
-                                        if (model.session.biometricEnabled) {
-                                            HomeButton("Lock app") {
-                                                model.session.lock()
-                                                model.setNotifications(false)
-                                                model.signedIn = false
-                                                model.message = ""
+                                            if (model.session.biometricEnabled) {
+                                                HomeButton("Lock app") {
+                                                    model.session.lock()
+                                                    model.setNotifications(false)
+                                                    model.signedIn = false
+                                                    model.message = ""
+                                                }
                                             }
                                         }
                                     }
@@ -294,6 +318,23 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     }
                 }
             }
+        }
+        if (model.sessionExpired && model.signedIn && !signOut) {
+            AlertDialog(
+                onDismissRequest = { model.sessionExpired = false },
+                title = { Text("Session expired") },
+                text = { Text("Sign in again to continue.") },
+                dismissButton = {
+                    OutlinedButton(onClick = { model.sessionExpired = false }) {
+                        ActionLabel("Cancel")
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !model.busy, onClick = ::signIn) {
+                        ActionLabel("Sign in")
+                    }
+                },
+            )
         }
         if (signOut) {
             AlertDialog(
@@ -311,6 +352,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 } catch (_: Exception) {
                                     // Sign-out remains available while offline.
                                 }
+                                model.sessionExpired = false
                                 val intent = model.session.logoutIntent()
                                 model.signedIn = false
                                 model.section = "home"
@@ -329,7 +371,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
 }
 
 @Composable
-private fun WorkspaceFooter(model: WorkspaceViewModel, dark: Boolean, openMenu: () -> Unit) {
+private fun WorkspaceFooter(model: WorkspaceViewModel, dark: Boolean, resetAdmin: () -> Unit, openMenu: () -> Unit) {
     Surface {
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider()
@@ -349,6 +391,9 @@ private fun WorkspaceFooter(model: WorkspaceViewModel, dark: Boolean, openMenu: 
                                 if (key == "menu") {
                                     openMenu()
                                 } else {
+                                    if (key == "admin") {
+                                        resetAdmin()
+                                    }
                                     model.section = key
                                 }
                             },

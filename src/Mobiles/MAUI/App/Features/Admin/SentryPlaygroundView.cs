@@ -5,10 +5,10 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 
 public sealed class SentryPlaygroundView : ContentView
 {
-    public SentryPlaygroundView()
+    public SentryPlaygroundView(Button back)
     {
         var content = Ui.Stack();
-        content.Add(Ui.Text("Sentry", true));
+        content.Add(Ui.ScreenHeader("Sentry", back));
         var status = Ui.Text(SentryReporting.Available ? string.Empty : "Sentry is not enabled for this build.");
         var record = Ui.Button("Record non-fatal test event", "configuration", () =>
         {
@@ -25,6 +25,7 @@ public sealed class SentryPlaygroundView : ContentView
             return Task.CompletedTask;
         });
         record.IsEnabled = SentryReporting.Available;
+        content.Add(Ui.Text("Record a handled error while keeping the app open."));
         content.Add(record);
         var crash = Ui.Button("Trigger test crash", "configuration", async () =>
         {
@@ -34,8 +35,8 @@ public sealed class SentryPlaygroundView : ContentView
             }
         }, danger: true);
         crash.IsEnabled = SentryReporting.Available;
-        content.Add(crash);
         content.Add(status);
+        content.Add(Ui.Card(Ui.Stack(Ui.Text("Test crash", true), Ui.Text("This closes the app immediately. Reopen it to send the report."), crash)));
         Content = content;
     }
 }

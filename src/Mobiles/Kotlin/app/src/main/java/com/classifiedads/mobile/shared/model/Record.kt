@@ -10,7 +10,9 @@ fun auditSnapshot(row: JSONObject): JSONObject =
         ?: runCatching { JSONObject(row.optString("log")) }.getOrDefault(JSONObject())
 
 fun apiError(status: Int, text: String): String {
-    if (status == 401) return "Session expired. Please sign out and sign in again."
+    if (status == 401) {
+        return "Session expired. Please sign in again."
+    }
     if (status == 403) return "You do not have permission for this action."
     val body = runCatching { JSONObject(text) }.getOrNull()
     if (body != null) {

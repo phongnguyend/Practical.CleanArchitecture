@@ -91,7 +91,8 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         products();
         Rect refresh = button("Refresh").getVisibleBounds();
         Rect create = button("Add new").getVisibleBounds();
-        assertEquals("Primary toolbar actions need equal widths", refresh.width(), create.width(), dp(2));
+        assertCompactAction("Refresh");
+        assertFloatingCreate("Add new");
         for (String title : new String[]{"Import", "Export CSV", "Export PDF"}) {
             Rect action = button(title).getVisibleBounds();
             assertTrue(title + " needs a full touch target", action.height() >= dp(48) - 2);
@@ -99,7 +100,8 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         }
         for (Rect bounds : new Rect[]{refresh, create}) {
             assertTrue("Toolbar buttons must fit the screen", bounds.left >= 0 && bounds.right <= device.getDisplayWidth());
-            assertTrue("Toolbar buttons need 48dp touch targets", bounds.width() >= dp(48) - 2 && bounds.height() >= dp(48) - 2);
+            int size = bounds == refresh ? 44 : 48;
+            assertTrue("Toolbar buttons need usable touch targets", bounds.width() >= dp(size) - 2 && bounds.height() >= dp(size) - 2);
         }
         int horizontalGap = Math.max(create.left - refresh.right, refresh.left - create.right);
         int verticalGap = Math.max(create.top - refresh.bottom, refresh.top - create.bottom);

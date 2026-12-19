@@ -39,7 +39,12 @@ test("native Firebase linking keeps Messaging and its App dependency consistent"
 });
 
 // Environment changes are isolated to this test process; no native SDK is loaded.
-test("Firebase is opt-in and each configured platform gets its native plugins", () => {
+test("Firebase is opt-in and each configured platform gets its native plugins", (t) => {
+  const localConfigs = new Set(["push.config.json", "sentry.config.json"].map(name => path.resolve(__dirname, "..", name)));
+  const exists = fs.existsSync;
+  t.mock.method(fs, "existsSync", file => !localConfigs.has(file) && exists(file));
+  const originalPush = process.env.PUSH_NOTIFICATIONS_ENABLED;
+  delete process.env.PUSH_NOTIFICATIONS_ENABLED;
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "firebase-config-"));
   const android = path.join(directory, "google-services.json");
   const ios = path.join(directory, "GoogleService-Info.plist");
@@ -76,6 +81,9 @@ test("Firebase is opt-in and each configured platform gets its native plugins", 
     delete process.env.CRASHLYTICS_ENABLED;
     delete process.env.FIREBASE_ANDROID_CONFIG;
     delete process.env.FIREBASE_IOS_CONFIG;
+    if (originalPush !== undefined) {
+      process.env.PUSH_NOTIFICATIONS_ENABLED = originalPush;
+    }
   }
 });
 

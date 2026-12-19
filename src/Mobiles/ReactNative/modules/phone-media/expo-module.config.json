@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.classifiedads.media.PhoneMediaModule"] },
+  "apple": { "modules": ["PhoneMediaModule"] }
+}

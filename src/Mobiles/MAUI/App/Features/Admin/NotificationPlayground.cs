@@ -28,7 +28,7 @@ public sealed class NotificationPlayground : ContentView
     private string subject = "";
     private string message = "";
 
-    public NotificationPlayground(AppServices services, string channel, Func<Task> onInboxChanged)
+    public NotificationPlayground(AppServices services, string channel, Func<Task> onInboxChanged, Button back)
     {
         this.services = services;
         this.channel = channel;
@@ -36,11 +36,12 @@ public sealed class NotificationPlayground : ContentView
         email = channel == "email";
         _forSelf = InApp || channel == "mobilepush" || WebPush;
         Content = content;
-        content.Add(Ui.Text(InApp ? "In-App" : WebPush ? "Web Push" : _forSelf ? "Mobile Push" : email ? "Email" : "SMS", true));
+        content.Add(Ui.ScreenHeader(InApp ? "In-App" : WebPush ? "Web Push" : _forSelf ? "Mobile Push" : email ? "Email" : "SMS", back,
+            Ui.Button(InApp ? "Refresh messages" : "Refresh queue", "refresh", () => Run(Refresh))));
         content.Add(Ui.Text(InApp ? "Create an unread notification in your own inbox." : WebPush ? "Queue a notification for your own subscribed browsers." : _forSelf ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
         if (!InApp)
         {
-            content.Add(status);
+            content.Add(Ui.Card(status));
         }
         if (email)
         {
@@ -82,8 +83,17 @@ public sealed class NotificationPlayground : ContentView
 
         queueButton = Ui.Button(InApp ? "Create notification" : "Queue message", "notifications", Queue);
         queueButton.IsEnabled = false;
+        queueButton.BackgroundColor = Color.FromArgb("#e0e7ff");
+        queueButton.BorderColor = Color.FromArgb("#a5b4fc");
         content.Add(queueButton);
-        content.Add(Ui.Button(InApp ? "Refresh messages" : "Refresh queue", "refresh", () => Run(Refresh)));
+        feedback.IsVisible = false;
+        feedback.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Label.Text))
+            {
+                feedback.IsVisible = !string.IsNullOrEmpty(feedback.Text);
+            }
+        };
         content.Add(feedback);
         content.Add(Ui.Text("Recent messages", true));
         content.Add(history);
@@ -159,14 +169,29 @@ public sealed class NotificationPlayground : ContentView
         var items = data.GetProperty("items");
         if (items.GetArrayLength() == 0)
         {
-            history.Add(Ui.Text(InApp ? "No notifications yet." : "No queued messages yet."));
+            history.Add(Ui.Card(Ui.Text(InApp ? "No notifications yet." : "No queued messages yet.")));
         }
 
         foreach (var item in items.EnumerateArray())
         {
-            history.Add(Ui.Stack(Ui.Text(item.GetProperty("title").GetString() ?? "", true),
-                Ui.Text(_forSelf ? "" : $"To: {item.GetProperty("recipient")}"), Ui.Text(item.GetProperty("body").GetString() ?? ""),
-                Ui.Text(InApp ? item.GetProperty("status").GetString() ?? "" : _forSelf ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}" : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}")));
+            var details = Ui.Stack();
+            var title = item.GetProperty("title").GetString();
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                details.Add(Ui.Text(title, true));
+            }
+
+            if (!_forSelf)
+            {
+                details.Add(Ui.Text($"To: {item.GetProperty("recipient")}"));
+            }
+
+            details.Add(Ui.Text(item.GetProperty("body").GetString() ?? ""));
+            var summary = InApp ? item.GetProperty("status").GetString() ?? ""
+                : _forSelf ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}"
+                : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}";
+            details.Add(Ui.Text(summary));
+            history.Add(Ui.Card(details));
         }
     }
 }

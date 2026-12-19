@@ -25,7 +25,17 @@ data class RefreshStatus(
 )
 
 class WorkspaceViewModel(application: Application) : AndroidViewModel(application) {
-    val session = Session(application)
+    var changingSession = false
+    var sessionExpired by mutableStateOf(false)
+    val session: Session = Session(application).apply {
+        onExpired = {
+            viewModelScope.launch {
+                if (this@WorkspaceViewModel.signedIn && !changingSession) {
+                    sessionExpired = true
+                }
+            }
+        }
+    }
     val api = Api(application, session)
     val push = PushNotifications(application, session, api)
     var signedIn by mutableStateOf(session.signedIn)

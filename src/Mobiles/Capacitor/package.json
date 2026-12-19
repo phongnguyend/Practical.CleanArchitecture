@@ -24,6 +24,7 @@
     "@capacitor/clipboard": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/geolocation": "^9.0.1",
     "@capacitor/ios": "^9.0.0",
     "@capacitor/share": "^9.0.0",
     "@capgo/capacitor-native-biometric": "9.0.0",

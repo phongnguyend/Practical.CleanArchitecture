@@ -21,6 +21,7 @@
     "@types/node": "^26.6.11",
     "axios": "^1.22.0",
     "bootstrap": "^5.3.9",
+    "jsqr": "1.4.0",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",

@@ -9,19 +9,18 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
     protected readonly AppServices Services;
     protected readonly Repository<T> Repository;
     protected readonly VerticalStackLayout Toolbar = Ui.Stack();
-    protected readonly VerticalStackLayout Leading = Ui.Stack();
     private readonly VerticalStackLayout records = Ui.Stack();
     private readonly Label error = Ui.Text("");
     private readonly Entry search;
     private readonly Pagination paging = new();
     private readonly Label summary = Ui.Text("");
-    private readonly Button previous, next, refresh;
+    private readonly Button previous, next, refresh, create;
     private List<T> rows = [];
     private bool loading;
     protected bool ShowImages = true;
     protected virtual bool HasHistory => false;
 
-    protected RecordPage(AppServices services, string title, string resource, string? createTitle = null)
+    protected RecordPage(AppServices services, string title, string resource, string? createTitle = null, Button? back = null)
     {
         Services = services;
         Repository = new(services.Api, resource);
@@ -36,7 +35,10 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
             Render();
         };
         refresh = Ui.Button("Refresh", "refresh", Load);
-        Toolbar.Add(Ui.Actions(refresh, Ui.Button(createTitle ?? (title == "Files" ? "Upload file" : "Add new"), title == "Files" ? "upload" : "add", () => Edit(new T()))));
+        create = Ui.FloatingCreateButton(
+            createTitle ?? (title == "Files" ? "Upload file" : "Add new"),
+            title == "Files" ? "upload" : "add",
+            () => Edit(new T()));
         previous = Ui.Button("Previous", "back", () =>
         {
             paging.Previous();
@@ -51,10 +53,12 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         });
         summary.HorizontalTextAlignment = TextAlignment.Center;
         error.TextColor = Color.FromArgb("#dc2626");
-        Content = new ScrollView
-        {
-            Content = Ui.Stack(Leading, Ui.Text(title, true), Toolbar, search, error, records, summary, Ui.Actions(previous, next))
-        };
+        var list = Ui.Stack(Ui.ScreenHeader(title, back, refresh), Toolbar, search, error, records, summary, Ui.Actions(previous, next));
+        list.Padding = new Thickness(0, 0, 0, 76);
+        var layout = new Grid();
+        layout.Add(new ScrollView { Content = list });
+        layout.Add(create);
+        Content = layout;
         Loaded += async (_, _) => await Load();
     }
 
@@ -75,7 +79,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         }
 
         loading = true;
-        refresh.IsEnabled = false;
+        refresh.IsEnabled = create.IsEnabled = false;
         previous.IsEnabled = next.IsEnabled = false;
         error.Text = "Loading...";
         try
@@ -90,7 +94,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         finally
         {
             loading = false;
-            refresh.IsEnabled = true;
+            refresh.IsEnabled = create.IsEnabled = true;
             Render();
         }
     }

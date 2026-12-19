@@ -1,13 +1,36 @@
 package com.classifiedads.mobile.flutter
 
+import com.classifiedads.calendar.PhoneCalendar
+import com.classifiedads.contacts.PhoneContacts
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import java.security.KeyStore
 
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "classifiedads/media").setMethodCallHandler { call, result ->
+            result.success(com.classifiedads.media.MediaActivity.execute(this, call.arguments as String))
+        }
+        for (feature in listOf("calendar", "contacts")) {
+            MethodChannel(messenger, "classifiedads/$feature", StandardMethodCodec.INSTANCE,
+                messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+                try {
+                    val request = call.arguments as String
+                    val json = if (feature == "calendar") {
+                        PhoneCalendar.execute(this, request)
+                    } else {
+                        PhoneContacts.execute(this, request)
+                    }
+                    result.success(json)
+                } catch (_: Exception) {
+                    result.error("device", "Could not complete the request", null)
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "classifiedads/push")
             .setMethodCallHandler { call, result ->
                 if (call.method == "createChannel") {

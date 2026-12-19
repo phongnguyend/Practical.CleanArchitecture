@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Find your current position when you tap Find my location in Playgrounds.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Take pictures, record video and scan QR codes in Media.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Record voice memos and sound for videos in Media.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Browse and manage contacts you choose to share in the Contacts playground.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>View, create, edit and delete events in the Calendar playground.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>View, create, edit and delete events in the Calendar playground.</string>
     <key>NSFaceIDUsageDescription</key>
     <string>Unlock your Classified Ads session with Face ID.</string>
     <key>FirebaseCrashlyticsCollectionEnabled</key>
