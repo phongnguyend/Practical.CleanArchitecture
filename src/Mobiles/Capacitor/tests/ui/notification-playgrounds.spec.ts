@@ -46,9 +46,13 @@ for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as c
     await expect(page.getByRole("link", { name: "Web Push" })).toHaveCount(0);
     await page.getByRole("link", { name: "Playgrounds", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Playgrounds" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Web Push" })).toHaveCount(0);
+    await page.getByRole("main").getByRole("link", { name: "Notifications", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sentry" })).toHaveCount(0);
     await page.getByRole("link", { name: inApp ? "In-App" : webPush ? "Web Push" : push ? "Mobile Push" : channel === "email" ? "Email" : "SMS", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/playgrounds/notification/${channel}$`));
-    await expect(page.getByRole("link", { name: "Back to Playgrounds" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to Notifications" })).toBeVisible();
     await expect(page.getByRole("button", { name: action })).toBeEnabled();
     await page.getByRole("button", { name: action }).click();
     await expect(page.getByRole("alert")).toHaveText(inApp || push ? "Title and message are required." : "Complete all required fields.");
@@ -90,6 +94,8 @@ for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as c
       expect(button.right).toBeLessThanOrEqual(320);
       expect(button.height).toBeGreaterThanOrEqual(48);
     }
+    await page.getByRole("link", { name: "Back to Notifications" }).click();
+    await expect(page).toHaveURL(/\/admin\/playgrounds\/notification$/);
     await page.getByRole("link", { name: "Back to Playgrounds" }).click();
     await expect(page.getByRole("heading", { name: "Playgrounds" })).toBeVisible();
     await expect(page.getByRole("button", { name: action })).toHaveCount(0);

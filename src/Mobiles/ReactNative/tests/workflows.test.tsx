@@ -149,7 +149,7 @@ test("Footer provides quick access to Home, Admin, Notifications and Menu", asyn
 test("Notifications remains a valid route without a navigation tab", async () => {
   mockSection = "notifications";
   await render(<App />);
-  await screen.findByText("Notification inbox");
+  await screen.findByRole("button", { name: "Refresh inbox" });
   expect(screen.queryByText("Live messages appear here while the app is active.")).toBeNull();
   const receive = jest.mocked(notifications).mock.calls.at(-1)![0];
   await act(async () => {

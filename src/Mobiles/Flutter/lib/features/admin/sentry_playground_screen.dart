@@ -4,14 +4,14 @@ import '../../core/diagnostics/sentry_reporting.dart';
 import '../../shared/widgets/app_theme.dart';
 import '../../shared/widgets/record_page.dart';
 
-class SentryPlayground extends StatefulWidget {
-  const SentryPlayground({super.key});
+class SentryPlaygroundScreen extends StatefulWidget {
+  const SentryPlaygroundScreen({super.key});
 
   @override
-  State<SentryPlayground> createState() => _SentryPlaygroundState();
+  State<SentryPlaygroundScreen> createState() => _SentryPlaygroundScreenState();
 }
 
-class _SentryPlaygroundState extends State<SentryPlayground> {
+class _SentryPlaygroundScreenState extends State<SentryPlaygroundScreen> {
   String status = '';
   bool busy = false;
 

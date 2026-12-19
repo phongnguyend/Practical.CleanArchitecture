@@ -1,12 +1,13 @@
 import React from "react";
 import { expect, jest, test } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import AdminScreen, { type AdminPage } from "../src/features/admin/AdminScreen";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../src/core/diagnostics/crashlytics";
 import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../src/core/diagnostics/sentry";
 import { api } from "../src/core/network/api";
-import NotificationPlaygrounds from "../src/features/admin/NotificationPlaygrounds";
+import { recordRefresh, resetRefreshStatus } from "../src/features/notifications/refreshStatus";
+import NotificationPlayground from "../src/features/admin/NotificationPlayground";
 
 jest.mock("../src/core/network/api", () => ({ api: jest.fn() }));
 jest.mock("../src/core/diagnostics/crashlytics", () => ({
@@ -29,16 +30,39 @@ async function press(name: string) {
   await fireEvent.press(screen.getByRole("button", { name }));
 }
 
+test("Diagnostics shows only the latest refresh attempt", async () => {
+  resetRefreshStatus();
+  await render(<AdminFlow />);
+  await press("Diagnostics");
+  expect(screen.getByText("SignalR")).toBeTruthy();
+  expect(screen.getByText("Disconnected")).toBeTruthy();
+  expect(screen.getByText("Waiting")).toBeTruthy();
+  await act(async () => recordRefresh("Refreshing"));
+  expect(screen.getByText("Refreshing")).toBeTruthy();
+  await act(async () => recordRefresh("Refreshed"));
+  expect(screen.getAllByText(/seconds? ago/)).toHaveLength(2);
+  await act(async () => recordRefresh("Refreshing"));
+  expect(screen.getByText("-")).toBeTruthy();
+  await act(async () => recordRefresh("Failed"));
+  expect(screen.getByText("Failed")).toBeTruthy();
+  expect(screen.queryByText("Refreshed")).toBeNull();
+  await press("Back to Admin");
+  resetRefreshStatus();
+});
+
 async function openPlayground(name: string) {
   await render(<AdminFlow />);
   await press("Playgrounds");
+  if (name !== "Crashlytics" && name !== "Sentry") {
+    await press("Notifications");
+  }
   await press(name);
 }
 
 test.each(["email", "sms"] as const)("%s playground validates fields and queues trimmed data", async (channel) => {
   jest.mocked(api).mockClear();
   jest.mocked(api).mockImplementation(async (_path, method) => method === "POST" ? { id: "queued-id" } : { provider: "Fake", items: [] });
-  await render(<NotificationPlaygrounds channel={channel} />);
+  await render(<NotificationPlayground channel={channel} />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
   await fireEvent.press(screen.getByRole("button", { name: "Queue message" }));
   expect(screen.getByText("Complete all required fields.")).toBeTruthy();
@@ -77,21 +101,29 @@ test.each(["Mobile Push", "Web Push", "In-App"])("%s validates fields and saves 
 });
 
 
-test("Admin lists playgrounds and both back buttons return to their parent", async () => {
+test("Admin lists playgrounds and back buttons return to their parent", async () => {
   jest.mocked(api).mockClear();
   jest.mocked(api).mockImplementation(async () => ({ provider: "Fake", items: [] }));
   await render(<AdminFlow />);
   expect(screen.queryByText("Web Push")).toBeNull();
   await press("Playgrounds");
   expect(api).not.toHaveBeenCalled();
-  for (const name of ["Web Push", "Mobile Push", "Email", "SMS", "Crashlytics", "Sentry"]) {
+  expect(screen.queryByText("Web Push")).toBeNull();
+  await press("Notifications");
+  expect(screen.queryByText("Crashlytics")).toBeNull();
+  expect(api).not.toHaveBeenCalled();
+  for (const name of ["Web Push", "Mobile Push", "In-App", "Email", "SMS"]) {
     await press(name);
     expect(screen.queryByText("Back to Admin")).toBeNull();
-    if (name !== "Crashlytics" && name !== "Sentry") {
-      await waitFor(() => expect(screen.getByRole("button", { name: "Queue message" })).toBeEnabled());
-    }
-    await press("Back to Playgrounds");
+    const action = name === "In-App" ? "Create notification" : "Queue message";
+    await waitFor(() => expect(screen.getByRole("button", { name: action })).toBeEnabled());
+    await press("Back to Notifications");
     expect(screen.queryByText("Queue message")).toBeNull();
+  }
+  await press("Back to Playgrounds");
+  for (const name of ["Crashlytics", "Sentry"]) {
+    await press(name);
+    await press("Back to Playgrounds");
   }
   await press("Back to Admin");
   expect(screen.getByRole("button", { name: "Playgrounds" })).toBeTruthy();

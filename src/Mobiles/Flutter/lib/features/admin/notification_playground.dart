@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 
-class NotificationPlaygrounds extends StatefulWidget {
-  const NotificationPlaygrounds({
+class NotificationPlayground extends StatefulWidget {
+  const NotificationPlayground({
     super.key,
     required this.services,
     required this.channel,
@@ -13,11 +13,11 @@ class NotificationPlaygrounds extends StatefulWidget {
   final String channel;
   final VoidCallback? onInboxChanged;
   @override
-  State<NotificationPlaygrounds> createState() =>
-      _NotificationPlaygroundsState();
+  State<NotificationPlayground> createState() =>
+      _NotificationPlaygroundState();
 }
 
-class _NotificationPlaygroundsState extends State<NotificationPlaygrounds> {
+class _NotificationPlaygroundState extends State<NotificationPlayground> {
   final from = TextEditingController(),
       recipient = TextEditingController(),
       subject = TextEditingController(),

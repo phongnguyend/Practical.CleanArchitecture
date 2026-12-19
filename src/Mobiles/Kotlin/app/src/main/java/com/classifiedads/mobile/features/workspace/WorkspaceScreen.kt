@@ -264,7 +264,6 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                     "admin" -> AdminScreen(model, scrollState)
                                     "notifications" -> {
                                         Text("Notifications", style = MaterialTheme.typography.headlineSmall)
-                                        Text(model.notificationStatus)
                                         PushInbox(model)
                                     }
                                     else -> {

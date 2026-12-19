@@ -63,7 +63,7 @@ The shared notification-hub scenario verifies connection, dismissal, and a WebSo
 
 ## Browser notifications
 
-See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Notifications → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
 
 The notification proxy requires a self-hosted Next.js Node server (development or `next start`) and a hosting ingress that supports WebSocket upgrades. A static export or serverless platform without WebSocket forwarding cannot host this path. For local E2E runs, set `NODE_EXTRA_CA_CERTS` to the PEM development certificate so Node trusts Identity Server and the notification service.
 

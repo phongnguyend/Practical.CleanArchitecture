@@ -12,7 +12,7 @@ import com.classifiedads.mobile.shared.ui.ActionLabel
 import org.json.JSONObject
 
 @Composable
-fun NotificationPlaygrounds(model: WorkspaceViewModel, channel: String) {
+fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
     val webPush = channel == "webpush"
     val inApp = channel == "inapp"
     val forSelf = inApp || channel == "mobilepush" || webPush

@@ -181,6 +181,8 @@ class AppServices {
 
   Future<String>? _refreshing;
   HubConnection? _hub;
+
+  String get signalRStatus => (_hub?.state ?? HubConnectionState.Disconnected).name;
   Timer? _retry;
   bool get signedIn => _session != null;
   Future<void> restore() async {
@@ -382,12 +384,11 @@ class AppServices {
     );
   }
 
-  Future<void> startNotifications(
-    void Function(String) received, {
-    void Function(String)? status,
-  }) async {
+  Future<void> startNotifications(void Function(String) received) async {
     await stopNotifications();
-    if (!signedIn) return;
+    if (!signedIn) {
+      return;
+    }
     final connection = HubConnectionBuilder()
         .withUrl(
           AppConfig.hub,
@@ -406,13 +407,10 @@ class AppServices {
       try {
         if (identical(_hub, connection) &&
             connection.state == HubConnectionState.Disconnected) {
-          {
-            await connection.start();
-            status?.call('Connected to NotificationHub');
-          }
+          await connection.start();
         }
       } catch (_) {
-        status?.call('Cannot connect to NotificationHub. Retrying…');
+        // The existing retry timer will attempt to reconnect.
       }
     }
 

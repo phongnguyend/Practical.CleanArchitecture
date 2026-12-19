@@ -8,12 +8,12 @@ using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Web.ExceptionHandlers;
 using ClassifiedAds.Services.Notification;
 using ClassifiedAds.Services.Notification.ConfigurationOptions;
-using ClassifiedAds.Services.Notification.HostedServices;
 using ClassifiedAds.Services.Notification.Hubs;
 using ClassifiedAds.Services.Notification.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -52,6 +52,8 @@ services.AddEndpointsApiExplorer();
 services.AddAuthorization();
 
 services.AddSignalR();
+services.AddSingleton<IUserIdProvider, NotificationUserIdProvider>();
+services.AddScoped<NotificationHubService>();
 
 services.AddCors(options =>
 {
@@ -164,8 +166,6 @@ services.AddSwaggerGen(setupAction =>
         },
     });
 });
-
-services.AddHostedService<PushNotificationHostedService>();
 
 // Configure the HTTP request pipeline.
 var app = builder.Build();

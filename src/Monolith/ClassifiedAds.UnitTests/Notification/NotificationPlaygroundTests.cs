@@ -2,11 +2,14 @@ using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.Infrastructure.Notification;
 using ClassifiedAds.Persistence;
 using ClassifiedAds.WebAPI.Endpoints;
+using ClassifiedAds.WebAPI.Hubs;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using System;
 using System.Security.Claims;
 using System.Threading;
@@ -19,12 +22,26 @@ public sealed class NotificationPlaygroundTests
 {
     private static readonly ClaimsPrincipal User = new(new ClaimsIdentity(new[] { new Claim("sub", "test-user") }, "test"));
 
+    private readonly Mock<IHubClients> _clients = new();
+
+    private NotificationHubService CreateHub()
+    {
+        var hub = new Mock<IHubContext<NotificationHub>>();
+        hub.SetupGet(context => context.Clients).Returns(_clients.Object);
+        return new NotificationHubService(hub.Object, NullLogger<NotificationHubService>.Instance);
+    }
+
     [Fact]
-    public async Task InAppCreatesOnlyAnUnreadInboxRecordForTheCaller()
+    public async Task InAppSavesAnUnreadRecordAndNotifiesOnlyTheCaller()
     {
         using var fixture = new Fixture();
         var inbox = new NotificationStore(fixture.Context);
-        var result = await NotificationPlaygroundEndpoints.CreateInApp(new CreateInAppRequest(" Title ", " Body "), User, inbox, CancellationToken.None);
+        var client = new Mock<IClientProxy>();
+        _clients.Setup(clients => clients.User("test-user")).Returns(client.Object);
+        var result = await NotificationPlaygroundEndpoints.CreateInApp(new CreateInAppRequest(" Title ", " Body "), User, inbox, CreateHub(), CancellationToken.None);
+        _clients.Verify(clients => clients.User("test-user"), Times.Once);
+        client.Verify(proxy => proxy.SendCoreAsync("ReceiveMessage", new object[] { "Title: Body" }, CancellationToken.None), Times.Once);
+        _clients.VerifyNoOtherCalls();
         Assert.Equal(200, ((IStatusCodeHttpResult)result).StatusCode);
         var message = await inbox.Messages.AsNoTracking().SingleAsync();
         Assert.Equal("test-user", message.UserId);
@@ -37,18 +54,37 @@ public sealed class NotificationPlaygroundTests
     }
 
     [Fact]
+    public async Task InAppRetainsTheSavedMessageWhenSignalRDeliveryFails()
+    {
+        using var fixture = new Fixture();
+        var inbox = new NotificationStore(fixture.Context);
+        var user = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, "fallback") }, "test"));
+        var client = new Mock<IClientProxy>();
+        client.Setup(proxy => proxy.SendCoreAsync("ReceiveMessage", It.IsAny<object[]>(), CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Hub unavailable"));
+        _clients.Setup(clients => clients.User("fallback")).Returns(client.Object);
+
+        var result = await NotificationPlaygroundEndpoints.CreateInApp(new CreateInAppRequest("Title", "Body"), user, inbox, CreateHub(), CancellationToken.None);
+
+        Assert.Equal(200, ((IStatusCodeHttpResult)result).StatusCode);
+        Assert.Equal("fallback", (await inbox.Messages.AsNoTracking().SingleAsync()).UserId);
+        _clients.Verify(clients => clients.User("fallback"), Times.Once);
+    }
+
+    [Fact]
     public async Task InAppRejectsInvalidMessagesAndMissingUser()
     {
         using var fixture = new Fixture();
         var inbox = new NotificationStore(fixture.Context);
         var request = new CreateInAppRequest("Title", "Body");
-        Assert.IsType<ForbidHttpResult>(await NotificationPlaygroundEndpoints.CreateInApp(request, new ClaimsPrincipal(), inbox, CancellationToken.None));
+        Assert.IsType<ForbidHttpResult>(await NotificationPlaygroundEndpoints.CreateInApp(request, new ClaimsPrincipal(), inbox, CreateHub(), CancellationToken.None));
         foreach (var invalid in new[] { request with { Title = " " }, request with { Body = " " }, request with { Title = new string('x', 101) }, request with { Body = new string('x', 501) } })
         {
-            var result = await NotificationPlaygroundEndpoints.CreateInApp(invalid, User, inbox, CancellationToken.None);
+            var result = await NotificationPlaygroundEndpoints.CreateInApp(invalid, User, inbox, CreateHub(), CancellationToken.None);
             Assert.Equal(400, ((IStatusCodeHttpResult)result).StatusCode);
         }
 
+        _clients.VerifyNoOtherCalls();
         Assert.False(await inbox.Messages.AnyAsync());
     }
 

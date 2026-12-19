@@ -4,14 +4,16 @@ import '../../core/diagnostics/crashlytics_reporting.dart';
 import '../../shared/widgets/app_theme.dart';
 import '../../shared/widgets/record_page.dart';
 
-class CrashlyticsPlayground extends StatefulWidget {
-  const CrashlyticsPlayground({super.key});
+class CrashlyticsPlaygroundScreen extends StatefulWidget {
+  const CrashlyticsPlaygroundScreen({super.key});
 
   @override
-  State<CrashlyticsPlayground> createState() => _CrashlyticsPlaygroundState();
+  State<CrashlyticsPlaygroundScreen> createState() =>
+      _CrashlyticsPlaygroundScreenState();
 }
 
-class _CrashlyticsPlaygroundState extends State<CrashlyticsPlayground> {
+class _CrashlyticsPlaygroundScreenState
+    extends State<CrashlyticsPlaygroundScreen> {
   String status = '';
   bool busy = false;
 

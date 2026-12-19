@@ -34,7 +34,6 @@ export default function PushInbox() {
     void pushApi("status").then((status) => setTesting(status.allowTestMessages)).catch(() => undefined);
   }, []);
   return <section className="mb-4">
-    <h2>Notification inbox</h2>
     {!pushConfigured() && <p>Push notifications are not configured for this build.</p>}
     <div className="d-grid gap-2 mb-3">
       <button className="btn btn-primary" disabled={busy || !pushConfigured()} onClick={() => void run(enablePush)}><ActionIcon action="notification" />Enable notifications</button>

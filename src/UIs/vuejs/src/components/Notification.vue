@@ -9,6 +9,7 @@ import { HubConnectionBuilder } from "@microsoft/signalr";
 import ToastContainer from "./Toast/ToastContainer.vue";
 import { toast } from "./Toast/toast";
 
+import { signalRStatus } from "../notificationRefresh";
 import authService from "../auth/authService";
 import env from "../../environments";
 
@@ -26,17 +27,33 @@ onMounted(() => {
   let disposed = false;
   cleanup = () => {
     disposed = true;
+    signalRStatus.value = "Disconnected";
     void connection.stop();
   };
+  const updateStatus = () => {
+    if (!disposed) {
+      signalRStatus.value = connection.state;
+    }
+  };
+  connection.onreconnecting(updateStatus);
+  connection.onreconnected(updateStatus);
+  connection.onclose(updateStatus);
+  signalRStatus.value = "Connecting";
   connection.start().then(
     function () {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
+      updateStatus();
       toast.success("Connected to NotificationHub", {
         duration: 2000,
       });
     },
     function () {
-      if (disposed) return;
+      if (disposed) {
+        return;
+      }
+      updateStatus();
       toast.error(
         "Cannot connect to NotificationHub: " +
           env.ResourceServer.NotificationEndpoint,

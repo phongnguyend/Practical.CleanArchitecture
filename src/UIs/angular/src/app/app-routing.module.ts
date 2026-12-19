@@ -1,6 +1,9 @@
 import { OpenNotificationComponent } from "./notifications/open-notification.component";
 import { NotificationsComponent } from "./notifications/notifications.component";
+import { DiagnosticsComponent } from "./admin/diagnostics.component";
 import { AdminComponent } from "./admin/admin.component";
+import { PlaygroundsComponent } from "./admin/playgrounds.component";
+import { NotificationPlaygroundsComponent } from "./admin/notification-playgrounds.component";
 import { Routes } from "@angular/router";
 import { WelcomeComponent } from "./core/welcome.component";
 import { OidcLoginRedirect } from "./auth/oidc-login-redirect.component";
@@ -34,14 +37,27 @@ import { AuditLogListComponent } from "./auditlogs/audit-log-list.component";
 export const routes: Routes = [
   { path: "notifications/open/:deliveryId", component: OpenNotificationComponent },
   { path: "notifications", component: NotificationsComponent },
-  { path: "admin", redirectTo: "admin/playgrounds/notification/web-push", pathMatch: "full" },
-  { path: "admin/playgrounds", redirectTo: "admin/playgrounds/notification/web-push", pathMatch: "full" },
-  { path: "admin/playgrounds/notification", redirectTo: "admin/playgrounds/notification/web-push", pathMatch: "full" },
-  { path: "admin/playgrounds/notification/email", component: AdminComponent, data: { view: "email" } },
-  { path: "admin/playgrounds/notification/sms", component: AdminComponent, data: { view: "sms" } },
-  { path: "admin/playgrounds/notification/mobile-push", component: AdminComponent, data: { view: "mobilepush" } },
-  { path: "admin/playgrounds/notification/in-app", component: AdminComponent, data: { view: "inapp" } },
-  { path: "admin/playgrounds/notification/web-push", component: AdminComponent, data: { view: "webpush" } },
+  {
+    path: "admin",
+    component: AdminComponent,
+    children: [
+      { path: "diagnostics", component: DiagnosticsComponent },
+      { path: "", redirectTo: "playgrounds/notification/web-push", pathMatch: "full" },
+      {
+        path: "playgrounds",
+        component: PlaygroundsComponent,
+        children: [
+          { path: "", redirectTo: "notification/web-push", pathMatch: "full" },
+          { path: "notification", redirectTo: "notification/web-push", pathMatch: "full" },
+          { path: "notification/web-push", component: NotificationPlaygroundsComponent, data: { channel: "webpush" } },
+          { path: "notification/mobile-push", component: NotificationPlaygroundsComponent, data: { channel: "mobilepush" } },
+          { path: "notification/in-app", component: NotificationPlaygroundsComponent, data: { channel: "inapp" } },
+          { path: "notification/email", component: NotificationPlaygroundsComponent, data: { channel: "email" } },
+          { path: "notification/sms", component: NotificationPlaygroundsComponent, data: { channel: "sms" } },
+        ],
+      },
+    ],
+  },
   { path: "welcome", component: WelcomeComponent },
   { path: "oidc-login-redirect", component: OidcLoginRedirect },
 

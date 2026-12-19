@@ -18,14 +18,21 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         assertNull("Admin shows only its own actions", find("Web Push"));
         click("Playgrounds");
         awaitLabel("Back to Admin");
-        awaitLabel("Web Push");
+        waitFor("Notifications in Playgrounds", () -> notificationsMenuButton() != null);
+        assertNull("Channels belong in the Notifications menu", find("Web Push"));
         assertNull("Choose a playground before loading a queue", find("Queue message"));
+    }
+
+    private void openNotificationPlaygrounds() {
+        openPlaygrounds();
+        openNotificationsMenu();
+        assertNull("Diagnostics stay on Playgrounds", find("Crashlytics"));
     }
 
     private void backToPlaygrounds() {
         click("Back to Playgrounds");
         awaitLabel("Back to Admin");
-        awaitLabel("Web Push");
+        waitFor("Notifications in Playgrounds", () -> notificationsMenuButton() != null);
         assertNull("Leaving a playground removes its actions", find("Queue message"));
     }
 
@@ -144,27 +151,56 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     @Test
+    public void diagnosticsShowsNotificationRefresh() {
+        navigate("Admin");
+        click("Diagnostics");
+        awaitLabel("Notification refresh");
+        awaitLabel("Last refresh status");
+        awaitLabel("Refreshed");
+        awaitLabel("Last refresh started at");
+        awaitLabel("Last refresh finished at");
+        scrollToText("SignalR");
+        awaitLabel("Connection status");
+        scrollToText("Connected");
+        awaitLabel("Connected");
+        if (find("Back to Admin") == null) {
+            int x = device.getDisplayWidth() / 2;
+            int height = device.getDisplayHeight();
+            device.swipe(x, height / 3, x, height * 3 / 4, 30);
+        }
+        click("Back to Admin");
+        awaitLabel("Playgrounds");
+    }
+
+    @Test
     public void playgroundsReturnToAdmin() {
         openPlaygrounds();
         capture("playgrounds");
         click("Back to Admin");
         // Both screens show "Playgrounds" while the list is being dismissed.
         waitFor("Admin replaces the playground list", () ->
-            find("Back to Admin") == null && find("Mobile Push") == null && find("Playgrounds") != null);
+            find("Back to Admin") == null && notificationsMenuButton() == null && find("Playgrounds") != null);
         capture("admin");
     }
 
     @Test
     public void notificationPlaygroundsReturnToList() {
-        openPlaygrounds();
+        openNotificationPlaygrounds();
         for (String channel : new String[] { "Web Push", "Mobile Push", "In-App", "Email", "SMS" }) {
             scrollToControl(channel);
             click(channel);
-            awaitLabel("Back to Playgrounds");
+            awaitLabel("Back to Notifications");
             awaitLabel((channel.equals("Mobile Push") || channel.equals("Web Push") || channel.equals("In-App")) ? "Title" : channel.equals("Email") ? "From" : "Phone number");
             assertNull("Individual playground hides the parent menu", find("Back to Admin"));
-            backToPlaygrounds();
+            click("Back to Notifications");
+            awaitLabel("Back to Playgrounds");
+            awaitLabel("Web Push");
+            assertNull("Channel form closes", find("Back to Notifications"));
         }
+        backToPlaygrounds();
+        // The footer bell opens the inbox even when Playgrounds also lists Notifications.
+        click("Notifications");
+        awaitLabel("Refresh inbox");
     }
 
     @Test
@@ -178,7 +214,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private void messagePlayground(String channel, String firstField) {
-        openPlaygrounds();
+        openNotificationPlaygrounds();
         click(channel);
         awaitLabel(firstField);
         scrollToPageAction("Queue message");
@@ -213,7 +249,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         Assume.assumeTrue("Enable with -IncludePushDelivery; sends to the signed-in user's subscribed browsers",
             "true".equals(InstrumentationRegistry.getArguments().getString("includePushDelivery")));
         String title = "Mobile Web Push test " + InstrumentationRegistry.getArguments().getString("runId", "manual");
-        openPlaygrounds();
+        openNotificationPlaygrounds();
         click("Web Push");
         awaitLabel("Title");
         enterText(0, title);
@@ -230,7 +266,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
 
     @Test
     public void inAppPlaygroundNavigationAndValidation() {
-        openPlaygrounds();
+        openNotificationPlaygrounds();
         scrollToControl("In-App");
         click("In-App");
         awaitLabel("Title");
@@ -245,7 +281,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private void pushPlayground(String channel) {
-        openPlaygrounds();
+        openNotificationPlaygrounds();
         click(channel);
         awaitLabel("Title");
         scrollToPageAction("Queue message");

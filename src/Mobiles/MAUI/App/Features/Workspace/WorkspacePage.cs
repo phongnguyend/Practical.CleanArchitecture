@@ -33,7 +33,7 @@ public sealed class WorkspacePage : ContentPage
     private readonly Toast toast = new();
     private readonly VerticalStackLayout header = Ui.Stack();
     private readonly Dictionary<string, Button> navigationButtons = new();
-    private Label clock = Ui.Text(""), status = Ui.Text("Disconnected");
+    private Label clock = Ui.Text("");
     private IDispatcherTimer? timer;
     private bool initialized;
     private readonly Label _unreadBadgeText = new()
@@ -53,6 +53,7 @@ public sealed class WorkspacePage : ContentPage
         InputTransparent = true,
         IsVisible = false,
     };
+    private readonly NotificationRefreshStatus _refreshStatus = new();
     private DateTime _lastInboxRefresh;
     private CancellationTokenSource? _unreadRequest;
 
@@ -67,6 +68,7 @@ public sealed class WorkspacePage : ContentPage
         _unreadRequest?.Cancel();
         _unreadRequest = request;
         _lastInboxRefresh = DateTime.UtcNow;
+        _refreshStatus.Start();
         try
         {
             var result = await services.Api.Get<System.Text.Json.JsonElement>("notifications/unread-count", request.Token);
@@ -75,12 +77,16 @@ public sealed class WorkspacePage : ContentPage
                 var count = result.GetProperty("unreadCount").GetInt32();
                 _unreadBadgeText.Text = count > 99 ? "99+" : count.ToString();
                 _unreadBadge.IsVisible = count > 0;
+                _refreshStatus.Finish(success: true);
                 SemanticProperties.SetDescription(_unreadBadgeText, $"{count} unread notifications");
             }
         }
         catch
         {
-            // Keep the last count if canceled or offline.
+            if (services.SignedIn && !request.IsCancellationRequested)
+            {
+                _refreshStatus.Finish(success: false);
+            }
         }
         finally
         {
@@ -133,7 +139,6 @@ public sealed class WorkspacePage : ContentPage
             ShowToast("You have a new notification.");
             _ = RefreshUnread();
         };
-        services.NotificationStatusChanged += UpdateNotificationStatus;
         services.MessageReceived += ShowToast;
         Loaded += async (_, _) =>
         {
@@ -360,7 +365,7 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
         navigation.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         navigation.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread()))));
+        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread(), _refreshStatus))));
         foreach (var button in navigation.Children.OfType<Button>())
         {
             navigationButtons.Add(button.Text, button);
@@ -391,6 +396,7 @@ public sealed class WorkspacePage : ContentPage
             try
             {
                 await services.Logout();
+                _refreshStatus.Reset();
             }
             finally
             {
@@ -453,7 +459,7 @@ public sealed class WorkspacePage : ContentPage
         var active = title is "Home" or "Admin" or "Notifications" ? title : "Menu";
         AddAction("Home", "M3,11 L12,3 21,11 M5,10 L5,21 10,21 10,15 14,15 14,21 19,21 19,10", Home);
         AddAction("Admin", "M4,6 H20 M4,12 H20 M4,18 H20 M8,3 V9 M16,9 V15 M10,15 V21",
-            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread())));
+            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread(), _refreshStatus)));
         AddAction("Notifications", "M5,17 L7,14 V8 Q12,-1 17,8 V14 L19,17 Z M10,20 Q12,23 14,20", Notifications);
         AddAction("Menu", "M2,5 H22 M2,12 H22 M2,19 H22", () => SetMenu(true));
 
@@ -555,10 +561,9 @@ public sealed class WorkspacePage : ContentPage
     private void Notifications()
     {
         SelectNavigation("Notifications");
-        status = Ui.Text(services.Status);
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), status, new PushInbox(services, () => RefreshUnread()))
+            Content = Ui.Stack(Ui.Text("Notifications", true), new PushInbox(services, () => RefreshUnread()))
         };
     }
 
@@ -568,11 +573,6 @@ public sealed class WorkspacePage : ContentPage
         {
             await toast.Show(message);
         }
-    }
-
-    private void UpdateNotificationStatus()
-    {
-        status.Text = services.Status;
     }
 
     private async Task Theme()
@@ -624,10 +624,8 @@ public sealed class WorkspacePage : ContentPage
             Preferences.Set("api", api);
             Preferences.Set("authority", authority);
             Preferences.Set("hub", hub);
-            services.NotificationStatusChanged -= UpdateNotificationStatus;
             services.MessageReceived -= ShowToast;
             services = new AppServices();
-            services.NotificationStatusChanged += UpdateNotificationStatus;
             services.MessageReceived += ShowToast;
             return Task.FromResult(true);
         });

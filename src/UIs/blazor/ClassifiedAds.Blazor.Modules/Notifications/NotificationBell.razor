@@ -51,18 +51,23 @@
         using var request = new CancellationTokenSource();
         _request?.Cancel();
         _request = request;
+        InboxState.RefreshStatus.Start();
         try
         {
             var result = await Service.CountAsync(request.Token);
             if (!_disposed && !request.IsCancellationRequested)
             {
                 _count = result.GetProperty("unreadCount").GetInt32();
+                InboxState.RefreshStatus.Finish(success: true);
                 StateHasChanged();
             }
         }
         catch
         {
-            // Keep the last count if canceled or offline.
+            if (!_disposed && !request.IsCancellationRequested)
+            {
+                InboxState.RefreshStatus.Finish(success: false);
+            }
         }
         finally
         {
@@ -79,5 +84,6 @@
         _timer?.Dispose();
         _request?.Cancel();
         InboxState.Changed -= Changed;
+        InboxState.RefreshStatus.Reset();
     }
 }

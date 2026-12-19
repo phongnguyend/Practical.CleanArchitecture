@@ -1,5 +1,5 @@
-import Admin from "@/containers/Admin/Admin";
+import NotificationPlaygrounds from "@/containers/Admin/NotificationPlaygrounds";
 
 export default function Page() {
-  return <Admin view="email" />;
+  return <NotificationPlaygrounds channel="email" />;
 }

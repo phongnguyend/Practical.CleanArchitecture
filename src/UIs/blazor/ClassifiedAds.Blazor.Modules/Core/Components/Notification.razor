@@ -1,10 +1,12 @@
+@using ClassifiedAds.Blazor.Modules.Notifications
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.Extensions.Configuration
 @using System
 @using System.Collections.Generic
 @using System.Threading
 @using System.Threading.Tasks
-@using Microsoft.AspNetCore.SignalR.Client
-@using Microsoft.Extensions.Configuration
 @implements IAsyncDisposable
+@inject NotificationInboxState InboxState
 @inject IConfiguration Configuration
 @inject ITokenManager TokenManager
 
@@ -43,6 +45,7 @@
                 .WithUrl(endpoint, options => options.AccessTokenProvider = GetAccessToken)
                 .WithAutomaticReconnect()
                 .Build();
+            InboxState.NotificationHub = _connection;
             _connection.On<string>("ReceiveMessage", message => ShowToast("info", "Received Message from NotificationHub: " + message));
             _connection.Reconnecting += error => ShowToast("error", "Connection to NotificationHub lost. Reconnecting...");
             _connection.Reconnected += id => ShowToast("success", "Connected to NotificationHub");
@@ -158,6 +161,11 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        if (InboxState.NotificationHub == _connection)
+        {
+            InboxState.NotificationHub = null;
+        }
+
         _lifetime.Cancel();
         if (_connecting != null)
         {

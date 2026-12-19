@@ -48,7 +48,6 @@ export default function PushInbox({ onChanged }: { onChanged: () => void }) {
   }, [page]);
   useEffect(() => { void api("notifications/status").then((status) => setTesting(status.allowTestMessages)).catch(() => undefined); }, []);
   return <View style={s.card}>
-    <Text style={s.heading}>Notification inbox</Text>
     {!pushConfigured() && <Text style={s.text}>Push notifications are not configured for this build.</Text>}
     <Button title="Enable notifications" icon="Notifications" disabled={busy || !pushConfigured()} onPress={() => void run(enablePush)} />
     <Button title="Disable notifications" icon="Close" disabled={busy || !pushConfigured()} onPress={() => void run(disablePush)} />

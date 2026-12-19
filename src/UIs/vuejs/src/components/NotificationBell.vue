@@ -6,6 +6,7 @@
 </template>
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { recordRefresh, resetRefreshStatus } from "../notificationRefresh";
 import { notificationApi } from "../notifications";
 import ActionIcon from "./ActionIcon.vue";
 const unreadCountIntervalMs = 30_000;
@@ -21,13 +22,17 @@ async function refreshCount(fromTimer = false) {
   current?.abort();
   const request = new AbortController();
   current = request;
+  recordRefresh("Refreshing");
   try {
     const { data } = await notificationApi.get<{ unreadCount: number }>("unread-count", { signal: request.signal });
     if (!request.signal.aborted) {
       count.value = data.unreadCount;
+      recordRefresh("Refreshed");
     }
   } catch {
-    // Keep the last count if canceled or offline.
+    if (!request.signal.aborted) {
+      recordRefresh("Failed");
+    }
   } finally {
     if (current === request) {
       current = undefined;
@@ -43,6 +48,7 @@ onMounted(() => {
 });
 onUnmounted(() => {
   active = false;
+  resetRefreshStatus();
   current?.abort();
   clearInterval(timer);
   window.removeEventListener("notifications-changed", refresh);

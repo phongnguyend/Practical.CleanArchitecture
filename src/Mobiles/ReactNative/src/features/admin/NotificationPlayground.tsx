@@ -4,7 +4,7 @@ import { api } from "../../core/network/api";
 import { Button, useStyles } from "../../shared/ui/ui";
 
 type Queue = { deviceCount?: number; provider: string; items: { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number }[] };
-export default function NotificationPlaygrounds({ channel, onInboxChanged }: { onInboxChanged?: () => void; channel: "mobilepush" | "webpush" | "inapp" | "email" | "sms" }) {
+export default function NotificationPlayground({ channel, onInboxChanged }: { onInboxChanged?: () => void; channel: "mobilepush" | "webpush" | "inapp" | "email" | "sms" }) {
   const s = useStyles();
   const webPush = channel === "webpush";
   const inApp = channel === "inapp";

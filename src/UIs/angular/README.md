@@ -87,6 +87,6 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 
 ## Browser notifications
 
-See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Notifications → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
 
 Angular 22.3 requires TypeScript 6.0; keep its compiler within that supported range. The build-tool overrides pin patched `http-proxy-middleware` and `terser` releases until Angular updates its pinned dependencies.

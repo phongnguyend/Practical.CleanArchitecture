@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
 
 test('unread badge stays inside the bell and clear of the theme switcher', async ({ app, page }) => {
-  const bell = page.getByRole('link', { name: 'Notifications', exact: true });
+  const bell = app.nav.getByRole('link', { name: 'Notifications', exact: true });
   const badge = bell.locator('.badge');
   const icon = bell.locator('svg, .action-icon');
   const theme = page.getByLabel(/Choose appearance/);
@@ -50,7 +50,7 @@ test('unread badge stays inside the bell and clear of the theme switcher', async
 });
 
 test('notification bell opens the shared inbox', async ({ app, page }) => {
-  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  await app.nav.getByRole('link', { name: 'Notifications', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh inbox', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Refresh inbox', exact: true }).click();
@@ -71,9 +71,9 @@ queueTest('In-App playground saves a notification to the current inbox', async (
   await page.getByLabel('Message', { exact: true }).fill('Inbox only');
   await create.click();
   await expect(page.getByText('Notification created.', { exact: true })).toBeVisible();
-  await expect(page.locator('article').filter({ hasText: title })).toContainText('Unread');
-  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
-  const message = page.locator('article').filter({ hasText: title });
+  await expect(page.locator('main article').filter({ hasText: title })).toContainText('Unread');
+  await app.nav.getByRole('link', { name: 'Notifications', exact: true }).click();
+  const message = page.locator('main article').filter({ hasText: title });
   await message.getByRole('button', { name: 'Mark as read' }).click();
   await expect(message.getByText('Read', { exact: true })).toBeVisible();
 });
@@ -88,7 +88,7 @@ queueTest('playground message appears in inbox and can be marked read', async ({
   await page.getByLabel('Message', { exact: true }).fill('Shared inbox verification.');
   await page.getByRole('button', { name: 'Queue message', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Message queued. ID:' })).toBeVisible();
-  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  await app.nav.getByRole('link', { name: 'Notifications', exact: true }).click();
   const message = page.locator('article').filter({ hasText: title });
   await expect(message.getByText('Unread', { exact: true })).toBeVisible();
   await message.getByRole('button', { name: 'Mark as read', exact: true }).click();

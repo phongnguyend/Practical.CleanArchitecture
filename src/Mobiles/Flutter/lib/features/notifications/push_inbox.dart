@@ -73,8 +73,6 @@ class _PushInboxState extends State<PushInbox> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Notification inbox', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 12),
       if (!pushConfigured)
         const Text('Push notifications are not configured for this build.'),
       button(

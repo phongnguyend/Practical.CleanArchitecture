@@ -1,11 +1,11 @@
-@page "/admin/playgrounds"
-@page "/admin/playgrounds/notification"
-@attribute [Authorize]
-@inject NavigationManager Navigation
+<nav aria-label="Playground sections" class="nav nav-tabs mb-3">
+    <a href="/admin/playgrounds/notification" class="nav-link active" aria-current="page">
+        <ActionIcon Name="bell" /> Notifications
+    </a>
+</nav>
+@ChildContent
 
 @code {
-    protected override void OnInitialized()
-    {
-        Navigation.NavigateTo("admin/playgrounds/notification/web-push", replace: true);
-    }
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
 }

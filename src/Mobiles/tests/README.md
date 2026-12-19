@@ -120,7 +120,7 @@ Enroll an Android emulator fingerprint and sign in normally in each app before r
 This covers enabling protection, manual locking, cancelling and retrying unlock, background locking, cold-start locking, and disabling protection. A successful run leaves biometrics disabled so the normal authenticated suite can run. If a test fails after enrollment, unlock and disable biometric login before rerunning. The `-Fingerprint` number matches Extended controls (Finger 1 through Finger 10). The runner maps it to the emulator console ID; for fingerprints enrolled directly through the console, supply the raw ID with `-FingerprintId`.
 # Mobile push playground coverage
 
-The shared `Admin` feature checks the **Admin** footer shortcut, **Admin → Playgrounds → Mobile Push / Web Push / Email / SMS**, both levels of Back navigation, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all four channels' payloads without contacting a delivery provider.
+The shared `Admin` feature checks the **Admin** footer shortcut, **Admin → Playgrounds → Notifications → Mobile Push / Web Push / In-App / Email / SMS**, all three levels of Back navigation, required fields, queue refresh, and recent-message history for all five apps. It does not send a message. The `Notifications` feature checks the disabled-configuration explanation and inbox refresh. React Native and Flutter component tests also verify all five channels' payloads without contacting a delivery provider.
 
 ```powershell
 ./Run-UiTests.ps1 -App All -Feature Admin

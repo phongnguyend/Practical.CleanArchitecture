@@ -1,0 +1,47 @@
+@page "/admin/diagnostics"
+@attribute [Authorize]
+@using ClassifiedAds.Blazor.Modules.Notifications
+@implements IDisposable
+@inject NotificationInboxState InboxState
+
+<AdminTabs>
+    <h1>Diagnostics</h1>
+    <section aria-label="Notification refresh" class="border-top mt-3 pt-3">
+        <h2 class="h5">Notification refresh</h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Last refresh status</dt>
+            <dd class="col-sm-8" role="status">@Refresh.Status</dd>
+            <dt class="col-sm-4">Last refresh started at</dt>
+            <dd class="col-sm-8" title="@NotificationRefreshStatus.Timestamp(Refresh.StartedAt)">@(NotificationRefreshStatus.TimeAgo(Refresh.StartedAt))</dd>
+            <dt class="col-sm-4">Last refresh finished at</dt>
+            <dd class="col-sm-8" title="@NotificationRefreshStatus.Timestamp(Refresh.FinishedAt)">@(NotificationRefreshStatus.TimeAgo(Refresh.FinishedAt, "-"))</dd>
+        </dl>
+    </section>
+    <section aria-label="SignalR" class="border-top mt-3 pt-3">
+        <h2 class="h5">SignalR</h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Connection status</dt>
+            <dd class="col-sm-8" role="status">@InboxState.SignalRStatus</dd>
+        </dl>
+    </section>
+</AdminTabs>
+
+@code {
+    private NotificationRefreshStatus Refresh => InboxState.RefreshStatus;
+
+    private System.Threading.Timer _timer;
+
+    protected override void OnInitialized()
+    {
+        Refresh.Changed += OnChanged;
+        _timer = new System.Threading.Timer(_ => OnChanged(), null, 1000, 1000);
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Refresh.Changed -= OnChanged;
+        _timer?.Dispose();
+    }
+}

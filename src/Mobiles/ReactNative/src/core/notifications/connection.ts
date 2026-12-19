@@ -16,28 +16,24 @@ export function notifications(
   );
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const start = () => {
-    void connection
-      .start()
-      .then(() => {
-        if (!stopped) onStatus("Connected to NotificationHub");
-      })
-      .catch(() => {
-        if (!stopped) {
-          onStatus("Cannot connect to NotificationHub. Retrying…");
-          timer = setTimeout(start, 10000);
-        }
-      });
+  const updateStatus = () => {
+    if (!stopped) {
+      onStatus(connection.state);
+    }
   };
-  connection.onclose(() => {
-    if (!stopped) timer = setTimeout(start, 10000);
-  });
-  connection.onreconnecting(() => {
-    if (!stopped) onStatus("Reconnecting…");
-  });
-  connection.onreconnected(() => {
-    if (!stopped) onStatus("Connected to NotificationHub");
-  });
+  const retry = () => {
+    if (!stopped) {
+      updateStatus();
+      timer = setTimeout(start, 10000);
+    }
+  };
+  function start() {
+    onStatus("Connecting");
+    void connection.start().then(updateStatus, retry);
+  }
+  connection.onclose(retry);
+  connection.onreconnecting(updateStatus);
+  connection.onreconnected(updateStatus);
   start();
   return () => {
     stopped = true;

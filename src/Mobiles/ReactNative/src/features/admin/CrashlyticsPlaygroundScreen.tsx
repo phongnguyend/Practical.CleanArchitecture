@@ -3,7 +3,7 @@ import { Alert, Text, View } from "react-native";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
 import { Button, useStyles } from "../../shared/ui/ui";
 
-export default function CrashlyticsPlayground() {
+export default function CrashlyticsPlaygroundScreen() {
   const s = useStyles();
   const available = crashlyticsAvailable();
   const [status, setStatus] = useState("");

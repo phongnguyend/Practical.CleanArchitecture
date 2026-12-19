@@ -1,5 +1,6 @@
 import '../../core/services/push_notifications.dart';
 import '../notifications/push_inbox.dart';
+import '../notifications/refresh_status.dart';
 import '../admin/admin_screen.dart';
 
 import 'dart:async';
@@ -45,9 +46,10 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
-  String section = 'home', error = '', status = 'Connecting...';
+  String section = 'home', error = '';
   bool ready = false, busy = false;
   int unreadCount = 0;
+  RefreshStatus refreshStatus = const RefreshStatus();
   static const unreadCountInterval = Duration(seconds: 30);
   Timer? inboxTimer;
   Completer<void>? unreadRequest;
@@ -61,16 +63,22 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     unreadRequest?.complete();
     final request = Completer<void>();
     unreadRequest = request;
+    setState(() => refreshStatus = RefreshStatus.start());
     try {
       final result = await widget.services.api(
         'notifications/unread-count',
         abortTrigger: request.future,
       );
       if (mounted && widget.services.signedIn && !request.isCompleted) {
-        setState(() => unreadCount = result['unreadCount'] as int);
+        setState(() {
+          unreadCount = result['unreadCount'] as int;
+          refreshStatus = refreshStatus.finish(success: true);
+        });
       }
     } catch (_) {
-      // Keep the last count if canceled or offline.
+      if (mounted && widget.services.signedIn && !request.isCompleted) {
+        setState(() => refreshStatus = refreshStatus.finish(success: false));
+      }
     } finally {
       if (unreadRequest == request) {
         unreadRequest = null;
@@ -134,9 +142,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       },
-      status: (value) {
-        if (mounted) setState(() => status = value);
-      },
     );
   }
 
@@ -196,6 +201,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       if (out) {
         await widget.services.stopNotifications();
         await widget.services.logout();
+        unreadCount = 0;
+        refreshStatus = const RefreshStatus();
         section = 'home';
       } else {
         await widget.services.login();
@@ -217,6 +224,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     ),
     'auditlogentries' => AuditLogsScreen(services: widget.services),
     'admin' => AdminScreen(
+      refreshStatus: refreshStatus,
       services: widget.services,
       onInboxChanged: () => unawaited(refreshUnread()),
     ),
@@ -225,7 +233,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       children: [
         Text('Notifications', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
-        Text(status),
         PushInbox(
           services: widget.services,
           push: push,

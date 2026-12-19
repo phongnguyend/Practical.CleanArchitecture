@@ -2,6 +2,7 @@
 using ClassifiedAds.WebAPI.Hubs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClassifiedAds.WebAPI.Configurations;
@@ -11,6 +12,8 @@ public static class SignalRConfiguration
     public static IServiceCollection AddClassifiedAdsSignalR(this IServiceCollection services, AppSettings appSettings)
     {
         var signalRBuilder = services.AddSignalR();
+        services.AddSingleton<IUserIdProvider, NotificationUserIdProvider>();
+        services.AddScoped<NotificationHubService>();
 
         if (appSettings.SignalR?.UseMessagePack == true)
         {

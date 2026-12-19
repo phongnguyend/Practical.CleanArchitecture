@@ -49,9 +49,14 @@ export default function Notification() {
         }
       }
     };
-    connection.onreconnecting(() => setNotificationStatus("Reconnecting"));
-    connection.onreconnected(() => setNotificationStatus("Connected"));
-    connection.onclose(() => setNotificationStatus("Disconnected"));
+    const updateStatus = () => {
+      if (!disposed) {
+        setNotificationStatus(connection.state);
+      }
+    };
+    connection.onreconnecting(updateStatus);
+    connection.onreconnected(updateStatus);
+    connection.onclose(updateStatus);
     connection.on("ReceiveMessage", (message) => {
       if (!disposed) {
         window.dispatchEvent(new Event("notifications-changed"));
@@ -74,6 +79,7 @@ export default function Notification() {
     }, 15000);
     return () => {
       disposed = true;
+      setNotificationStatus("Disconnected");
       clearInterval(retry);
       void listener.then((handle) => handle.remove());
       void connection.stop();

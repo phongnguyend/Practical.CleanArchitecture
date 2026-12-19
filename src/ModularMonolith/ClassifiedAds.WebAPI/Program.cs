@@ -18,6 +18,7 @@ using ClassifiedAds.Modules.Identity.Services;
 using ClassifiedAds.Modules.Notification;
 using ClassifiedAds.Modules.Notification.Hubs;
 using ClassifiedAds.Modules.Notification.Persistence;
+using ClassifiedAds.Modules.Notification.Services;
 using ClassifiedAds.Modules.Product;
 using ClassifiedAds.Modules.Storage;
 using ClassifiedAds.WebAPI;
@@ -27,6 +28,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -65,6 +67,8 @@ services.AddEndpointsApiExplorer();
 services.AddAuthorization();
 
 services.AddSignalR();
+services.AddSingleton<IUserIdProvider, NotificationUserIdProvider>();
+services.AddScoped<NotificationHubService>();
 
 services.AddCors(options =>
 {

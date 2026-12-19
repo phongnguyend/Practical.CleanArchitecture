@@ -31,7 +31,7 @@ The feature reference is the implementation in `src/UIs/angular`, `src/UIs/react
 
 ## Unread notifications
 
-Open **Admin > Playgrounds > In-App**, enter a title and message, then choose **Create notification**. This saves an unread message to your own inbox and refreshes the badge. The playground shows your 20 most recent inbox messages and their read status. No push subscription or delivery provider is required.
+Open **Admin > Playgrounds > Notifications > In-App**, enter a title and message, then choose **Create notification**. This saves an unread message to your own inbox and refreshes the badge. The playground shows your 20 most recent inbox messages and their read status. No push subscription or delivery provider is required.
 
 The bell refreshes the unread count every 30 seconds. The timer skips a tick if a request is already running. An explicit refresh cancels the previous request immediately. Only the latest response can update the badge. A failed request leaves the last known count visible.
 
@@ -204,19 +204,19 @@ All five apps support optional Sentry reporting alongside Crashlytics. See [Sent
 
 The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
 
-Open **Admin** from the footer or drawer and select **Playgrounds**. The list contains Web Push, Mobile Push, In-App, Email, SMS, Crashlytics and Sentry. Use **Back to Playgrounds** at the top of each screen to choose another playground, then **Back to Admin** to return to the Admin menu.
+Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
 
-All five apps have **Admin → Playgrounds → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
+All five apps have **Admin → Playgrounds → Notifications → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 
-The default **Fake** provider saves messages to the existing notification database and simulates delivery without contacting Firebase. With no registered devices, messages remain available in **Notifications → Notification inbox**. Device registration is available only when Firebase is configured in both the app and backend. See [Firebase mobile push setup](FIREBASE.md#mobile-push-fcm).
+The default **Fake** provider saves messages to the existing notification database and simulates delivery without contacting Firebase. With no registered devices, messages remain available in **Notifications**. Device registration is available only when Firebase is configured in both the app and backend. See [Firebase mobile push setup](FIREBASE.md#mobile-push-fcm).
 
 Apps register using `POST /api/notifications/devices`. The backend returns a database-generated `{ id }`, which the app saves for unsubscribe and sends with subsequent registrations when the Firebase token rotates. Retries recover the same registration by token; IDs and tokens belonging to another account are rejected. Deploy the updated backend and apply `UseDatabaseGeneratedPushRegistrationIds` before updating clients.
 
-All five apps also expose **Admin → Playgrounds → Web Push**, using the same notification playground component. It queues messages for the signed-in account's browser subscriptions and shows subscription and delivery counts. Browser permission and subscription management remain in the web apps.
+All five apps also expose **Admin → Playgrounds → Notifications → Web Push**, using the same notification playground component. It queues messages for the signed-in account's browser subscriptions and shows subscription and delivery counts. Browser permission and subscription management remain in the web apps.
 
 The web projects (Angular, React, Vue, Next.js, and BFF React) expose the same playground. Restart the updated API and apply its notification schema migration before using it. The Notifications screen shows the saved inbox. Live SignalR messages appear as temporary toasts.
 
-**Email** and **SMS** are also available under **Admin → Playgrounds** in every web and mobile app. Each project uses one `NotificationPlaygrounds` component for all four channels; Admin contains only navigation. Email accepts From, To, Subject, and Message. SMS accepts an international phone number and Message. Both show the configured provider and the latest 20 entries from the existing queues, including delivery status and attempts.
+**Email** and **SMS** are also available under **Admin → Playgrounds → Notifications** in all five mobile apps. The `NotificationPlaygrounds` screen lists the five channels. Each channel opens the shared `NotificationPlayground` form. Email accepts From, To, Subject, and Message. SMS accepts an international phone number and Message. Both show the configured provider and the latest 20 entries from the existing queues, including delivery status and attempts.
 
 Email/SMS requests save directly to the existing `EmailMessages` and `SmsMessages` tables. Start the existing notification workers to process them. No new context, ownership column, or schema migration is needed for these two playgrounds. `Fake` simulates delivery; other configured Email/SMS providers can deliver to the entered recipient. Backend playground routes are registered together in `NotificationPlaygroundEndpoints`; Mobile Push keeps its existing URL.
 

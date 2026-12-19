@@ -1,0 +1,36 @@
+import { test, expect } from '../support/fixtures.js';
+
+test('Admin Diagnostics shows the latest unread count refresh and updates in place', async ({ app, page }) => {
+  test.setTimeout(90_000);
+  await app.open('Admin');
+  const admin = page.getByRole('navigation', { name: 'Admin sections', exact: true });
+  const diagnostics = admin.getByRole('link', { name: 'Diagnostics', exact: true });
+  await diagnostics.click();
+  await expect(page).toHaveURL(/\/admin\/diagnostics$/);
+  await expect(diagnostics).toHaveAttribute('aria-current', 'page');
+  const signalR = page.getByRole('region', { name: 'SignalR', exact: true });
+  await expect(signalR.getByText('Connection status', { exact: true })).toBeVisible();
+  await expect(signalR.getByRole('status')).toHaveText('Connected', { timeout: 20_000 });
+  const panel = page.getByRole('region', { name: 'Notification refresh' });
+  for (const section of [panel, signalR]) {
+    await expect(section).toHaveCSS('border-top-style', 'solid');
+  }
+  await expect(panel.locator('dt')).toHaveText([
+    'Last refresh status', 'Last refresh started at', 'Last refresh finished at',
+  ]);
+  const fields = panel.locator('dd');
+  await expect(fields).toHaveCount(3);
+  const started = fields.nth(1);
+  const finished = fields.nth(2);
+  const timestamp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} UTC$/;
+  await expect(panel.getByRole('status')).toHaveText('Refreshed');
+  await expect(started).toHaveAttribute('title', timestamp);
+  await expect(finished).toHaveAttribute('title', timestamp);
+  await expect(finished).toHaveText(/^\d+ seconds? ago$/);
+  const first = await finished.getAttribute('title');
+  await expect(finished).not.toHaveAttribute('title', first!, { timeout: 45_000 });
+  await expect(finished).toHaveAttribute('title', timestamp);
+  await expect(panel.getByRole('status')).toHaveText('Refreshed');
+  await admin.getByRole('link', { name: 'Playgrounds', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Web Push', exact: true })).toBeVisible();
+});

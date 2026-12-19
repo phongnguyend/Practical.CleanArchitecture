@@ -3,7 +3,7 @@ import { Alert, Text, View } from "react-native";
 import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../../core/diagnostics/sentry";
 import { Button, useStyles } from "../../shared/ui/ui";
 
-export default function SentryPlayground() {
+export default function SentryPlaygroundScreen() {
   const s = useStyles();
   const available = sentryAvailable();
   const [status, setStatus] = useState("");

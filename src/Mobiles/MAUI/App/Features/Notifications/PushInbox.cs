@@ -30,7 +30,6 @@ public sealed class PushInbox : ContentView
         try
         {
             content.Clear();
-            content.Add(Ui.Text("Notification inbox", true));
             if (!PushNotifications.Configured)
             {
                 content.Add(Ui.Text("Push notifications are not configured for this build."));

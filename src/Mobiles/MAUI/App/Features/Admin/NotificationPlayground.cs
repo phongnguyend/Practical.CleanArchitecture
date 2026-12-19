@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ClassifiedAds.Mobile.Features.Admin;
 
-public sealed class NotificationPlaygrounds : ContentView
+public sealed class NotificationPlayground : ContentView
 {
     private readonly AppServices services;
     private readonly string channel;
@@ -28,7 +28,7 @@ public sealed class NotificationPlaygrounds : ContentView
     private string subject = "";
     private string message = "";
 
-    public NotificationPlaygrounds(AppServices services, string channel, Func<Task> onInboxChanged)
+    public NotificationPlayground(AppServices services, string channel, Func<Task> onInboxChanged)
     {
         this.services = services;
         this.channel = channel;

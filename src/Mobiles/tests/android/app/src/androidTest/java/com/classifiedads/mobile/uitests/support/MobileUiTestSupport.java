@@ -319,6 +319,31 @@ public abstract class MobileUiTestSupport {
             }
         }
     }
+    protected UiObject2 notificationsMenuButton() {
+        UiObject2 footer = find("Open menu");
+        if (footer == null) {
+            return null;
+        }
+        int footerTop = actionable(footer).getVisibleBounds().top;
+        return visibleMatches("Notifications").stream()
+            .map(this::actionable)
+            .filter(node -> node.isClickable() && node.getVisibleBounds().bottom <= footerTop)
+            .findFirst().orElse(null);
+    }
+
+    protected void openNotificationsMenu() {
+        waitFor("Notifications button in Playgrounds", () -> {
+            UiObject2 target = notificationsMenuButton();
+            if (target == null) {
+                return false;
+            }
+            target.click();
+            return true;
+        });
+        awaitLabel("Back to Playgrounds");
+        awaitLabel("Web Push");
+    }
+
     protected void click(String label) {
         dismissDevelopmentWarning();
         waitFor("Clickable control: " + label, () -> {

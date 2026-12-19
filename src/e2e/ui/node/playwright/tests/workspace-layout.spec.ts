@@ -29,6 +29,7 @@ for (const width of [1440, 390]) {
       await app.open('Admin');
       const sections = page.getByRole('navigation', { name: 'Admin sections', exact: true });
       await sections.getByRole('link', { name: 'Playgrounds', exact: true }).click();
+      const playgrounds = page.getByRole('navigation', { name: 'Playground sections', exact: true });
       const channels = page.getByRole('navigation', { name: 'Playground channels', exact: true });
       await channels.getByRole('link', { name: 'Email', exact: true }).click();
       const primaryTab = app.nav.getByRole('link', { name: 'Admin', exact: true });
@@ -38,7 +39,7 @@ for (const width of [1440, 390]) {
         element.getAnimations().every(animation => animation.playState === 'finished' || animation.playState === 'idle')
       ), { message: 'Active tab transitions must finish before comparing colors' }).toBe(true);
       const activeColor = await primaryTab.evaluate(element => getComputedStyle(element).backgroundColor);
-      for (const tab of [primaryTab, sections.getByRole('link', { name: 'Playgrounds', exact: true }), channels.getByRole('link', { name: 'Email', exact: true })]) {
+      for (const tab of [primaryTab, sections.getByRole('link', { name: 'Playgrounds', exact: true }), playgrounds.getByRole('link', { name: 'Notifications', exact: true }), channels.getByRole('link', { name: 'Email', exact: true })]) {
         await expect(tab).toHaveCSS('border-radius', '8px');
         await expect(tab).toHaveCSS('background-color', activeColor);
       }

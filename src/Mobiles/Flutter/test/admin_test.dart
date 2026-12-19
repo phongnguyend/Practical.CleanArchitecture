@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:classified_ads_mobile/core/services/app_services.dart';
 import 'package:classified_ads_mobile/features/admin/admin_screen.dart';
-import 'package:classified_ads_mobile/features/admin/notification_playgrounds.dart';
+import 'package:classified_ads_mobile/features/admin/diagnostics_screen.dart';
+import 'package:classified_ads_mobile/features/notifications/refresh_status.dart';
+import 'package:classified_ads_mobile/features/admin/notification_playground.dart';
 
 class PlaygroundServices extends AppServices {
   Map<String, dynamic>? queued;
@@ -25,6 +27,43 @@ class PlaygroundServices extends AppServices {
 }
 
 void main() {
+  testWidgets('Diagnostics replaces the previous finish time while refreshing', (
+    tester,
+  ) async {
+    Future<void> show(RefreshStatus refresh) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: DiagnosticsScreen(
+                refresh: refresh,
+                signalRStatus: () => 'Connected',
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final first = RefreshStatus.start().finish(success: true);
+    await show(first);
+    expect(find.text('Refreshed'), findsOneWidget);
+    expect(find.text('SignalR'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.textContaining(' ago'), findsNWidgets(2));
+    await tester.tap(find.textContaining(' ago').first);
+    await tester.pump();
+    expect(find.textContaining(' UTC'), findsNWidgets(2));
+    final next = RefreshStatus.start();
+    await show(next);
+    expect(find.text('Refreshing'), findsOneWidget);
+    expect(find.text('-'), findsOneWidget);
+    await show(next.finish(success: false));
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('Refreshed'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Admin and playgrounds navigate through separate button lists', (
     tester,
   ) async {
@@ -41,18 +80,32 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Web Push'), findsNothing);
+    await tester.tap(find.text('Diagnostics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last refresh status'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
+    await tester.tap(find.text('Back to Admin'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Playgrounds'));
     await tester.pumpAndSettle();
-    for (final channel in ['Mobile Push', 'Web Push', 'Email', 'SMS']) {
+    expect(find.text('Web Push'), findsNothing);
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Crashlytics'), findsNothing);
+    for (final channel in ['Mobile Push', 'Web Push', 'In-App', 'Email', 'SMS']) {
       await tester.ensureVisible(find.text(channel));
       await tester.tap(find.text(channel));
       await tester.pumpAndSettle();
-      expect(find.text('Queue message'), findsOneWidget);
+      final action = channel == 'In-App' ? 'Create notification' : 'Queue message';
+      expect(find.text(action), findsOneWidget);
       expect(find.text('Back to Admin'), findsNothing);
-      await tester.tap(find.text('Back to Playgrounds'));
+      await tester.tap(find.text('Back to Notifications'));
       await tester.pumpAndSettle();
       expect(find.text('Queue message'), findsNothing);
     }
+    await tester.tap(find.text('Back to Playgrounds'));
+    await tester.pumpAndSettle();
     final crashlytics = find.text('Crashlytics');
     await tester.ensureVisible(crashlytics);
     await tester.tap(crashlytics);
@@ -118,7 +171,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: NotificationPlaygrounds(
+              child: NotificationPlayground(
                 services: services,
                 channel: channel,
               ),
@@ -170,6 +223,8 @@ void main() {
           ),
         );
         await tester.tap(find.text('Playgrounds'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Notifications'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(channel));
         await tester.pumpAndSettle();

@@ -5,14 +5,30 @@ import OidcLoginRedirect from "../auth/OidcLoginRedirect.vue";
 const routes = [
   { path: "/notifications/open/:deliveryId", component: () => import("../views/OpenNotification.vue") },
   { path: "/notifications", component: () => import("../views/Notifications.vue") },
-  { path: "/admin", redirect: "/admin/playgrounds/notification/web-push" },
-  { path: "/admin/playgrounds", redirect: "/admin/playgrounds/notification/web-push" },
-  { path: "/admin/playgrounds/notification", redirect: "/admin/playgrounds/notification/web-push" },
-  { path: "/admin/playgrounds/notification/email", component: () => import("../views/admin/Admin.vue") },
-  { path: "/admin/playgrounds/notification/sms", component: () => import("../views/admin/Admin.vue") },
-  { path: "/admin/playgrounds/notification/mobile-push", component: () => import("../views/admin/Admin.vue") },
-  { path: "/admin/playgrounds/notification/in-app", component: () => import("../views/admin/Admin.vue") },
-  { path: "/admin/playgrounds/notification/web-push", component: () => import("../views/admin/Admin.vue") },
+  {
+    path: "/admin",
+    component: () => import("../views/admin/Admin.vue"),
+    redirect: "/admin/playgrounds/notification/web-push",
+    children: [
+      {
+        path: "diagnostics",
+        component: () => import("../views/admin/Diagnostics.vue"),
+      },
+      {
+        path: "playgrounds",
+        component: () => import("../views/admin/Playgrounds.vue"),
+        redirect: "/admin/playgrounds/notification/web-push",
+        children: [
+          { path: "notification", redirect: "/admin/playgrounds/notification/web-push" },
+          ...["web-push", "mobile-push", "in-app", "email", "sms"].map(path => ({
+            path: "notification/" + path,
+            component: () => import("../views/admin/NotificationPlaygrounds.vue"),
+            props: { channel: path.replace("-", "") },
+          })),
+        ],
+      },
+    ],
+  },
   {
     path: "/",
     name: "Home",

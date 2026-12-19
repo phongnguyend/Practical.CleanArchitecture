@@ -88,6 +88,6 @@ Replace the app name with your Azure resource name. Register the deployed UI's c
 
 ## Browser notifications
 
-See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
+See [Web Push setup and testing](../WEB_PUSH.md) for VAPID configuration and **Admin → Playgrounds → Notifications → Web Push**. Delivery defaults to `Fake`; no browser notification is sent until configured.
 
 Type checking uses the TypeScript 7 CLI through `@typescript/native`, while tooling retains the TypeScript 6 API. Existing strict type-check errors are separate from the passing lint and Vite build checks.

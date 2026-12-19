@@ -1,50 +1,59 @@
-import { Link } from "react-router-dom";
-import NotificationPlaygrounds from "./NotificationPlaygrounds";
+import { Link, Outlet, Route, Routes } from "react-router-dom";
+import ActionIcon from "../../components/ActionIcon/ActionIcon";
+import Diagnostics from "./Diagnostics";
+import Playgrounds from "./Playgrounds";
+import NotificationPlaygrounds, { channels } from "./NotificationPlaygrounds";
+import NotificationPlayground from "./NotificationPlayground";
 import CrashlyticsPlayground from "./CrashlyticsPlayground";
 import SentryPlayground from "./SentryPlayground";
-import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
-const playgrounds = [
-  ["notification/web-push", "Web Push", "notification"],
-  ["notification/mobile-push", "Mobile Push", "notification"],
-  ["notification/in-app", "In-App", "notification"],
-  ["notification/email", "Email", "mail"],
-  ["notification/sms", "SMS", "sms"],
-  ["crashlytics", "Crashlytics", "bug"],
-  ["sentry", "Sentry", "sentry"],
-] as const;
-
-export default function Admin({ view = "admin" }: { view?: "admin" | "playgrounds" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry" }) {
-  const list = view === "playgrounds";
+export default function Admin() {
   return (
     <section className="card">
       <div className="card-body d-grid gap-3">
-        {view !== "admin" && (
-          <Link className="btn btn-secondary" to={list ? "/admin" : "/admin/playgrounds"} replace>
-            <ActionIcon action="back" />
-            {list ? "Back to Admin" : "Back to Playgrounds"}
-          </Link>
-        )}
-        {view === "admin" ? (
-          <>
-            <h1 className="mb-0">Admin</h1>
-            <Link className="btn btn-secondary" to="/admin/playgrounds">
-              <ActionIcon action="settings" /> Playgrounds
-            </Link>
-          </>
-        ) : view === "playgrounds" ? (
-          <>
-            <h1 className="mb-0">Playgrounds</h1>
-            {playgrounds.map(([path, label, icon]) => (
-              <Link key={path} className="btn btn-secondary" to={`/admin/playgrounds/${path}`}>
-                <ActionIcon action={icon} /> {label}
-              </Link>
+        <Routes>
+          <Route index element={<AdminMenu />} />
+          <Route element={<WithBackLink to="/admin" label="Admin" />}>
+            <Route path="diagnostics" element={<Diagnostics />} />
+            <Route path="playgrounds" element={<Playgrounds />} />
+          </Route>
+          <Route path="playgrounds" element={<WithBackLink to="/admin/playgrounds" label="Playgrounds" />}>
+            <Route path="crashlytics" element={<CrashlyticsPlayground />} />
+            <Route path="sentry" element={<SentryPlayground />} />
+            <Route path="notification" element={<NotificationPlaygrounds />} />
+          </Route>
+          <Route path="playgrounds/notification" element={<WithBackLink to="/admin/playgrounds/notification" label="Notifications" />}>
+            {channels.map(([path, channel]) => (
+              <Route key={path} path={path} element={<NotificationPlayground key={channel} channel={channel} />} />
             ))}
-          </>
-        ) : view === "crashlytics" ? <CrashlyticsPlayground /> :
-          view === "sentry" ? <SentryPlayground /> :
-          <NotificationPlaygrounds key={view} channel={view} />}
+          </Route>
+        </Routes>
       </div>
     </section>
+  );
+}
+
+function AdminMenu() {
+  return (
+    <>
+      <h1 className="mb-0">Admin</h1>
+      <Link className="btn btn-secondary" to="/admin/playgrounds">
+        <ActionIcon action="settings" /> Playgrounds
+      </Link>
+      <Link className="btn btn-secondary" to="/admin/diagnostics">
+        <ActionIcon action="bug" /> Diagnostics
+      </Link>
+    </>
+  );
+}
+
+function WithBackLink({ to, label }: { to: string; label: string }) {
+  return (
+    <>
+      <Link className="btn btn-secondary" to={to} replace>
+        <ActionIcon action="back" /> Back to {label}
+      </Link>
+      <Outlet />
+    </>
   );
 }
