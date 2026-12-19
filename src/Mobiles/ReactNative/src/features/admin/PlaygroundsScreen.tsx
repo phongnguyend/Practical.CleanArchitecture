@@ -8,6 +8,7 @@ export default function PlaygroundsScreen({ onCalendar, onNavigate }: { onCalend
       <ScreenHeader title="Playgrounds" />
       <Button title="Notifications" onPress={() => onNavigate("notification")} />
       <Button title="Calendar" onPress={onCalendar} />
+      <Button title="Contacts" onPress={() => onNavigate("contacts")} />
       <Button title="Crashlytics" onPress={() => onNavigate("crashlytics")} />
       <Button title="Sentry" onPress={() => onNavigate("sentry")} />
     </>

@@ -7,7 +7,7 @@ import NotificationPlaygroundsScreen from "./NotificationPlaygroundsScreen";
 import CrashlyticsPlaygroundScreen from "./CrashlyticsPlaygroundScreen";
 import SentryPlaygroundScreen from "./SentryPlaygroundScreen";
 
-export type AdminPage = "admin" | "calendar" | "diagnostics" | "playgrounds" | "notification" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
+export type AdminPage = "admin" | "calendar" | "contacts" | "diagnostics" | "playgrounds" | "notification" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
 
 export default function AdminScreen({ onCalendar, page = "admin", signalRStatus = "Disconnected", onInboxChanged, onNavigate }: {
   onCalendar: () => void;
@@ -36,6 +36,7 @@ export default function AdminScreen({ onCalendar, page = "admin", signalRStatus 
         );
       case "diagnostics":
         return <DiagnosticsScreen signalRStatus={signalRStatus} />;
+      case "contacts":
       case "calendar":
       case "playgrounds":
         return <PlaygroundsScreen onCalendar={onCalendar} onNavigate={onNavigate} />;

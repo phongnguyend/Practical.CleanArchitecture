@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.classifiedads.calendar.CalendarPanel
+import com.classifiedads.contacts.ContactsPanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,7 @@ fun AdminScreen(model: WorkspaceViewModel, dark: Boolean) {
     var page by remember { mutableStateOf("admin") }
     val (parent, backLabel) = when (page) {
         "diagnostics", "playgrounds" -> "admin" to "Back to Admin"
-        "calendar", "notification", "crashlytics", "sentry" -> "playgrounds" to "Back to Playgrounds"
+        "calendar", "contacts", "notification", "crashlytics", "sentry" -> "playgrounds" to "Back to Playgrounds"
         else -> "notification" to "Back to Notifications"
     }
     LaunchedEffect(page) {
@@ -39,8 +40,8 @@ fun AdminScreen(model: WorkspaceViewModel, dark: Boolean) {
         page = parent
     }
 
-    // The native calendar scrolls its own agenda and needs a bounded height.
-    val scrolling = if (page == "calendar") {
+    // Native lists handle scrolling inside a bounded view.
+    val scrolling = if (page == "calendar" || page == "contacts") {
         Modifier
     } else {
         Modifier.verticalScroll(scrollState)
@@ -70,6 +71,22 @@ fun AdminScreen(model: WorkspaceViewModel, dark: Boolean) {
                         AndroidView(factory = { panel.panelView }, modifier = Modifier.fillMaxSize())
                         if (writable) {
                             FloatingCreateButton("Add event", onClick = panel::addEvent)
+                        }
+                    }
+                }
+                "contacts" -> key(dark) {
+                    val activity = checkNotNull(LocalActivity.current)
+                    var writable by remember { mutableStateOf(false) }
+                    val panel = remember(activity) {
+                        lateinit var contacts: ContactsPanel
+                        contacts = ContactsPanel(activity, dark) { writable = contacts.canAdd() }
+                        contacts
+                    }
+                    ScreenHeader("Contacts", refresh = panel::reload)
+                    Box(Modifier.weight(1f)) {
+                        AndroidView(factory = { panel.panelView }, modifier = Modifier.fillMaxSize())
+                        if (writable) {
+                            FloatingCreateButton("Add contact", onClick = panel::addContact)
                         }
                     }
                 }

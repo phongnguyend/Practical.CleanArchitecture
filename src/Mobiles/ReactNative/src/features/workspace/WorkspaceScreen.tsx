@@ -1,4 +1,5 @@
 import CalendarScreen from "../admin/CalendarScreen";
+import ContactsScreen from "../admin/ContactsScreen";
 import { api } from "../../core/network/api";
 import { onSessionExpired, sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
@@ -89,8 +90,9 @@ function Workspace({
   const section = route.section === "notifications" || destinations.some(([key]) => key === route.section)
     ? route.section
     : "home";
-  const [signedIn, setSignedIn] = useState(false),
-    [initializing, setInitializing] = useState(true),
+  const [sessionState, setSessionState] = useState<"signedOut" | "signedIn" | "expired">("signedOut");
+  const signedIn = sessionState !== "signedOut";
+  const [initializing, setInitializing] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [choosingTheme, setChoosingTheme] = useState(false),
@@ -98,14 +100,17 @@ function Workspace({
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
-  const [expired, setExpired] = useState(false);
   useEffect(() => {
     if (!signedIn) {
-      setExpired(false);
       return;
     }
-    return onSessionExpired(() => setExpired(true));
+    return onSessionExpired(() => {
+      setSessionState(current => current === "signedIn" ? "expired" : current);
+    });
   }, [signedIn]);
+  function dismissExpiry() {
+    setSessionState(current => current === "expired" ? "signedIn" : current);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const unread = useRef<{ active: boolean; request?: AbortController }>({ active: false });
@@ -155,7 +160,7 @@ function Workspace({
   }, [signedIn, foreground, refreshCount]);
   useEffect(() => {
     restore()
-      .then(setSignedIn)
+      .then(restored => setSessionState(restored ? "signedIn" : "signedOut"))
       .catch((e) => setError(String(e)))
       .finally(() => setInitializing(false));
   }, []);
@@ -183,7 +188,7 @@ function Workspace({
         setMenuOpen(false);
       }
       if (state === "background" && lockSession()) {
-        setSignedIn(false);
+        setSessionState("signedOut");
         setToast("");
       }
     });
@@ -206,9 +211,9 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const calendarOpen = section === "admin" && route.adminPage === "calendar";
+  const devicePlaygroundOpen = section === "admin" && (route.adminPage === "calendar" || route.adminPage === "contacts");
   useEffect(() => {
-    if (!calendarOpen) {
+    if (!devicePlaygroundOpen) {
       return;
     }
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -216,7 +221,7 @@ function Workspace({
       return true;
     });
     return () => back.remove();
-  }, [calendarOpen]);
+  }, [devicePlaygroundOpen]);
 
   function navigate(key: string) {
     setMenuOpen(false);
@@ -229,12 +234,12 @@ function Workspace({
     setError("");
     try {
       if (out) {
-        setSignedIn(false);
+        setSessionState("signedOut");
         navigate("home");
         await logout();
       } else {
         await login();
-        setSignedIn(true);
+        setSessionState("signedIn");
       }
     } catch (e) {
       setError(String(e));
@@ -284,7 +289,7 @@ function Workspace({
               onPress={() => void biometricAction(biometricEnabled() ? disableBiometrics : enableBiometrics)} />}
             {biometricEnabled() && <HomeButton title="Lock app" onPress={() => {
               lockSession();
-              setSignedIn(false);
+              setSessionState("signedOut");
               setToast("");
             }} />}
           </>
@@ -338,7 +343,9 @@ function Workspace({
               </View>
             </Modal>
           )}
-          {calendarOpen ? (
+          {devicePlaygroundOpen && route.adminPage === "contacts" ? (
+            <ContactsScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+          ) : devicePlaygroundOpen ? (
             <CalendarScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
           ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
             screen()
@@ -384,7 +391,10 @@ function Workspace({
         <ScrollView contentContainerStyle={s.body}>
           <Text style={s.title}>{biometricEnabled() ? "Workspace locked" : "Your workspace, anywhere."}</Text>
           {biometricEnabled() && <Button title="Unlock with biometrics" icon="Set password" disabled={busy}
-            onPress={() => void biometricAction(async () => { await unlockSession(); setSignedIn(true); })} />}
+            onPress={() => void biometricAction(async () => {
+              await unlockSession();
+              setSessionState("signedIn");
+            })} />}
           {biometricEnabled() && <Text style={s.muted}>Or sign in with Identity Server to recover access or switch accounts.</Text>}
           <Button
             title="Sign in"
@@ -423,16 +433,15 @@ function Workspace({
           ))}
         </Sheet>
       )}
-      {expired && signedIn && !signOut && (
+      {sessionState === "expired" && !signOut && (
         <Sheet
           title="Session expired"
-          close={() => setExpired(false)}
+          close={dismissExpiry}
           footer={
             <>
-              <Button title="Cancel" onPress={() => setExpired(false)} />
+              <Button title="Cancel" onPress={dismissExpiry} />
               <Button title="Sign in" variant="primary" disabled={busy} onPress={() => {
-                setExpired(false);
-                setSignedIn(false);
+                setSessionState("signedOut");
                 setUnreadCount(0);
                 navigate("home");
                 void authenticate();

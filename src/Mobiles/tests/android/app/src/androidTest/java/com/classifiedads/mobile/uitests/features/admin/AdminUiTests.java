@@ -26,6 +26,33 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     @Test
+    public void contactsOpenBelowCalendarAndReturnToPlaygrounds() {
+        openPlaygrounds();
+        assertTrue("Contacts comes after Calendar",
+                button("Contacts").getVisibleBounds().top >= button("Calendar").getVisibleBounds().bottom);
+        click("Contacts");
+        awaitLabel("Back to Playgrounds");
+        assertCompactAction("Refresh");
+        click("Refresh");
+        waitFor("Contacts directory or access request", () ->
+                find("Allow contacts access") != null || find("Add contact") != null);
+        if (find("Allow contacts access") != null) {
+            awaitLabel("Open settings");
+            assertNull("Wait for permission before showing contact data", find("Add contact"));
+        } else {
+            assertFloatingCreate("Add contact");
+            click("Phone");
+            click("Email");
+            click("All");
+        }
+        click("Back to Playgrounds");
+        awaitLabel("Contacts");
+        awaitLabel("Back to Admin");
+        click("Home");
+        awaitLabel("Practical.CleanArchitecture");
+    }
+
+    @Test
     public void calendarOpensAndReturnsToPlaygrounds() {
         openPlaygrounds();
         var menuBack = button("Back to Admin").getVisibleBounds();

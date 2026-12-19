@@ -563,19 +563,24 @@ form:has(.form-actions) {
 .mobile-screen > .card-footer > .btn {
   flex: 1 1 8rem;
 }
-main:has(.calendar-body) {
+main:has(.calendar-body, .contacts-body) {
   display: flex;
   flex-direction: column;
   padding-bottom: 16px;
 }
-.mobile-screen:has(.calendar-body),
-.mobile-screen > .card-body:has(.calendar-body) {
+.mobile-screen:has(.calendar-body, .contacts-body),
+.mobile-screen > .card-body:has(.calendar-body, .contacts-body) {
   flex: 1;
   min-height: 0;
 }
-.mobile-screen > .card-body:has(.calendar-body) {
+.mobile-screen > .card-body:has(.calendar-body, .contacts-body) {
   display: flex !important;
   flex-direction: column;
+}
+.contacts-body {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 64px;
 }
 .calendar-body {
   flex: 1;

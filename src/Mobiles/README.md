@@ -208,11 +208,21 @@ Choose **Add event** to start on the selected date. Select a writable calendar a
 
 Each app includes its own Android calendar screen. Flutter, React Native, Capacitor and MAUI also include their own iOS EventKit screen.
 
+## Contacts
+
+Open **Admin > Playgrounds > Contacts**, directly below Calendar. Select **Allow contacts access** to see contacts on this phone. If access is denied, use **Open settings** and then refresh. On iOS 18 or later you can share selected contacts.
+
+- Search by name, organization, phone number or email. **Phone** and **Email** filter the list to people with that contact method.
+- Tap **Add contact** to open the phone's contact editor. Choose the account and save there. Tap an existing contact to view details, edit it, or open the dialer, messaging or email app. Refresh reloads changes made outside the app.
+- On Android choose **Delete contact**. The first time, allow write access and select the action again. On iOS swipe left on the row. Confirm only if you intend to remove the contact from the phone and linked accounts. Changes may sync to other devices.
+
+The playground uses the phone's address book. It does not upload contacts to the Classified Ads API.
+
 ## Mobile push and playground
 
 The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
 
-Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Calendar, Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
+Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Calendar, Contacts, Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
 
 All five apps have **Admin → Playgrounds → Notifications → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 

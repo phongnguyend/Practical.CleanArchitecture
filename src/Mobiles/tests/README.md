@@ -41,10 +41,18 @@ The script locates the standard Android Studio SDK/JDK, forwards the local API/I
 
 Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Admin -TestMethod calendarOpensAndReturnsToPlaygrounds` to check Calendar navigation, the app header and footer, opening and dismissing the workspace drawer without leaving Calendar, compact Back and Refresh actions, and the shortcut to the notification inbox without granting access or editing events. With calendar access already granted, this test also checks Compact, Stacked, Details and List, including month navigation in List.
 
-On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PcalendarApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, verifies the native event list and CRUD, and removes that calendar in cleanup.
+Use `-Feature Admin -TestMethod contactsOpenBelowCalendarAndReturnToPlaygrounds` to check Contacts navigation. The test leaves permissions unchanged. With access already granted it also checks the floating Add contact action and the contact filters.
+
+On Android 10 or later, the following test uses an in-memory address book and intercepts editor and dialer intents. It does not grant contacts permissions or modify the phone's address book. The harness uses the same app selection as the calendar test.
 
 ```powershell
-./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PcalendarApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.calendar.CalendarProviderTest"
+./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.contacts.ContactsProviderTest"
+```
+
+On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PdeviceApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, verifies the native event list and CRUD, and removes that calendar in cleanup.
+
+```powershell
+./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.calendar.CalendarProviderTest"
 ```
 
 The shared `Admin` feature covers **Playgrounds → Crashlytics** and **Playgrounds → Sentry** on all five apps. The Crashlytics cases verify navigation, the disabled-build explanation, and that the crash confirmation can be cancelled. The cancellation case skips when Crashlytics is not configured. Neither case records a report or confirms a crash. Run just these cases in sequence with `-Feature Admin -TestMethod crashlyticsPlaygroundReplacesNotificationQueue` and `-Feature Admin -TestMethod crashlyticsTestCrashCanBeCancelled`. The Sentry cases (`-Feature Admin -TestMethod sentryPlaygroundReplacesNotificationQueue` and `-TestMethod sentryTestCrashCanBeCancelled`) mirror them: **Record non-fatal test event** and **Trigger test crash** must be enabled exactly when Sentry is configured, and the crash confirmation can be cancelled. The cancellation case skips unless Sentry is active (a configured build of any type). Neither sends an event or crashes. See [Crashlytics setup](../FIREBASE.md) for building a configured client.

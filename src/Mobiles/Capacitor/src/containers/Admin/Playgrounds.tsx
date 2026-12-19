@@ -12,6 +12,9 @@ export default function Playgrounds() {
       <Link className="btn btn-secondary" to="/admin/playgrounds/calendar">
         <ActionIcon action="calendar" /> Calendar
       </Link>
+      <Link className="btn btn-secondary" to="/admin/playgrounds/contacts">
+        <ActionIcon action="users" /> Contacts
+      </Link>
       <Link className="btn btn-secondary" to="/admin/playgrounds/crashlytics">
         <ActionIcon action="bug" /> Crashlytics
       </Link>

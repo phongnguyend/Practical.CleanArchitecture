@@ -32,7 +32,7 @@ public sealed class AdminView : ContentView
 
     private void ShowPlaygrounds()
     {
-        Show(new PlaygroundsView(ShowNotifications, Show, ShowCalendar, BackToAdmin(), BackToPlaygrounds));
+        Show(new PlaygroundsView(ShowNotifications, Show, ShowCalendar, ShowContacts, BackToAdmin(), BackToPlaygrounds));
     }
 
     private void ShowCalendar()
@@ -40,9 +40,14 @@ public sealed class AdminView : ContentView
         Content = new CalendarPlayground(BackToPlaygrounds());
     }
 
-    internal bool CloseCalendar()
+    private void ShowContacts()
     {
-        if (Content is not CalendarPlayground)
+        Content = new ContactsPlayground(BackToPlaygrounds());
+    }
+
+    internal bool CloseDevicePlayground()
+    {
+        if (Content is not CalendarPlayground and not ContactsPlayground)
         {
             return false;
         }

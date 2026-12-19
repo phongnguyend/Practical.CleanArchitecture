@@ -9,6 +9,7 @@ fun PlaygroundsScreen(onNavigate: (String) -> Unit) {
     ScreenHeader("Playgrounds")
     HomeButton("Notifications") { onNavigate("notification") }
     HomeButton("Calendar") { onNavigate("calendar") }
+    HomeButton("Contacts") { onNavigate("contacts") }
     HomeButton("Crashlytics") { onNavigate("crashlytics") }
     HomeButton("Sentry") { onNavigate("sentry") }
 }

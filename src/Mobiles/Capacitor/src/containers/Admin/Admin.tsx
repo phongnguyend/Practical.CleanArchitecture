@@ -1,6 +1,7 @@
 import { Link, Outlet, Route, Routes } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import Calendar from "./Calendar";
+import Contacts from "./Contacts";
 import Diagnostics from "./Diagnostics";
 import Playgrounds from "./Playgrounds";
 import NotificationPlaygrounds, { channels } from "./NotificationPlaygrounds";
@@ -20,6 +21,7 @@ export default function Admin() {
           </Route>
           <Route path="playgrounds" element={<WithBackLink to="/admin/playgrounds" label="Playgrounds" />}>
             <Route path="calendar" element={<Calendar />} />
+            <Route path="contacts" element={<Contacts />} />
             <Route path="crashlytics" element={<CrashlyticsPlayground />} />
             <Route path="sentry" element={<SentryPlayground />} />
             <Route path="notification" element={<NotificationPlaygrounds />} />

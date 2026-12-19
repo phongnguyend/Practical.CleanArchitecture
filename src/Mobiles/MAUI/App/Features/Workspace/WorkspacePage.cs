@@ -268,7 +268,7 @@ public sealed class WorkspacePage : ContentPage
             return true;
         }
 
-        if (body.Content is AdminView admin && admin.CloseCalendar())
+        if (body.Content is AdminView admin && admin.CloseDevicePlayground())
         {
             return true;
         }

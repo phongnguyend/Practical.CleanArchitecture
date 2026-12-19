@@ -9,6 +9,7 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
+        "NSContactsUsageDescription": "Browse and manage contacts you choose to share in the Contacts playground.",
         "NSCalendarsUsageDescription": "View, create, edit and delete events in the Calendar playground.",
         "NSCalendarsFullAccessUsageDescription": "View, create, edit and delete events in the Calendar playground."
       },

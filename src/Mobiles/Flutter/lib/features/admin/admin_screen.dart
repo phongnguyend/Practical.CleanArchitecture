@@ -5,6 +5,7 @@ import '../../core/services/app_services.dart';
 import '../../shared/widgets/home_button.dart';
 import '../notifications/refresh_status.dart';
 import 'calendar_screen.dart';
+import 'contacts_screen.dart';
 import 'crashlytics_playground_screen.dart';
 import 'diagnostics_screen.dart';
 import 'notification_playgrounds_screen.dart';
@@ -39,6 +40,9 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     if (page == 'calendar') {
       return CalendarScreen(onBack: () => open('playgrounds'));
+    }
+    if (page == 'contacts') {
+      return ContactsScreen(onBack: () => open('playgrounds'));
     }
     final back = switch (page) {
       'admin' => null,

@@ -17,6 +17,7 @@ class PlaygroundsScreen extends StatelessWidget {
         ScreenHeader('Playgrounds'),
         HomeButton(label: 'Notifications', onPressed: () => onNavigate('notification')),
         HomeButton(label: 'Calendar', onPressed: () => onNavigate('calendar')),
+        HomeButton(label: 'Contacts', onPressed: () => onNavigate('contacts')),
         HomeButton(label: 'Crashlytics', onPressed: () => onNavigate('crashlytics')),
         HomeButton(label: 'Sentry', onPressed: () => onNavigate('sentry')),
       ],

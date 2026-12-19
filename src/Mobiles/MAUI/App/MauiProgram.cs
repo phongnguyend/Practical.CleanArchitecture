@@ -13,6 +13,7 @@ public static class MauiProgram
             fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
         });
         builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<CalendarBody, CalendarHandler>());
+        builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<ContactsBody, ContactsHandler>());
         Core.SentryReporting.Configure(builder);
 #if FIREBASE_CORE
         builder.ConfigureLifecycleEvents(events =>

@@ -33,7 +33,7 @@ fun ActionLabel(label: String) {
         "Home" -> R.drawable.action_home
         "Products" -> R.drawable.action_products
         "Files" -> R.drawable.action_files
-        "Users" -> R.drawable.action_users
+        "Users", "Contacts" -> R.drawable.action_users
         "Roles" -> R.drawable.action_roles
         "Admin" -> R.drawable.action_configuration
         "Playgrounds" -> R.drawable.action_configuration
@@ -48,7 +48,7 @@ fun ActionLabel(label: String) {
         "Notifications" -> R.drawable.action_notifications
         "Practical.CleanArchitecture" -> R.drawable.action_link
         "Sign out" -> R.drawable.action_logout
-        "Add new", "Add event" -> R.drawable.action_add
+        "Add new", "Add event", "Add contact" -> R.drawable.action_add
         "Add group" -> R.drawable.action_add
         "Edit" -> R.drawable.action_edit
         "Delete" -> R.drawable.action_delete
