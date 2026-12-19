@@ -49,7 +49,7 @@ On Android 10 or later, the following test uses an in-memory address book and in
 ./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.contacts.ContactsProviderTest"
 ```
 
-On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PdeviceApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, verifies the native event list and CRUD, and removes that calendar in cleanup.
+On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PdeviceApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, checks event creation, updates, all-day conversion, loading and deletion through the device adapter, and removes that calendar in cleanup.
 
 ```powershell
 ./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.calendar.CalendarProviderTest"
@@ -90,7 +90,7 @@ The scenarios cover:
 - Verify the footer shows Home, Admin, Notifications and Menu in order, with aligned touch targets. Open the inbox from Notifications, then return Home.
 - Notification badges stay inside the bell's bounds, including multi-digit and `99+` counts, without overlapping adjacent actions. The footer check also verifies the exposed badge bounds when unread messages are present.
 - Product toolbar buttons have 48dp touch targets and fit within the screen.
-- Add and Upload actions stay in the lower-right corner above the footer as record lists scroll. The configuration entry validation test opens the editor with the floating button. Calendar checks Add event when a writable calendar is available.
+- Add and Upload actions stay in the lower-right corner above the footer as record lists scroll. The configuration entry validation test opens the editor with the floating button. Calendar checks Add event and cancels the editor without saving when a writable calendar is available.
 - Products, files, users, roles and configuration: navigation, completed API loading, paging/status, and visible API errors.
 - Audit logs: open Audit logs from the drawer, load and refresh the page, check equal-width pagination buttons, 12dp spacing and 48dp touch targets, verify disabled Previous on page one, move forward/back when another page exists, and return Home.
 - Notifications: use the footer bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.

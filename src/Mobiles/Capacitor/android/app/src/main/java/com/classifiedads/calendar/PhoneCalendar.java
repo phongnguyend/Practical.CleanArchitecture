@@ -1,21 +1,122 @@
 package com.classifiedads.calendar;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
 import android.provider.CalendarContract.Instances;
+import android.provider.Settings;
 import android.text.TextUtils;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-final class PhoneCalendar {
+public final class PhoneCalendar {
+    public static String execute(Activity activity, String request) throws Exception {
+        JSONObject args = new JSONObject(request);
+        String action = args.getString("action");
+        String read = Manifest.permission.READ_CALENDAR;
+        String write = Manifest.permission.WRITE_CALENDAR;
+        if ("allow".equals(action)) {
+            activity.runOnUiThread(() -> activity.requestPermissions(new String[]{read, write}, 4850));
+            return "{}";
+        }
+        if ("settings".equals(action)) {
+            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + activity.getPackageName())));
+            return "{}";
+        }
+        if (activity.checkSelfPermission(read) != PackageManager.PERMISSION_GRANTED
+                || activity.checkSelfPermission(write) != PackageManager.PERMISSION_GRANTED) {
+            return new JSONObject().put("allowed", false).toString();
+        }
+        ContentResolver resolver = activity.getContentResolver();
+        long start = args.getLong("start");
+        long end = args.getLong("end");
+        if (end <= start) {
+            throw new IllegalArgumentException("End must follow start.");
+        }
+        if ("load".equals(action)) {
+            return load(resolver, start, end);
+        }
+        boolean allDay = args.optBoolean("allDay");
+        long from = allDay ? midnight(start, false) : start;
+        long until = allDay ? midnight(end, false) : end;
+        long previous = args.optLong("previous", from);
+        PhoneCalendar data = new PhoneCalendar(resolver, previous - 86400000L, previous + 86400000L);
+        Source source = data.sources.get(args.getLong("source"));
+        Event event = null;
+        if (args.has("id")) {
+            long id = args.getLong("id");
+            for (Event candidate : data.events) {
+                if (candidate.id == id && candidate.source == source && candidate.start == previous) {
+                    event = candidate;
+                    break;
+                }
+            }
+            if (event == null) {
+                throw new IllegalStateException("Event changed. Refresh first.");
+            }
+        }
+        if ("save".equals(action) && source != null) {
+            save(resolver, event, source, args.getString("title").trim(), args.optString("location"), from, until, allDay);
+        } else if ("delete".equals(action) && event != null) {
+            delete(resolver, event);
+        } else {
+            throw new IllegalArgumentException();
+        }
+        return "{}";
+    }
+
+    // Android stores all-day boundaries at UTC midnight, irrespective of local time.
+    private static long midnight(long time, boolean toLocal) {
+        TimeZone utc = TimeZone.getTimeZone("UTC");
+        Calendar from = Calendar.getInstance(toLocal ? utc : TimeZone.getDefault());
+        from.setTimeInMillis(time);
+        Calendar to = Calendar.getInstance(toLocal ? TimeZone.getDefault() : utc);
+        to.clear();
+        to.set(from.get(Calendar.YEAR), from.get(Calendar.MONTH), from.get(Calendar.DAY_OF_MONTH));
+        return to.getTimeInMillis();
+    }
+
+    private static String load(ContentResolver resolver, long start, long end) throws Exception {
+        PhoneCalendar data = new PhoneCalendar(resolver, start - 86400000L, end + 86400000L);
+        JSONArray sources = new JSONArray();
+        JSONArray items = new JSONArray();
+        for (Source source : data.sources.values()) {
+            if (source.writable) {
+                sources.put(new JSONObject().put("id", Long.toString(source.id)).put("name", source.name));
+            }
+        }
+        for (Event event : data.events) {
+            long from = event.allDay ? midnight(event.start, true) : event.start;
+            long until = event.allDay ? midnight(event.end, true) : event.end;
+            if (from >= end || until < start) {
+                continue;
+            }
+            items.put(new JSONObject().put("id", Long.toString(event.id))
+                    .put("source", Long.toString(event.source.id)).put("calendar", event.source.name)
+                    .put("title", event.title == null ? "" : event.title)
+                    .put("location", event.location == null ? "" : event.location)
+                    .put("start", from).put("end", until).put("previous", event.start)
+                    .put("color", event.color & 0xffffff).put("allDay", event.allDay)
+                    .put("editable", event.source.writable && !event.recurring));
+        }
+        return new JSONObject().put("allowed", true).put("sources", sources).put("items", items).toString();
+    }
+
     static final class Source {
         final long id;
         final String name;

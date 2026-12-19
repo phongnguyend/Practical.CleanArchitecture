@@ -9,9 +9,9 @@
     <CalendarLibrary>$(BaseIntermediateOutputPath)calendar/$(Configuration)/$(CalendarTarget)/libPhoneCalendar.a</CalendarLibrary>
   </PropertyGroup>
   <ItemGroup>
-    <CalendarSource Include="Platforms/iOS/CalendarPlayground.swift;Platforms/iOS/CalendarBridge.swift" />
+    <CalendarSource Include="Platforms/iOS/PhoneCalendar.swift;Platforms/iOS/CalendarBridge.swift" />
     <NativeReference Include="$(CalendarLibrary)" Kind="Static" ForceLoad="true"
-                     LinkWithSwiftSystemLibraries="true" Frameworks="UIKit EventKit EventKitUI Foundation" />
+                     LinkWithSwiftSystemLibraries="true" Frameworks="UIKit EventKit Foundation" />
   </ItemGroup>
   <Target Name="BuildPhoneCalendar" BeforeTargets="PrepareForBuild"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(RuntimeIdentifier)' != ''"

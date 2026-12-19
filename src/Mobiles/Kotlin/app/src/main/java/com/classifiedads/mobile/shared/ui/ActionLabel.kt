@@ -27,6 +27,22 @@ fun ActionLabel(label: String) {
         "Crashlytics" -> R.drawable.action_configuration
         "Sentry" -> R.drawable.action_roles
         "View entries" -> R.drawable.action_view
+        "Open in Contacts" -> R.drawable.action_users
+        "Call" -> R.drawable.action_phone
+        "Calendar view" -> R.drawable.action_calendar
+        "Open settings" -> R.drawable.action_configuration
+        "Next month" -> R.drawable.action_next
+        "Previous month" -> R.drawable.action_back
+        "Message" -> R.drawable.action_message
+        "All" -> R.drawable.action_users
+        "Phone" -> R.drawable.action_phone
+        "Today" -> R.drawable.action_today
+        "Compact" -> R.drawable.action_compact
+        "Stacked" -> R.drawable.action_stacked
+        "Details" -> R.drawable.action_details
+        "List" -> R.drawable.action_list
+        "Allow calendar access" -> R.drawable.action_calendar
+        "Allow contacts access" -> R.drawable.action_users
         "Email" -> R.drawable.action_mail
         "SMS" -> R.drawable.action_notifications
         "Dismiss error" -> R.drawable.action_close

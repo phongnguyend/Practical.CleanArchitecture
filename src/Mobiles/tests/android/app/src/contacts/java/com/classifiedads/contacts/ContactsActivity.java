@@ -15,36 +15,18 @@ import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.ContactsContract.Contacts;
 import android.provider.ContactsContract.Data;
-import android.widget.Button;
-import android.widget.LinearLayout;
-
+import java.util.concurrent.LinkedBlockingQueue;
 
 // The harness declares no contacts permissions. All data and intent results stay in memory.
 @android.annotation.TargetApi(29)
 public final class ContactsActivity extends Activity {
     private final Directory provider = new Directory();
     private ContentResolver directory;
-    private ContactsPanel panel;
-    public volatile Intent lastIntent;
+    public final LinkedBlockingQueue<Intent> requests = new LinkedBlockingQueue<>();
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         directory = ContentResolver.wrap(provider);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
-        root.setFocusableInTouchMode(true);
-        root.requestFocus();
-        panel = new ContactsPanel(this, false, () -> {});
-        Button add = new Button(this);
-        add.setText("Add contact");
-        add.setAllCaps(false);
-        add.setOnClickListener(view -> panel.addContact());
-        root.addView(add);
-        // A 320 dp screen with 16 dp workspace margins on either side.
-        int width = Math.round(288 * getResources().getDisplayMetrics().density);
-        root.addView(panel.getPanelView(), width, LinearLayout.LayoutParams.MATCH_PARENT);
-        setContentView(root);
     }
 
     @Override public ContentResolver getContentResolver() {
@@ -59,14 +41,13 @@ public final class ContactsActivity extends Activity {
     }
 
     @Override public void startActivity(Intent intent) {
-        lastIntent = intent;
+        requests.add(intent);
         if (Intent.ACTION_INSERT.equals(intent.getAction())) {
             provider.name = "Sample Person";
             provider.added = true;
         } else if (Intent.ACTION_EDIT.equals(intent.getAction()) && Directory.URI.equals(intent.getData())) {
             provider.name = "Updated Person";
         }
-        panel.reload();
     }
 
     private static final class Directory extends ContentProvider {

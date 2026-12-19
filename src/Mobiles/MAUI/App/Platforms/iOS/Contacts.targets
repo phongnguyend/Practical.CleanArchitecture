@@ -9,7 +9,7 @@
     <ContactsLibrary>$(BaseIntermediateOutputPath)contacts/$(Configuration)/$(ContactsTarget)/libPhoneContacts.a</ContactsLibrary>
   </PropertyGroup>
   <ItemGroup>
-    <ContactsSource Include="Platforms/iOS/ContactsPlayground.swift;Platforms/iOS/ContactsBridge.swift" />
+    <ContactsSource Include="Platforms/iOS/PhoneContacts.swift;Platforms/iOS/ContactsBridge.swift" />
     <NativeReference Include="$(ContactsLibrary)" Kind="Static" ForceLoad="true"
                      LinkWithSwiftSystemLibraries="true" Frameworks="UIKit Contacts ContactsUI Foundation" />
   </ItemGroup>

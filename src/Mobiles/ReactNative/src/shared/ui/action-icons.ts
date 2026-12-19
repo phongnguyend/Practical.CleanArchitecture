@@ -2,6 +2,22 @@ import { type ImageSourcePropType } from "react-native";
 
 // Bundled outline assets, shared visually with Flutter and Kotlin.
 export const actionIcons: Record<string, ImageSourcePropType> = {
+  "Open in Contacts": require("../../../assets/icons/action_users.png"),
+  "Call": require("../../../assets/icons/action_phone.png"),
+  "Calendar view": require("../../../assets/icons/action_calendar.png"),
+  "Open settings": require("../../../assets/icons/action_configuration.png"),
+  "Next month": require("../../../assets/icons/action_next.png"),
+  "Previous month": require("../../../assets/icons/action_back.png"),
+  "Message": require("../../../assets/icons/action_message.png"),
+  "Today": require("../../../assets/icons/action_today.png"),
+  "Compact": require("../../../assets/icons/action_compact.png"),
+  "Stacked": require("../../../assets/icons/action_stacked.png"),
+  "Details": require("../../../assets/icons/action_details.png"),
+  "List": require("../../../assets/icons/action_list.png"),
+  "Allow calendar access": require("../../../assets/icons/action_calendar.png"),
+  "Allow contacts access": require("../../../assets/icons/action_users.png"),
+  "Phone": require("../../../assets/icons/action_phone.png"),
+  "All": require("../../../assets/icons/action_users.png"),
   "Email": require("../../../assets/icons/action_mail.png"),
   "SMS": require("../../../assets/icons/action_notifications.png"),
   "Dismiss error": require("../../../assets/icons/action_close.png"),

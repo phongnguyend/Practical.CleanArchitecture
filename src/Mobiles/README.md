@@ -204,9 +204,9 @@ All five apps support optional Sentry reporting alongside Crashlytics. See [Sent
 
 Open **Admin > Playgrounds > Calendar** and choose **Allow calendar access**. On iOS choose full access. Use the month arrows or Today, then tap a date to see its agenda. Use the **Calendar view** icon beside the month arrows to switch between **Compact** (colored dots), **Stacked** (event bars), **Details** (event titles, the default), and **List** (the month's agenda grouped by date). The view stays selected as you move between months. In List, multi-day events appear on each day they cover. Refresh reloads changes made in the phone's calendar app. Events stay in the phone's calendar provider. Changes to synced calendars can reach other devices and invitees.
 
-Choose **Add event** to start on the selected date. Select a writable calendar and enter the title, location and times, or choose **All day**. Tap an event for details. Choose **Edit** or **Delete** on Android. On iOS choose **Edit** for the system editor, including its delete action. Recurring events and calendars without write access are read-only. If there is no writable calendar, add a calendar account on the device first.
+Choose **Add event** to start on the selected date. Select a writable calendar and enter the title, location and times, or choose **All day**. Open a writable event to edit or delete it. For all-day events, the end date is the first day outside the event. Recurring events and calendars without write access are read-only. If there is no writable calendar, add a calendar account on the device first.
 
-Each app includes its own Android calendar screen. Flutter, React Native, Capacitor and MAUI also include their own iOS EventKit screen.
+Each app renders Calendar and Contacts in its own UI framework. The platform adapters handle permissions and device operations through Android providers or iOS EventKit and Contacts. The event form works without a separate calendar app.
 
 ## Contacts
 
@@ -214,7 +214,7 @@ Open **Admin > Playgrounds > Contacts**, directly below Calendar. Select **Allow
 
 - Search by name, organization, phone number or email. **Phone** and **Email** filter the list to people with that contact method.
 - Tap **Add contact** to open the phone's contact editor. Choose the account and save there. Tap an existing contact to view details, edit it, or open the dialer, messaging or email app. Refresh reloads changes made outside the app.
-- On Android choose **Delete contact**. The first time, allow write access and select the action again. On iOS swipe left on the row. Confirm only if you intend to remove the contact from the phone and linked accounts. Changes may sync to other devices.
+- Open the contact and choose **Delete**. Android requests write access only when needed. If prompted, grant permission and choose **Delete** again. Confirm only if you intend to remove the contact from the phone and linked accounts. Changes may sync to other devices.
 
 The playground uses the phone's address book. It does not upload contacts to the Classified Ads API.
 

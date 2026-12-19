@@ -267,7 +267,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                             val scrollState = rememberScrollState()
                             if (model.section == "admin") {
                                 key(adminVisit) {
-                                    AdminScreen(model, darkTheme)
+                                    AdminScreen(model)
                                 }
                             } else {
                                 val layout = if (model.section in setOf("home", "auditlogentries", "notifications")) {

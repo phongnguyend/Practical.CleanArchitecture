@@ -1,25 +1,13 @@
-import UIKit
+import Foundation
 
-@_cdecl("ClassifiedAdsCreateContacts")
-public func createContacts() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(ContactsPanel(frame: .zero)).toOpaque()
-}
-
-private func contacts(_ handle: UnsafeMutableRawPointer) -> ContactsPanel {
-    Unmanaged<ContactsPanel>.fromOpaque(handle).takeUnretainedValue()
-}
-
-@_cdecl("ClassifiedAdsRefreshContacts")
-public func refreshContacts(_ handle: UnsafeMutableRawPointer) {
-    contacts(handle).refresh()
-}
-
-@_cdecl("ClassifiedAdsAddContact")
-public func addContact(_ handle: UnsafeMutableRawPointer) {
-    contacts(handle).create()
-}
-
-@_cdecl("ClassifiedAdsCanAddContact")
-public func canAddContact(_ handle: UnsafeMutableRawPointer) -> Int32 {
-    contacts(handle).canAdd ? 1 : 0
+@_cdecl("ClassifiedAdsContacts")
+public func executeContacts(_ request: UnsafePointer<CChar>, _ context: UnsafeMutableRawPointer,
+                            _ callback: @escaping @convention(c) (UnsafeMutableRawPointer, UnsafePointer<CChar>?) -> Void) {
+    PhoneContacts.execute(String(cString: request)) { json in
+        if let json {
+            json.withCString { callback(context, $0) }
+        } else {
+            callback(context, nil)
+        }
+    }
 }

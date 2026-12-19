@@ -1,66 +1,58 @@
-import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
-import { useEffect, useState } from "react";
-import ActionIcon from "../../components/ActionIcon/ActionIcon";
-import ScreenHeader from "../../components/PageHeader/ScreenHeader";
-
-const contacts = registerPlugin<{
-  layout(options: { x: number; y: number; width: number; height: number; dark: boolean; hidden: boolean }): Promise<void>;
-  close(): Promise<void>;
-  refresh(): Promise<void>;
-  addContact(): Promise<void>;
-  addListener(event: "availability", listener: (state: { writable: boolean }) => void): Promise<PluginListenerHandle>;
-}>("PhoneContacts");
+import { ChevronRight, Contact, Mail, MessageSquare, Pencil, Phone, Trash2, Users } from "lucide-react";
+import { useState } from "react";
+import Modal from "../../components/Modal/Modal";
+import { DevicePage, DeletePrompt } from "./DevicePage";
+import { useContacts } from "./device";
 
 export default function Contacts() {
-  const [writable, setWritable] = useState(false);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    const body = document.querySelector(".contacts-body");
-    if (!body) {
-      return;
-    }
-    let active = true;
-    let last = "";
-    const layout = () => {
-      const { x, y, width, height } = body.getBoundingClientRect();
-      const hidden = !!document.querySelector('.drawer-layer, .theme-switcher[data-open="true"], [role="dialog"]');
-      const dark = document.documentElement.dataset.bsTheme === "dark";
-      const options = { x, y, width, height, dark, hidden };
-      const key = JSON.stringify(options);
-      if (active && key !== last) {
-        last = key;
-        void contacts.layout(options).catch(() => setError(true));
-      }
-    };
-    const resize = new ResizeObserver(layout);
-    resize.observe(body);
-    const changes = new MutationObserver(layout);
-    changes.observe(document.documentElement, {
-      subtree: true, childList: true, attributeFilter: ["data-bs-theme", "data-open"],
-    });
-    const listener = contacts.addListener("availability", state => setWritable(state.writable))
-      .catch(() => undefined);
-    layout();
-    return () => {
-      active = false;
-      changes.disconnect();
-      resize.disconnect();
-      void listener.then(handle => handle?.remove());
-      void contacts.close().catch(() => undefined);
-    };
-  }, []);
-  return (
-    <>
-      <ScreenHeader title="Contacts" onRefresh={() => contacts.refresh().catch(() => setError(true))} />
-      {writable && (
-        <div className="floating-create">
-          <button type="button" className="btn btn-primary" onClick={() => void contacts.addContact().catch(() => setError(true))}>
-            <ActionIcon action="add" /> Add contact
-          </button>
-        </div>
-      )}
-      {error && <p role="alert">Open Contacts in the Android or iOS app.</p>}
-      <div className="contacts-body" />
-    </>
-  );
+  const directory = useContacts();
+  const { people, person, select, send } = directory;
+  const [deleting, setDeleting] = useState(false);
+  function close() {
+    select(undefined);
+    setDeleting(false);
+  }
+  function act(action: string) {
+    close();
+    void send(action, { id: person?.id });
+  }
+  return <DevicePage title="Contacts" device={directory} label="Add contact" add={() => send("create")}>
+    <input className="form-control directory-search" type="search" placeholder="Search name, phone or email" aria-label="Search contacts"
+      value={directory.query} onChange={e => directory.search(e.target.value)} />
+    <div className="directory-filters">
+      {Object.entries({ All: Users, Phone, Email: Mail }).map(([label, Icon]) =>
+        <button key={label} aria-pressed={directory.filter === label} onClick={() => directory.choose(label)}>
+          <Icon size={17} /> {label}
+        </button>)}
+    </div>
+    <small className="text-body-secondary">{directory.count}</small>
+    <div className="contact-list">
+      {people.map(p => <button key={p.id} onClick={() => select(p)} className="device-row">
+        <span className="contact-avatar">{p.name.slice(0, 1).toUpperCase()}</span>
+        <span className="flex-fill"><strong>{p.name}</strong><small>{p.phones[0] || p.emails[0] || p.company}</small></span>
+        <ChevronRight size={18} />
+      </button>)}
+    </div>
+    {person && (deleting ? <DeletePrompt close={() => setDeleting(false)} name={person.name} confirm={() => act("delete")} />
+      : <Modal show onHide={close}>
+        <Modal.Header><Modal.Title>{person.name}</Modal.Title></Modal.Header>
+        <Modal.Body>
+          <div className="d-grid gap-2 text-break">
+            {person.company}
+            {person.phones.map(value => <div key={value}>{value}
+              <div className="d-flex gap-2">
+                <button className="btn btn-secondary" onClick={() => send("call", { value })}><Phone size={17} /> Call</button>
+                <button className="btn btn-secondary" onClick={() => send("message", { value })}><MessageSquare size={17} /> Message</button>
+              </div>
+            </div>)}
+            {person.emails.map(value => <button key={value} className="btn btn-link text-break" onClick={() => send("email", { value })}><Mail size={17} /> {value}</button>)}
+            <button className="btn btn-secondary" onClick={() => act("view")}><Contact size={17} /> Open in Contacts</button>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <button className="btn btn-danger" onClick={() => setDeleting(true)}><Trash2 size={17} /> Delete</button>
+          <button className="btn btn-primary" onClick={() => act("edit")}><Pencil size={17} /> Edit</button>
+        </Modal.Footer>
+      </Modal>)}
+  </DevicePage>;
 }

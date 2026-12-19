@@ -1,25 +1,13 @@
-import UIKit
+import Foundation
 
-@_cdecl("ClassifiedAdsCreateCalendar")
-public func createCalendar() -> UnsafeMutableRawPointer {
-    Unmanaged.passRetained(CalendarPanel(frame: .zero)).toOpaque()
-}
-
-private func calendar(_ handle: UnsafeMutableRawPointer) -> CalendarPlayground {
-    Unmanaged<CalendarPanel>.fromOpaque(handle).takeUnretainedValue().calendar
-}
-
-@_cdecl("ClassifiedAdsRefreshCalendar")
-public func refreshCalendar(_ handle: UnsafeMutableRawPointer) {
-    calendar(handle).refresh()
-}
-
-@_cdecl("ClassifiedAdsAddEvent")
-public func addEvent(_ handle: UnsafeMutableRawPointer) {
-    calendar(handle).create()
-}
-
-@_cdecl("ClassifiedAdsCanAddEvent")
-public func canAddEvent(_ handle: UnsafeMutableRawPointer) -> Int32 {
-    calendar(handle).canAdd ? 1 : 0
+@_cdecl("ClassifiedAdsCalendar")
+public func executeCalendar(_ request: UnsafePointer<CChar>, _ context: UnsafeMutableRawPointer,
+                            _ callback: @escaping @convention(c) (UnsafeMutableRawPointer, UnsafePointer<CChar>?) -> Void) {
+    PhoneCalendar.execute(String(cString: request)) { json in
+        if let json {
+            json.withCString { callback(context, $0) }
+        } else {
+            callback(context, nil)
+        }
+    }
 }

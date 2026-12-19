@@ -3,7 +3,7 @@ plugins { id("com.android.application") }
 val deviceApp = providers.gradleProperty("deviceApp").orElse(providers.gradleProperty("calendarApp")).orElse("Kotlin").get()
 
 android {
-    // Compile one app's native playgrounds into the isolated test harness.
+    // Compile one app's device adapters into the isolated test harness.
     sourceSets.getByName("debug") {
         for (feature in listOf("Calendar", "Contacts")) {
             val folder = feature.lowercase()
@@ -36,9 +36,6 @@ android {
 }
 
 dependencies {
-    if (deviceApp == "Kotlin") {
-        debugImplementation("androidx.appcompat:appcompat:1.8.0")
-    }
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     androidTestImplementation("junit:junit:4.13.2")

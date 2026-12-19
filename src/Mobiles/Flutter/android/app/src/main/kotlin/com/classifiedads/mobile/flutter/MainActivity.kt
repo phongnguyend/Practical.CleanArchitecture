@@ -1,77 +1,33 @@
 package com.classifiedads.mobile.flutter
 
-import android.content.Context
-import com.classifiedads.calendar.CalendarPanel
-import com.classifiedads.contacts.ContactsPanel
+import com.classifiedads.calendar.PhoneCalendar
+import com.classifiedads.contacts.PhoneContacts
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.StandardMessageCodec
-import io.flutter.plugin.platform.PlatformView
-import io.flutter.plugin.platform.PlatformViewFactory
+import io.flutter.plugin.common.StandardMethodCodec
 import java.security.KeyStore
 
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        flutterEngine.platformViewsController.registry.registerViewFactory(
-            "classifiedads/calendar",
-            object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-                override fun create(context: Context, id: Int, args: Any?): PlatformView {
-                    val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "classifiedads/calendar/$id")
-                    lateinit var panel: CalendarPanel
-                    panel = CalendarPanel(this@MainActivity, args == true) {
-                        channel.invokeMethod("availability", panel.canAdd())
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        for (feature in listOf("calendar", "contacts")) {
+            MethodChannel(messenger, "classifiedads/$feature", StandardMethodCodec.INSTANCE,
+                messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+                try {
+                    val request = call.arguments as String
+                    val json = if (feature == "calendar") {
+                        PhoneCalendar.execute(this, request)
+                    } else {
+                        PhoneContacts.execute(this, request)
                     }
-                    channel.setMethodCallHandler { call, result ->
-                        when (call.method) {
-                            "refresh" -> panel.reload()
-                            "add" -> panel.addEvent()
-                            "canAdd" -> result.success(panel.canAdd())
-                            else -> result.notImplemented()
-                        }
-                        if (call.method == "refresh" || call.method == "add") {
-                            result.success(null)
-                        }
-                    }
-                    return object : PlatformView {
-                        override fun getView() = panel.panelView
-                        override fun dispose() {
-                            channel.setMethodCallHandler(null)
-                        }
-                    }
+                    result.success(json)
+                } catch (_: Exception) {
+                    result.error("device", "Could not complete the request", null)
                 }
-            },
-        )
-        flutterEngine.platformViewsController.registry.registerViewFactory(
-            "classifiedads/contacts",
-            object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
-                override fun create(context: Context, id: Int, args: Any?): PlatformView {
-                    val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "classifiedads/contacts/$id")
-                    lateinit var panel: ContactsPanel
-                    panel = ContactsPanel(this@MainActivity, args == true) {
-                        channel.invokeMethod("availability", panel.canAdd())
-                    }
-                    channel.setMethodCallHandler { call, result ->
-                        when (call.method) {
-                            "refresh" -> panel.reload()
-                            "add" -> panel.addContact()
-                            "canAdd" -> result.success(panel.canAdd())
-                            else -> result.notImplemented()
-                        }
-                        if (call.method == "refresh" || call.method == "add") {
-                            result.success(null)
-                        }
-                    }
-                    return object : PlatformView {
-                        override fun getView() = panel.panelView
-                        override fun dispose() {
-                            channel.setMethodCallHandler(null)
-                        }
-                    }
-                }
-            },
-        )
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "classifiedads/push")
             .setMethodCallHandler { call, result ->
                 if (call.method == "createChannel") {

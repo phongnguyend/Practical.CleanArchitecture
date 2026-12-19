@@ -1,10 +1,8 @@
 package com.classifiedads.mobile.uitests.features.admin;
 
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiObject2;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
-import java.util.regex.Pattern;
 import org.junit.Assume;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -35,15 +33,17 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         assertCompactAction("Refresh");
         click("Refresh");
         waitFor("Contacts directory or access request", () ->
-                find("Allow contacts access") != null || find("Add contact") != null);
-        if (find("Allow contacts access") != null) {
-            awaitLabel("Open settings");
-            assertNull("Wait for permission before showing contact data", find("Add contact"));
-        } else {
+                find("Add contact") != null ||
+                (find("Allow contacts access") != null && find("Open settings") != null));
+        if (find("Add contact") != null) {
             assertFloatingCreate("Add contact");
             click("Phone");
             click("Email");
             click("All");
+        } else {
+            awaitLabel("Allow contacts access");
+            awaitLabel("Open settings");
+            assertNull("Wait for permission before showing contact data", find("Add contact"));
         }
         click("Back to Playgrounds");
         awaitLabel("Contacts");
@@ -78,6 +78,12 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         if (find("Allow calendar access") == null) {
             if (find("Add event") != null) {
                 assertFloatingCreate("Add event");
+                click("Add event");
+                awaitLabel("Cancel");
+                awaitLabel("Save");
+                click("Cancel");
+                waitFor("Cancelled event returns to Calendar", () ->
+                        find("Cancel") == null && find("Calendar view") != null);
             }
             verifyCalendarViews();
         }
@@ -102,7 +108,14 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
     }
 
     private UiObject2 firstDay() {
-        return device.findObject(By.text("1").desc(Pattern.compile(".+, [0-9]+ events?")));
+        UiObject2 day = findPattern("Day 1, .+, [0-9]+ events?");
+        if (day != null) {
+            return day;
+        }
+        // WebView can expose the visible day number in place of its accessible label.
+        return visibleMatches("^1$").stream()
+                .filter(node -> node.isClickable() && node.getVisibleBounds().top < device.getDisplayHeight() / 2)
+                .findFirst().orElse(null);
     }
 
     private void verifyCalendarViews() {
