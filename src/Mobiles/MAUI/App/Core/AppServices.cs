@@ -131,11 +131,20 @@ public sealed class AppServices
     public HubConnectionState SignalRStatus => hub?.State ?? HubConnectionState.Disconnected;
 
     public event Action<string>? MessageReceived;
+
+    public event Action? SessionExpired;
+
     public AppServices()
     {
         Push = new PushNotifications(this);
         auth = new OidcClient(new OidcClientOptions { Authority = Settings.Authority, ClientId = "ClassifiedAds.Mobile.MAUI", RedirectUri = "classifiedads.maui:/oauthredirect", PostLogoutRedirectUri = "classifiedads.maui:/logout", Scope = "openid profile offline_access ClassifiedAds.WebAPI", Browser = new SystemBrowser() });
-        Api = new ApiClient(new HttpClient { BaseAddress = new Uri(Settings.Api.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) }, AccessToken);
+        Api = new ApiClient(new HttpClient { BaseAddress = new Uri(Settings.Api.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) }, AccessToken, token =>
+        {
+            if (session?.AccessToken == token)
+            {
+                SessionExpired?.Invoke();
+            }
+        });
     }
 
     private async Task DisablePushBeforeSessionChange()
@@ -224,7 +233,8 @@ public sealed class AppServices
 
             if (string.IsNullOrEmpty(session.RefreshToken))
             {
-                throw new InvalidOperationException("Session expired. Please sign out and sign in again.");
+                SessionExpired?.Invoke();
+                throw new InvalidOperationException("Session expired. Please sign in again.");
             }
 
             var previous = session;
@@ -235,7 +245,12 @@ public sealed class AppServices
             }
             if (result.IsError)
             {
-                throw new InvalidOperationException("Session expired. Please sign out and sign in again.");
+                if (result.Error == "invalid_grant")
+                {
+                    SessionExpired?.Invoke();
+                }
+
+                throw new InvalidOperationException("Unable to refresh the session. Please try again.");
             }
 
             await Save(new(result.AccessToken, string.IsNullOrEmpty(result.RefreshToken) ? session.RefreshToken : result.RefreshToken, string.IsNullOrEmpty(result.IdentityToken) ? session.IdentityToken : result.IdentityToken, result.AccessTokenExpiration));

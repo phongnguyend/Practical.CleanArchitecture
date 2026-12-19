@@ -12,7 +12,7 @@ private final class CalendarBridgeViewController: CAPBridgeViewController {
 final class PhoneCalendarPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "PhoneCalendarPlugin"
     let jsName = "PhoneCalendar"
-    let pluginMethods = [
+    let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "layout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "addEvent", returnType: CAPPluginReturnPromise),

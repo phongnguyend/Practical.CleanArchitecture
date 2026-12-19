@@ -23,6 +23,7 @@ import '../../shared/models/record.dart';
 
 class AppServices {
   Future<void> Function()? beforeSessionChange;
+  void Function()? onSessionExpired;
   Future<void> openProject() async {
     if (!await launchUrl(
       Uri.parse('https://github.com/phongnguyend/Practical.CleanArchitecture'),
@@ -253,21 +254,31 @@ class AppServices {
       return _session!['accessToken'] as String;
     }
     if (_session!['refreshToken'] == null) {
-      throw Exception('Session expired. Please sign out and sign in again.');
+      onSessionExpired?.call();
+      throw Exception('Session expired. Please sign in again.');
     }
     return _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
   }
 
   Future<String> _refresh() async {
     final previous = _session;
-    final token = await _auth.token(
-      TokenRequest(
-        AppConfig.clientId,
-        AppConfig.redirect,
-        issuer: AppConfig.authority,
-        refreshToken: previous!['refreshToken'] as String,
-      ),
-    );
+    final TokenResponse token;
+    try {
+      token = await _auth.token(
+        TokenRequest(
+          AppConfig.clientId,
+          AppConfig.redirect,
+          issuer: AppConfig.authority,
+          refreshToken: previous!['refreshToken'] as String,
+        ),
+      );
+    } on FlutterAppAuthPlatformException catch (error) {
+      if (identical(previous, _session) &&
+          error.platformErrorDetails.error == 'invalid_grant') {
+        onSessionExpired?.call();
+      }
+      rethrow;
+    }
     if (!identical(previous, _session)) {
       throw Exception('Session changed. Please sign in again.');
     }
@@ -327,12 +338,16 @@ class AppServices {
       }
       request = message;
     }
-    request.headers['Authorization'] = 'Bearer ${await accessToken()}';
+    final token = await accessToken();
+    request.headers['Authorization'] = 'Bearer $token';
     final client = http.Client();
     try {
       final response = await http.Response.fromStream(
         await client.send(request).timeout(const Duration(seconds: 60)),
       ).timeout(const Duration(seconds: 60));
+      if (response.statusCode == 401 && _session?['accessToken'] == token) {
+        onSessionExpired?.call();
+      }
       if (response.statusCode >= 400) {
         throw Exception(apiError(response.statusCode, response.body));
       }

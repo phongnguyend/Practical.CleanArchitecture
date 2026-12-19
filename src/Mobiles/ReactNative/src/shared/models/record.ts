@@ -10,8 +10,9 @@ export function auditSnapshot(row: Row): Row {
   }
 }
 export function apiError(status: number, text: string): string {
-  if (status === 401)
-    return "Session expired. Please sign out and sign in again.";
+  if (status === 401) {
+    return "Session expired. Please sign in again.";
+  }
   if (status === 403) return "You do not have permission for this action.";
   try {
     const body = JSON.parse(text);

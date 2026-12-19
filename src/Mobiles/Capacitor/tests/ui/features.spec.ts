@@ -134,6 +134,37 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: body });
   });
 });
+test("concurrent 401 responses show one session prompt and allow cancellation", async ({ page }) => {
+  await page.route(/\/api\/(products|notifications\/unread-count)\b/i, route => route.fulfill({ status: 401 }));
+  const products = page.waitForResponse(/\/api\/products\b/i);
+  const unread = page.waitForResponse(/\/notifications\/unread-count/);
+  await page.goto("/products");
+  await Promise.all([products, unread]);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Session expired");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/products$/);
+});
+
+test("401 from notification polling opens sign-in directly on confirmation", async ({ page }) => {
+  await page.route(/\/notifications\/unread-count/, route => route.fulfill({ status: 401 }));
+  const issuer = "https://localhost:44367";
+  await page.route(issuer + "/**", route => route.fulfill({
+    json: { issuer, authorization_endpoint: issuer + "/connect/authorize" },
+  }));
+  await page.goto("/home");
+  await page.getByRole("dialog").getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/^https:\/\/localhost:44367\/connect\/authorize\?/);
+});
+
+test("403 reports a request failure without prompting for sign-in", async ({ page }) => {
+  await page.route(/\/api\/products\b/i, route => route.fulfill({ status: 403 }));
+  await page.goto("/products");
+  await expect(page.getByText("Request failed. Please try again.").first()).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("notification polling skips busy ticks and cancels stale requests on inbox changes", async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {

@@ -23,7 +23,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     callbacks?.setMethodCallHandler(null);
     final channel = MethodChannel('$viewType/$id');
     callbacks = channel;
-    channel..setMethodCallHandler((call) async {
+    channel.setMethodCallHandler((call) async {
       if (mounted && callbacks == channel && call.method == 'availability') {
         setState(() => writable = call.arguments == true);
       }

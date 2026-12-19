@@ -22,6 +22,20 @@ beforeEach(async () => {
   await auth.restore();
   jest.clearAllMocks();
 });
+test("only the active session can request sign-in and listeners can unsubscribe", async () => {
+  mockValues.set(normal, session());
+  await auth.restore();
+  const expired = jest.fn();
+  const unsubscribe = auth.onSessionExpired(expired);
+  auth.reportUnauthorized("old-token");
+  expect(expired).not.toHaveBeenCalled();
+  auth.reportUnauthorized("test-access");
+  expect(expired).toHaveBeenCalledTimes(1);
+  unsubscribe();
+  auth.reportUnauthorized("test-access");
+  expect(expired).toHaveBeenCalledTimes(1);
+});
+
 async function enrolled() {
   mockValues.set(normal, session());
   await auth.restore();

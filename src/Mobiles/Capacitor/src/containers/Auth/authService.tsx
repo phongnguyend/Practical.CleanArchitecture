@@ -1,3 +1,5 @@
+import { confirmModal } from "../../components/Modal/modalRuntime";
+import { toast } from "../../components/Toast/toast";
 import { disablePush } from "../../core/push";
 import { biometricGeneration, biometricUserStore, biometricLocked, initializeBiometrics, biometricEnabled, biometricPromptActive, lockBiometricStorage, unlockBiometricStorage, enableBiometricStorage, disableBiometricStorage, forgetBiometricStorage } from "../../core/auth/biometric-store";
 import { Capacitor } from "@capacitor/core";
@@ -131,6 +133,33 @@ export async function loadUser() {
   return user;
 }
 let pendingLogin: Promise<unknown> | undefined;
+let prompting = false;
+let signingOut = false;
+
+export async function reportUnauthorized(authorization: string) {
+  const current = user;
+  if (!current || authorization !== `Bearer ${current.access_token}` || prompting || pendingLogin || signingOut) {
+    return;
+  }
+  prompting = true;
+  try {
+    const accepted = await confirmModal("Sign in again to continue.", {
+      title: "Session expired",
+      confirmText: "Sign in",
+    });
+    if (accepted && user === current && !signingOut) {
+      await login();
+      if (native) {
+        window.location.replace("/home");
+      }
+    }
+  } catch {
+    toast.error("Sign-in was cancelled or failed. Please try again.");
+  } finally {
+    prompting = false;
+  }
+}
+
 export function login(returnUrl?: string): Promise<unknown> {
   if (pendingLogin) {
     return pendingLogin;
@@ -152,6 +181,15 @@ export function login(returnUrl?: string): Promise<unknown> {
   return pendingLogin;
 }
 export async function logout() {
+  signingOut = true;
+  try {
+    await endSession();
+  } finally {
+    signingOut = false;
+  }
+}
+
+async function endSession() {
   await disablePush().catch(() => undefined);
   if (native) {
     userManager.stopSilentRenew();
@@ -179,9 +217,16 @@ export async function getAccessToken(): Promise<string> {
     return user.access_token;
   }
   if (!native || !user.refresh_token) {
+    void reportUnauthorized(`Bearer ${user.access_token}`);
     throw new Error("Session expired. Sign in again.");
   }
-  refreshing ??= userManager.signinSilent().finally(() => { refreshing = undefined; });
+  const previous = user;
+  refreshing ??= userManager.signinSilent().catch((error: unknown) => {
+    if (error instanceof Error && "error" in error && error.error === "invalid_grant") {
+      void reportUnauthorized(`Bearer ${previous.access_token}`);
+    }
+    throw error;
+  }).finally(() => { refreshing = undefined; });
   const result = await refreshing;
   if (!user || !result || result.expired) {
     throw new Error("Session locked or expired. Sign in again.");

@@ -77,6 +77,25 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 model.signedIn = model.session.signedIn
             }
         }
+    fun signIn() {
+        model.run {
+            model.changingSession = true
+            model.sessionExpired = false
+            model.setNotifications(false)
+            model.signedIn = false
+            model.section = "home"
+            try {
+                try {
+                    model.push.disable()
+                } catch (_: Exception) {
+                    // A rejected token must not block interactive sign-in.
+                }
+                login.launch(model.session.loginIntent())
+            } finally {
+                model.changingSession = false
+            }
+        }
+    }
     val logout =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     DisposableEffect(owner, model.signedIn) {
@@ -238,12 +257,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                             }
                             Button(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
                                 enabled = !model.busy,
-                                onClick = { model.run { try {
-                                        model.push.disable()
-                                    } catch (_: Exception) {
-                                        // Local token cleanup still runs if the API is offline.
-                                    }
-                                    login.launch(model.session.loginIntent()) } },
+                                onClick = ::signIn,
                             ) {
                                 ActionLabel("Sign in")
                             }
@@ -305,6 +319,23 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 }
             }
         }
+        if (model.sessionExpired && model.signedIn && !signOut) {
+            AlertDialog(
+                onDismissRequest = { model.sessionExpired = false },
+                title = { Text("Session expired") },
+                text = { Text("Sign in again to continue.") },
+                dismissButton = {
+                    OutlinedButton(onClick = { model.sessionExpired = false }) {
+                        ActionLabel("Cancel")
+                    }
+                },
+                confirmButton = {
+                    Button(enabled = !model.busy, onClick = ::signIn) {
+                        ActionLabel("Sign in")
+                    }
+                },
+            )
+        }
         if (signOut) {
             AlertDialog(
                 onDismissRequest = { signOut = false },
@@ -321,6 +352,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 } catch (_: Exception) {
                                     // Sign-out remains available while offline.
                                 }
+                                model.sessionExpired = false
                                 val intent = model.session.logoutIntent()
                                 model.signedIn = false
                                 model.section = "home"

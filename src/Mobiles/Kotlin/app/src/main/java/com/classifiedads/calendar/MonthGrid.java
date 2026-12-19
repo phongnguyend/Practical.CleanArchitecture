@@ -4,10 +4,12 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.appcompat.widget.AppCompatTextView;
 import java.text.DateFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -64,6 +66,7 @@ final class MonthGrid extends LinearLayout {
             label.setTextColor(muted);
             week.addView(label, new LayoutParams(0, dp(32), 1));
         }
+        Context dayContext = new ContextThemeWrapper(context, androidx.appcompat.R.style.Theme_AppCompat_DayNight);
         int count = cursor.getActualMaximum(Calendar.DAY_OF_MONTH);
         int cells = ((offset + count + 6) / 7) * 7;
         for (int cell = 0; cell < cells; cell++) {
@@ -72,7 +75,7 @@ final class MonthGrid extends LinearLayout {
             }
             View item = new View(context);
             if (cell >= offset && cell < offset + count) {
-                Day day = new Day(context, (Calendar) cursor.clone(), events);
+                Day day = new Day(dayContext, (Calendar) cursor.clone(), events);
                 days.add(day);
                 item = day;
                 cursor.add(Calendar.DAY_OF_MONTH, 1);
@@ -124,7 +127,7 @@ final class MonthGrid extends LinearLayout {
         return matches;
     }
 
-    private final class Day extends TextView {
+    private final class Day extends AppCompatTextView {
         final Calendar date;
         final List<PhoneCalendar.Event> events;
         final LinkedHashSet<Integer> dots = new LinkedHashSet<>();

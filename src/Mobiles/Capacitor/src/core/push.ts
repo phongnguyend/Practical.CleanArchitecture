@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { secureStore } from "./auth/secure-store";
-import { getAccessToken, isAuthenticated } from "../containers/Auth/authService";
+import { getAccessToken, isAuthenticated, reportUnauthorized } from "../containers/Auth/authService";
 import env from "../environments";
 import { toast } from "../components/Toast/toast";
 
@@ -19,12 +19,16 @@ export function pushTarget(data: Record<string, unknown> | undefined) {
 }
 export async function pushApi(path: string, method = "GET", body?: unknown, signal?: AbortSignal) {
   const timeout = AbortSignal.timeout(20000);
+  const authorization = `Bearer ${await getAccessToken()}`;
   const response = await fetch(`${env.ResourceServer.Endpoint}notifications/${path}`, {
     method,
-    headers: { Authorization: `Bearer ${await getAccessToken()}`, "Content-Type": "application/json" },
+    headers: { Authorization: authorization, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
+  if (response.status === 401 && !signal?.aborted) {
+    void reportUnauthorized(authorization);
+  }
   if (!response.ok) {
     throw new Error(`Notification request failed (${response.status}).`);
   }

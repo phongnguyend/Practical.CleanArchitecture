@@ -66,7 +66,7 @@ final class CalendarPlayground: UITableViewController, EKEventEditViewDelegate {
                 button.accessibilityLabel = offset < 0 ? "Previous month" : "Next month"
             }
             button.tag = offset
-            button.addTarget(self, action: #selector(move(_:)), for: .touchUpInside)
+            button.addTarget(self, action: #selector(changeMonth(_:)), for: .touchUpInside)
             button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             button.heightAnchor.constraint(equalToConstant: 44).isActive = true
             controls.addArrangedSubview(button)
@@ -303,7 +303,7 @@ final class CalendarPlayground: UITableViewController, EKEventEditViewDelegate {
         }
     }
 
-    @objc private func move(_ sender: UIButton) {
+    @objc private func changeMonth(_ sender: UIButton) {
         selected = sender.tag == 0 ? Date() : Calendar.current.date(byAdding: .month, value: sender.tag, to: selected) ?? selected
         refresh()
     }

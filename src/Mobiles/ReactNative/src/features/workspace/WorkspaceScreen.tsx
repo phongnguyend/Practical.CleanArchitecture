@@ -1,6 +1,6 @@
 import CalendarScreen from "../admin/CalendarScreen";
 import { api } from "../../core/network/api";
-import { sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
+import { onSessionExpired, sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -98,6 +98,14 @@ function Workspace({
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    if (!signedIn) {
+      setExpired(false);
+      return;
+    }
+    return onSessionExpired(() => setExpired(true));
+  }, [signedIn]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const unread = useRef<{ active: boolean; request?: AbortController }>({ active: false });
@@ -413,6 +421,26 @@ function Workspace({
               }}
             />
           ))}
+        </Sheet>
+      )}
+      {expired && signedIn && !signOut && (
+        <Sheet
+          title="Session expired"
+          close={() => setExpired(false)}
+          footer={
+            <>
+              <Button title="Cancel" onPress={() => setExpired(false)} />
+              <Button title="Sign in" variant="primary" disabled={busy} onPress={() => {
+                setExpired(false);
+                setSignedIn(false);
+                setUnreadCount(0);
+                navigate("home");
+                void authenticate();
+              }} />
+            </>
+          }
+        >
+          <Text style={s.text}>Sign in again to continue.</Text>
         </Sheet>
       )}
       {signOut && (

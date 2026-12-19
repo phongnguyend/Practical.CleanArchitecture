@@ -104,6 +104,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.services.onSessionExpired = promptSignIn;
     initialize();
     inboxTimer = Timer.periodic(unreadCountInterval, (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -169,6 +170,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     unreadRequest?.complete();
     unreadRequest = null;
     push.dispose();
+    widget.services.onSessionExpired = null;
     widget.services.beforeSessionChange = null;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.services.stopNotifications());
@@ -191,6 +193,47 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       if (mounted) {
         setState(() => busy = false);
       }
+    }
+  }
+
+  bool prompting = false;
+
+  Future<void> promptSignIn() async {
+    if (!mounted || prompting || busy || !widget.services.signedIn) {
+      return;
+    }
+    prompting = true;
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Session expired'),
+          content: const Text('Sign in again to continue.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const ActionLabel('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const ActionLabel('Sign in'),
+            ),
+          ],
+        ),
+      );
+      if (accepted == true && mounted && widget.services.signedIn) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        scaffoldKey.currentState?.closeDrawer();
+        section = 'home';
+        unreadCount = 0;
+        refreshStatus = const RefreshStatus();
+        await widget.services.stopNotifications();
+        if (mounted) {
+          await authenticate();
+        }
+      }
+    } finally {
+      prompting = false;
     }
   }
 

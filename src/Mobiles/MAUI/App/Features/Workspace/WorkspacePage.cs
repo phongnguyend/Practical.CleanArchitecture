@@ -98,6 +98,7 @@ public sealed class WorkspacePage : ContentPage
         }
     }
 
+    private bool _changingSession;
     private string authenticationError = "";
     public WorkspacePage()
     {
@@ -140,6 +141,7 @@ public sealed class WorkspacePage : ContentPage
             ShowToast("You have a new notification.");
             _ = RefreshUnread();
         };
+        services.SessionExpired += PromptSignIn;
         services.MessageReceived += ShowToast;
         Loaded += async (_, _) =>
         {
@@ -282,6 +284,51 @@ public sealed class WorkspacePage : ContentPage
         AutomationProperties.SetExcludedWithChildren(_footer, open);
     }
 
+    private void PromptSignIn()
+    {
+        Dispatcher.Dispatch(async () =>
+        {
+            if (_changingSession || !services.SignedIn)
+            {
+                return;
+            }
+
+            _changingSession = true;
+            try
+            {
+                var prompt = new Dialog("Session expired", () => Task.FromResult(true), accept: "Sign in");
+                prompt.Body.Add(Ui.Text("Sign in again to continue."));
+                if (!await prompt.Show() || !services.SignedIn)
+                {
+                    return;
+                }
+
+                while (Navigation.ModalStack.LastOrDefault() is Dialog dialog)
+                {
+                    await dialog.Close();
+                }
+
+                SetMenu(false);
+                _unreadRequest?.Cancel();
+                _unreadBadge.IsVisible = false;
+                _refreshStatus.Reset();
+                authenticationError = "";
+                await services.StopNotifications();
+                await services.Login();
+                Build();
+            }
+            catch (Exception ex)
+            {
+                authenticationError = ex.Message;
+                Build();
+            }
+            finally
+            {
+                _changingSession = false;
+            }
+        });
+    }
+
     private void Build()
     {
         SetMenu(false);
@@ -401,11 +448,13 @@ public sealed class WorkspacePage : ContentPage
 
             try
             {
+                _changingSession = true;
                 await services.Logout();
                 _refreshStatus.Reset();
             }
             finally
             {
+                _changingSession = false;
                 Build();
             }
         }, danger: true), 0, 2);
@@ -632,8 +681,10 @@ public sealed class WorkspacePage : ContentPage
             Preferences.Set("api", api);
             Preferences.Set("authority", authority);
             Preferences.Set("hub", hub);
+            services.SessionExpired -= PromptSignIn;
             services.MessageReceived -= ShowToast;
             services = new AppServices();
+            services.SessionExpired += PromptSignIn;
             services.MessageReceived += ShowToast;
             return Task.FromResult(true);
         });

@@ -1,10 +1,11 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace ClassifiedAds.Mobile.Core.Network;
 
-public sealed class ApiClient(HttpClient http, Func<Task<string>> token)
+public sealed class ApiClient(HttpClient http, Func<Task<string>> token, Action<string>? unauthorized = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -16,8 +17,16 @@ public sealed class ApiClient(HttpClient http, Func<Task<string>> token)
         {
             Content = body
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await token());
+        var accessToken = await token();
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         var response = await http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            response.Dispose();
+            unauthorized?.Invoke(accessToken);
+            throw new HttpRequestException("Session expired. Please sign in again.", null, HttpStatusCode.Unauthorized);
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             var message = await response.Content.ReadAsStringAsync();

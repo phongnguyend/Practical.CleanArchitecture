@@ -12,6 +12,21 @@ type Session = {
 };
 let session: Session | null = null;
 let refreshing: Promise<string> | undefined;
+const expiredListeners = new Set<() => void>();
+
+export function onSessionExpired(listener: () => void) {
+  expiredListeners.add(listener);
+  return () => {
+    expiredListeners.delete(listener);
+  };
+}
+
+export function reportUnauthorized(token: string) {
+  if (session?.accessToken === token) {
+    expiredListeners.forEach(listener => listener());
+  }
+}
+
 let biometric = false;
 let generation = 0;
 let prompting = false;
@@ -174,6 +189,7 @@ export async function accessToken(): Promise<string> {
     return session.accessToken;
   }
   if (!session.refreshToken) {
+    reportUnauthorized(session.accessToken);
     throw new Error("Session expired. Please sign in again.");
   }
   if (!refreshing) {
@@ -187,7 +203,12 @@ export async function accessToken(): Promise<string> {
         throw new Error("Session changed. Please sign in again.");
       }
       return save(tokens);
-    })().finally(() => {
+    })().catch((error: unknown) => {
+      if (error instanceof AuthSession.TokenError && error.code === "invalid_grant") {
+        reportUnauthorized(previous.accessToken);
+      }
+      throw error;
+    }).finally(() => {
       refreshing = undefined;
     });
   }

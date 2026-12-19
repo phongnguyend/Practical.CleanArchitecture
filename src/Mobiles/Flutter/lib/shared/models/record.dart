@@ -3,7 +3,7 @@ import 'dart:convert';
 typedef Json = Map<String, dynamic>;
 String apiError(int status, String text) {
   if (status == 401) {
-    return 'Session expired. Please sign out and sign in again.';
+    return 'Session expired. Please sign in again.';
   }
   if (status == 403) return 'You do not have permission for this action.';
   try {
