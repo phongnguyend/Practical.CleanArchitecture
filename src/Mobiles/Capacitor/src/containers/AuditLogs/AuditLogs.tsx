@@ -50,10 +50,9 @@ const AuditLogs = () => {
   );
 
   return (
-    <div className="card">
+    <div className="card mobile-screen">
       <PageHeader
         title={pageTitle}
-        icon="audit"
         onRefresh={() => fetchAuditLogs(currentPage, pageSize)}
       ></PageHeader>
       <div className="card-body">

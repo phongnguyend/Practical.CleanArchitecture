@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
@@ -134,7 +135,8 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
-      Text(name, style: Theme.of(context).textTheme.titleLarge),
+      ScreenHeader(name, busy: busy, refreshLabel: inApp ? 'Refresh messages' : 'Refresh queue',
+        onRefresh: () => run(refresh)),
       Text(
         inApp
             ? 'Create an unread notification in your own inbox.'
@@ -192,11 +194,6 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
         onPressed: busy || info == null ? null : queue,
         icon: const Icon(Icons.send_outlined),
         label: Text(inApp ? 'Create notification' : 'Queue message'),
-      ),
-      OutlinedButton.icon(
-        onPressed: busy ? null : () => run(refresh),
-        icon: const Icon(Icons.refresh),
-        label: Text(inApp ? 'Refresh messages' : 'Refresh queue'),
       ),
       if (error.isNotEmpty)
         Text(

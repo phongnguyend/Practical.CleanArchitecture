@@ -22,36 +22,48 @@ public sealed class AdminView : ContentView
         var menu = Ui.Stack();
         menu.Add(Ui.Text("Admin", true));
         menu.Add(MenuButton("Playgrounds", "configuration", ShowPlaygrounds));
-        menu.Add(MenuButton("Diagnostics", "history", () => Show(new DiagnosticsView(_refreshStatus, _services), "Back to Admin", ShowAdmin)));
+        menu.Add(MenuButton("Diagnostics", "history", () => Show(new DiagnosticsView(_refreshStatus, _services, BackToAdmin()))));
         Content = new ScrollView { Content = menu };
     }
 
+    private Button BackToAdmin() => MenuButton("Back to Admin", "back", ShowAdmin);
+
+    private Button BackToPlaygrounds() => MenuButton("Back to Playgrounds", "back", ShowPlaygrounds);
+
     private void ShowPlaygrounds()
     {
-        Show(new PlaygroundsView(ShowNotifications, ShowDiagnostic), "Back to Admin", ShowAdmin);
+        Show(new PlaygroundsView(ShowNotifications, Show, ShowCalendar, BackToAdmin(), BackToPlaygrounds));
     }
 
-    private void ShowDiagnostic(ContentView view)
+    private void ShowCalendar()
     {
-        Show(view, "Back to Playgrounds", ShowPlaygrounds);
+        Content = new CalendarPlayground(BackToPlaygrounds());
+    }
+
+    internal bool CloseCalendar()
+    {
+        if (Content is not CalendarPlayground)
+        {
+            return false;
+        }
+
+        ShowPlaygrounds();
+        return true;
     }
 
     private void ShowNotifications()
     {
-        Show(new NotificationPlaygroundsView(ShowChannel), "Back to Playgrounds", ShowPlaygrounds);
+        Show(new NotificationPlaygroundsView(ShowChannel, BackToPlaygrounds()));
     }
 
     private void ShowChannel(string channel)
     {
-        Show(new NotificationPlayground(_services, channel, _onInboxChanged), "Back to Notifications", ShowNotifications);
+        Show(new NotificationPlayground(_services, channel, _onInboxChanged, MenuButton("Back to Notifications", "back", ShowNotifications)));
     }
 
-    private void Show(View view, string backLabel, Action back)
+    private void Show(View view)
     {
-        var content = Ui.Stack();
-        content.Add(MenuButton(backLabel, "back", back));
-        content.Add(view);
-        Content = new ScrollView { Content = content };
+        Content = new ScrollView { Content = view };
     }
 
     internal static Button MenuButton(string title, string icon, Action navigate)

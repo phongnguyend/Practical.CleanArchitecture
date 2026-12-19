@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
@@ -16,7 +17,7 @@ export default function CrashlyticsPlaygroundScreen() {
     }
   }
   return <View style={[s.card, { gap: 12 }]}>
-    <Text style={s.heading}>Crashlytics</Text>
+    <ScreenHeader title="Crashlytics" />
     {!available && <Text style={s.secondaryButtonText}>Crashlytics is not enabled for this build.</Text>}
     <Button title="Record non-fatal test report" disabled={!available} onPress={record} />
     <Button title="Trigger test crash" danger disabled={!available} onPress={() => Alert.alert(

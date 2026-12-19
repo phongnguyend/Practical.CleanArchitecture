@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
@@ -73,6 +74,9 @@ class _PushInboxState extends State<PushInbox> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      ScreenHeader('Notifications', busy: busy, refreshLabel: 'Refresh inbox',
+        onRefresh: () => run(refresh)),
+      const SizedBox(height: 12),
       if (!pushConfigured)
         const Text('Push notifications are not configured for this build.'),
       button(
@@ -94,7 +98,6 @@ class _PushInboxState extends State<PushInbox> {
           );
           await refresh();
         }),
-      button('Refresh inbox', Icons.refresh, refresh),
       if (error.isNotEmpty)
         Text(
           error,

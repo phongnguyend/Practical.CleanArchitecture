@@ -51,14 +51,14 @@ internal sealed class ConfigurationEntryListView : RecordPage<ConfigurationEntry
 {
     private readonly string groupId;
 
-    public ConfigurationEntryListView(AppServices services, ConfigurationGroup group, Action back) : base(services, "Configuration Entries (" + group.Name + ")", $"configurationgroups/{group.Id}/entries")
-    {
-        groupId = group.Id;
-        Leading.Add(Ui.Button("Back to groups", "back", () =>
+    public ConfigurationEntryListView(AppServices services, ConfigurationGroup group, Action back) : base(services, "Configuration Entries (" + group.Name + ")", $"configurationgroups/{group.Id}/entries",
+        back: Ui.Button("Back to groups", "back", () =>
         {
             back();
             return Task.CompletedTask;
-        }));
+        }))
+    {
+        groupId = group.Id;
         Toolbar.Add(Ui.Actions(Ui.Button("Import Excel", "upload", () => Import($"configurationgroups/{groupId}/entries/ImportExcel", "Import Excel")), Ui.Button("Export Excel", "download", () => services.Download($"configurationgroups/{groupId}/entries/ExportAsExcel", "ConfigurationEntries.xlsx"))));
     }
 

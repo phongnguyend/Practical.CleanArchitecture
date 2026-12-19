@@ -1,9 +1,10 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { Button, useStyles } from "../../shared/ui/ui";
+import { useStyles } from "../../shared/ui/ui";
 import { timeAgo, timestamp, useRefreshStatus } from "../notifications/refreshStatus";
 
-export default function DiagnosticsScreen({ signalRStatus, onBack }: { signalRStatus: string; onBack: () => void }) {
+export default function DiagnosticsScreen({ signalRStatus }: { signalRStatus: string }) {
   const s = useStyles();
   const refresh = useRefreshStatus();
   const sectionHeading = [s.heading, { borderTopWidth: 1, borderColor: s.card.borderColor, paddingTop: 12 }];
@@ -15,8 +16,7 @@ export default function DiagnosticsScreen({ signalRStatus, onBack }: { signalRSt
   }, []);
   return (
     <>
-      <Button title="Back to Admin" onPress={onBack} />
-      <Text accessibilityRole="header" style={s.sectionTitle}>Diagnostics</Text>
+      <ScreenHeader title="Diagnostics" />
       <Text style={sectionHeading}>Notification refresh</Text>
       <Text style={s.text}>Tap a time for UTC</Text>
       <View>

@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { Link } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -12,7 +13,7 @@ export const channels = [
 export default function NotificationPlaygrounds() {
   return (
     <>
-      <h1 className="mb-0">Notifications</h1>
+      <ScreenHeader title="Notifications" />
       {channels.map(([path, , label, icon]) => (
         <Link key={path} className="btn btn-secondary" to={`/admin/playgrounds/notification/${path}`}>
           <ActionIcon action={icon} /> {label}

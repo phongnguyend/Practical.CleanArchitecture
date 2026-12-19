@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'groups.dart';
 import '../../shared/widgets/action_label.dart';
 
@@ -38,10 +39,7 @@ class _ConfigurationEntryScreenState extends State<ConfigurationEntryScreen> {
     return RecordPage<ConfigurationEntry>(
       key: ValueKey(selected.id),
       title: 'Configuration Entries (${selected.name})',
-      leading: TextButton(
-        onPressed: () => setState(() => group = null),
-        child: const ActionLabel('Back to groups'),
-      ),
+      leading: ScreenHeader.action('Back to groups', Icons.arrow_back, () => setState(() => group = null)),
       repository: repository,
       empty: () => ConfigurationEntry(groupId: selected.id),
       copy: (value) => ConfigurationEntry.fromJson(value.toJson()),

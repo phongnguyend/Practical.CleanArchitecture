@@ -8,10 +8,12 @@ import "react-datepicker/dist/react-datepicker.css";
 
 import * as actions from "../actions";
 import { checkValidity } from "../../../shared/utility";
-import ActionIcon from "../../../components/ActionIcon/ActionIcon";
+import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
+import { useCancelForm } from "../../../components/FormActions/useCancelForm";
 
 const AddUser = () => {
   const [dirty, setDirty] = useState(false);
+  const cancel = useCancelForm(dirty, "/users");
   const [state, setState] = useState<any>({
     title: "Add User",
     controls: {
@@ -130,10 +132,9 @@ const AddUser = () => {
   };
 
   const form = (
-    <div className="card">
+    <div className="card mobile-screen">
       <div className="card-header">
-        <ActionIcon action="users" />
-        {state.title}
+        <ScreenHeader title={state.title} back={cancel} />
       </div>
       <div className="card-body">
         {state.errorMessage ? (

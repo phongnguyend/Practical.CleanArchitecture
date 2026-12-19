@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useEffect, useState } from "react";
 import { useNotificationStatus } from "../../core/notifications";
 import { timeAgo, timestamp, useRefreshStatus } from "../Notifications/refreshStatus";
@@ -13,7 +14,7 @@ export default function Diagnostics() {
   }, []);
   return (
     <div>
-      <h1>Diagnostics</h1>
+      <ScreenHeader title="Diagnostics" />
       <section aria-label="Notification refresh" className="border-top mt-3 pt-3">
         <h2 className="h5">Notification refresh</h2>
         <p className="text-body-secondary">Tap a time for UTC</p>

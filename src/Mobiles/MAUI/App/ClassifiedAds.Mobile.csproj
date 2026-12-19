@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-android'">
+    <AndroidJavaSource Include="Platforms/Android/Calendar/*.java" Bind="true" />
+  </ItemGroup>
   <PropertyGroup>
     <TargetFrameworks>net11.0-android</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net11.0-android;net11.0-ios</TargetFrameworks>
@@ -70,4 +73,5 @@
   <Target Name="ValidateDebugCertificate" BeforeTargets="PrepareForBuild" Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net11.0-android' And '$(DebugCertificatePath)' != ''">
     <Error Condition="!Exists('$(DebugCertificatePath)')" Text="DebugCertificatePath does not exist. Run Build-AndroidDebug.ps1 with the API and Identity Server running to export and verify their actual public certificate." />
   </Target>
+  <Import Project="Platforms/iOS/Calendar.targets" Condition="'$(TargetFramework)' == 'net11.0-ios'" />
 </Project>

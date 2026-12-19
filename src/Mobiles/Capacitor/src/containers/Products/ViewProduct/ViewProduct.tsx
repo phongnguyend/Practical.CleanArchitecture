@@ -1,6 +1,6 @@
+import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
 import ActionGroup from "../../../components/ActionGroup/ActionGroup";
 import { useEffect } from "react";
-import { ChevronLeft } from "lucide-react";
 import { NavLink, useParams, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -27,10 +27,9 @@ const ViewProduct = () => {
   };
 
   const page = product ? (
-    <div className="card">
+    <div className="card mobile-screen">
       <div className="card-header">
-        <ActionIcon action="products" />
-        {"Product Detail: " + product.name}
+        <ScreenHeader title={"Product Detail: " + product.name} back={back} />
       </div>
 
       <div className="card-body">
@@ -73,9 +72,6 @@ const ViewProduct = () => {
 
       <div className="card-footer">
         <ActionGroup>
-          <button className="btn btn-outline-secondary" onClick={back}>
-            <ChevronLeft size={16} aria-hidden="true" /> Back
-          </button>
 
           <NavLink
             className="btn btn-primary"

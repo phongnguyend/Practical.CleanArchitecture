@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useState } from "react";
 import Modal from "../../components/Modal/Modal";
 import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../../core/diagnostics/sentry";
@@ -23,7 +24,7 @@ export default function SentryPlayground() {
   }
 
   return <>
-    <h1>Sentry</h1>
+    <ScreenHeader title="Sentry" />
     {!available && <p>Sentry is not enabled for this build.</p>}
     <div className="action-group" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
       <button type="button" className="btn btn-primary" disabled={!available} onClick={() => run(false)}>Record non-fatal test event</button>

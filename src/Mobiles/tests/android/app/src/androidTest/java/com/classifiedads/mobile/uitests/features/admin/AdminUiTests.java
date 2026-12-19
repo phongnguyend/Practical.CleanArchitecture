@@ -1,10 +1,12 @@
 package com.classifiedads.mobile.uitests.features.admin;
 
-import androidx.test.uiautomator.UiObject2;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiObject2;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
-import org.junit.Test;
+import java.util.regex.Pattern;
 import org.junit.Assume;
+import org.junit.Test;
 import static org.junit.Assert.*;
 
 public abstract class AdminUiTests extends MobileUiTestSupport {
@@ -21,6 +23,90 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         waitFor("Notifications in Playgrounds", () -> notificationsMenuButton() != null);
         assertNull("Channels belong in the Notifications menu", find("Web Push"));
         assertNull("Choose a playground before loading a queue", find("Queue message"));
+    }
+
+    @Test
+    public void calendarOpensAndReturnsToPlaygrounds() {
+        openPlaygrounds();
+        var menuBack = button("Back to Admin").getVisibleBounds();
+        click("Calendar");
+        awaitLabel("Back to Playgrounds");
+        awaitLabel("Refresh");
+        assertNotNull("Calendar keeps the app title", findPattern("CLASSIFIED ADS \\([^)]+\\)"));
+        assertNotNull("Calendar keeps the theme control", findPattern("(?i)Theme.*"));
+        for (String label : new String[]{"Home", "Admin", "Notifications", "Open menu"}) {
+            assertTrue(label + " stays in the footer",
+                button(label).getVisibleBounds().top > device.getDisplayHeight() * 0.7);
+        }
+        assertCompactAction("Back to Playgrounds");
+        assertCompactAction("Refresh");
+        var back = button("Back to Playgrounds").getVisibleBounds();
+        var refresh = button("Refresh").getVisibleBounds();
+        assertEquals("Calendar uses the Playgrounds left inset", menuBack.left, back.left, 2);
+        assertEquals("Calendar uses the Playgrounds header height", menuBack.centerY(), back.centerY(), 2);
+        assertEquals("Back and Refresh align", back.centerY(), refresh.centerY(), 2);
+        click("Refresh");
+        waitFor("Calendar content loads below its controls", () ->
+            find("Next month") != null || find("Allow calendar access") != null);
+        if (find("Allow calendar access") == null) {
+            if (find("Add event") != null) {
+                assertFloatingCreate("Add event");
+            }
+            verifyCalendarViews();
+        }
+        click("Open menu");
+        awaitLabel("Close menu");
+        awaitLabel("Products");
+        click("Close menu");
+        waitFor("Drawer closes without leaving Calendar", () ->
+            find("Close menu") == null && find("Refresh") != null && find("Back to Playgrounds") != null);
+        click("Back to Playgrounds");
+        awaitLabel("Back to Admin");
+        awaitLabel("Calendar");
+        assertCompactAction("Back to Admin");
+        click("Calendar");
+        awaitLabel("Back to Playgrounds");
+        click("Notifications");
+        awaitLabel("Refresh inbox");
+        assertCompactAction("Refresh inbox");
+        click("Refresh inbox");
+        click("Home");
+        awaitLabel("Practical.CleanArchitecture");
+    }
+
+    private UiObject2 firstDay() {
+        return device.findObject(By.text("1").desc(Pattern.compile(".+, [0-9]+ events?")));
+    }
+
+    private void verifyCalendarViews() {
+        waitFor("Month grid shows the first day", () -> firstDay() != null);
+        int detailsHeight = firstDay().getVisibleBounds().height();
+        selectCalendarView("Compact");
+        int compactHeight = firstDay().getVisibleBounds().height();
+        assertTrue("Compact uses less space than Details", compactHeight < detailsHeight);
+        selectCalendarView("Stacked");
+        int stackedHeight = firstDay().getVisibleBounds().height();
+        assertTrue("Stacked reserves space for event bars",
+            stackedHeight > compactHeight && stackedHeight < detailsHeight);
+        selectCalendarView("List");
+        assertNull("List hides the month grid", firstDay());
+        click("Next month");
+        awaitLabel("Calendar view");
+        assertNull("List stays selected across month changes", firstDay());
+        click("Today");
+        awaitLabel("Calendar view");
+        selectCalendarView("Details");
+        assertEquals("Details restores the expanded grid", detailsHeight, firstDay().getVisibleBounds().height());
+    }
+
+    private void selectCalendarView(String mode) {
+        click("Calendar view");
+        awaitLabel("Compact");
+        awaitLabel("Stacked");
+        awaitLabel("Details");
+        awaitLabel("List");
+        click(mode);
+        waitFor("Calendar view menu closes", () -> find("Compact") == null && find("Calendar view") != null);
     }
 
     private void openNotificationPlaygrounds() {
@@ -222,7 +308,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         click("Queue message");
         showValidation("Complete all required fields.");
         assertTrue("An empty message is rejected", contains("Complete all required fields."));
-        scrollToText("Refresh queue");
+        scrollToHeader("Refresh queue");
         click("Refresh queue");
         waitFor("Queue refresh completes", () -> button("Refresh queue").isEnabled());
         scrollToText("Recent messages");
@@ -274,7 +360,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         waitFor("Inbox is ready", () -> button("Create notification").isEnabled());
         click("Create notification");
         showValidation("Title and message are required.");
-        scrollToText("Refresh messages");
+        scrollToHeader("Refresh messages");
         click("Refresh messages");
         scrollToText("Recent messages");
         capture("in-app-playground");
@@ -289,7 +375,7 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         click("Queue message");
         showValidation("Title and message are required.");
         assertTrue("Empty messages cannot be queued", contains("Title and message are required."));
-        scrollToText("Refresh queue");
+        scrollToHeader("Refresh queue");
         click("Refresh queue");
         waitFor("Queue refresh completes", () -> button("Refresh queue").isEnabled());
         scrollToText("Recent messages");

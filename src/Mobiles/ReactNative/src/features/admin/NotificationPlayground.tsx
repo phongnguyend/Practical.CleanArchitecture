@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useEffect, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { api } from "../../core/network/api";
@@ -69,7 +70,7 @@ export default function NotificationPlayground({ channel, onInboxChanged }: { on
     });
   }
   return <View style={s.card}>
-    <Text style={s.heading}>{inApp ? "In-App" : webPush ? "Web Push" : forSelf ? "Mobile Push" : email ? "Email" : "SMS"}</Text>
+    <ScreenHeader title={inApp ? "In-App" : webPush ? "Web Push" : forSelf ? "Mobile Push" : email ? "Email" : "SMS"} busy={busy} refreshLabel={inApp ? "Refresh messages" : "Refresh queue"} refresh={() => void run(refresh)} />
     <Text style={s.text}>{inApp ? "Create an unread notification in your own inbox." : webPush ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${email ? "Email" : "SMS"} worker.`}</Text>
     {info && !inApp && <Text style={s.text}>Provider: {info.provider}. {forSelf && `${webPush ? "Browser subscriptions" : "Registered devices"}: ${info.deviceCount}. `} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</Text>}
     {email && <><Text style={s.text}>From</Text><TextInput accessibilityLabel="From" style={s.input} value={from} onChangeText={setFrom} keyboardType="email-address" autoCapitalize="none" maxLength={254} editable={!busy} /></>}
@@ -81,7 +82,6 @@ export default function NotificationPlayground({ channel, onInboxChanged }: { on
     <Text style={s.text}>{body.length}/{forSelf ? 500 : email ? 10000 : 1600} characters</Text>
     {forSelf && !inApp && <Text style={s.text}>Push notifications open the Notifications screen.</Text>}
     <Button title={inApp ? "Create notification" : "Queue message"} icon="Notifications" disabled={busy || !info} onPress={queue} />
-    <Button title={inApp ? "Refresh messages" : "Refresh queue"} icon="Refresh" disabled={busy} onPress={() => void run(refresh)} />
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {!!message && <Text accessibilityRole="alert" style={s.text}>{message}</Text>}
     <Text style={s.heading}>Recent messages</Text>

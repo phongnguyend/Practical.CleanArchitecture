@@ -22,7 +22,7 @@ html[data-bs-theme="dark"] body {
   z-index: 110;
 }
 .mobile-header {
-  background: var(--bs-body-bg);
+  background: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -219,7 +219,7 @@ html[data-bs-theme="dark"] .btn-danger {
   --bs-btn-border-color: #881337;
 }
 .card {
-  border-radius: 18px;
+  border-radius: 14px;
   overflow: hidden;
 }
 .card-header {
@@ -290,14 +290,14 @@ form label {
   align-items: center;
   gap: 8px;
 }
-.card-header > div {
+.card-header > div:not(.screen-heading, .action-group, .floating-create) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .mobile-pagination {
   width: 100%;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .mobile-pagination p {
   text-align: center;
@@ -325,6 +325,7 @@ form label {
     width: 100%;
   }
   .mobile-records tr {
+    background: var(--bs-body-bg);
     display: block;
     border: 1px solid var(--bs-border-color);
     border-radius: 12px;
@@ -332,17 +333,33 @@ form label {
     padding: 12px;
   }
   .mobile-records td {
+    background: transparent;
     display: block;
     min-width: 0;
     border: 0;
     padding: 6px 0;
     overflow-wrap: anywhere;
   }
-  .mobile-records td::before {
+  .mobile-records td:not(.record-title, :has(.action-group))::before {
     content: attr(data-label);
-    font-size: 12px;
-    opacity: 0.7;
+    font-size: 13px;
+    color: var(--bs-secondary-color);
     display: block;
+    margin-bottom: 3px;
+  }
+  .mobile-records .record-title a {
+    color: var(--bs-emphasis-color);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mobile-records .record-title a:is(:focus-visible, :active) {
+    text-decoration: underline;
+  }
+  .record-list .mobile-records {
+    margin: 0;
+  }
+  .mobile-records tr:first-child {
+    margin-top: 0;
   }
   .mobile-records td:empty {
     display: none;
@@ -355,7 +372,7 @@ form:has(.form-actions) {
 
 .mobile-page-header.card-header {
   display: block;
-  padding: 16px;
+  padding: 0;
 }
 .mobile-page-header .page-heading {
   display: flex;
@@ -440,8 +457,8 @@ form:has(.form-actions) {
   font-size: 14px;
 }
 
-.mobile-page-header > .action-group + .action-group {
-  margin-top: 12px;
+.mobile-page-header > .floating-create + .action-group {
+  margin-top: 16px;
 }
 
 .header-icon-button {
@@ -466,4 +483,118 @@ form:has(.form-actions) {
   color: var(--bs-primary-text-emphasis);
   background: var(--bs-primary-bg-subtle);
   border-color: var(--bs-primary-border-subtle);
+}
+
+.screen-heading {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+}
+.screen-heading h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.4375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.btn.screen-action {
+  display: inline-flex;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+.screen-action svg {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+}
+.screen-heading + .action-group,
+.screen-heading + .d-grid {
+  margin-top: 16px;
+}
+
+/* The workspace supplies the page gutter. Only individual records need a surface. */
+.mobile-screen {
+  --bs-card-bg: transparent;
+  --bs-card-border-width: 0;
+  --bs-card-border-radius: 0;
+  --bs-card-color: inherit;
+  --bs-card-cap-bg: transparent;
+  --bs-card-cap-padding-x: 0;
+  --bs-card-cap-padding-y: 0;
+  --bs-card-spacer-x: 0;
+  --bs-card-spacer-y: 0;
+  overflow: visible;
+  gap: 12px;
+}
+.mobile-screen > .card-body.d-grid {
+  gap: 12px !important;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mobile-screen .screen-heading {
+  flex-wrap: nowrap;
+}
+.mobile-screen h1 {
+  font-size: 23px;
+  line-height: 1.25;
+}
+.mobile-screen h2 {
+  font-size: 20px;
+}
+.mobile-screen article {
+  background: var(--bs-body-bg);
+  overflow-wrap: anywhere;
+}
+.mobile-screen article h3 {
+  font-size: 17px;
+}
+.mobile-screen > .card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.mobile-screen > .card-footer > .btn {
+  flex: 1 1 8rem;
+}
+main:has(.calendar-body) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 16px;
+}
+.mobile-screen:has(.calendar-body),
+.mobile-screen > .card-body:has(.calendar-body) {
+  flex: 1;
+  min-height: 0;
+}
+.mobile-screen > .card-body:has(.calendar-body) {
+  display: flex !important;
+  flex-direction: column;
+}
+.calendar-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.floating-create {
+  position: fixed;
+  right: max(16px, calc((100vw - 1100px) / 2 + 16px), env(safe-area-inset-right));
+  bottom: calc(var(--footer-height) + env(safe-area-inset-bottom) + 16px);
+  z-index: 10;
+}
+.floating-create > .btn {
+  min-height: 56px;
+  padding-inline: 20px;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 24%);
+}
+.mobile-shell main:has(.mobile-screen:not([hidden]) .floating-create) {
+  padding-bottom: 88px;
+  scroll-padding-bottom: 88px;
 }

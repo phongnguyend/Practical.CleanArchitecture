@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,7 @@ fun SentryPlaygroundScreen() {
     var status by remember { mutableStateOf("") }
     val available = SentryReporting.available
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sentry", style = MaterialTheme.typography.titleLarge)
+        ScreenHeader("Sentry")
         if (!available) {
             Text("Sentry is not enabled for this build.")
         }

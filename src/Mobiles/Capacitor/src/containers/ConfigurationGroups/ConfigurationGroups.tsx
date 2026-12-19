@@ -81,21 +81,10 @@ export default function ConfigurationGroups({
   };
   return (
     <section aria-label="Configuration groups">
-      {value ? (
-        <div className="mb-3">
-          <button
-            type="button"
-            className="btn btn-secondary w-100"
-            onClick={() => onChange("", groups)}
-          >
-            <ActionIcon action="back" /> Back to groups
-          </button>
-        </div>
-      ) : (
-        <div className="card">
+      {!value && (
+        <div className="card mobile-screen">
           <PageHeader
             title="Configuration Groups"
-            icon="settings"
             onRefresh={() =>
               load().catch(() => setError("Could not load groups."))
             }

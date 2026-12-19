@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.notifications
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +43,9 @@ fun PushInbox(model: WorkspaceViewModel) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenHeader("Notifications", busy = model.busy, refreshLabel = "Refresh inbox") {
+            model.run { refresh() }
+        }
         if (!BuildConfig.PUSH_NOTIFICATIONS_ENABLED) {
             Text("Push notifications are not configured for this build.")
         }
@@ -66,9 +70,6 @@ fun PushInbox(model: WorkspaceViewModel) {
             }) {
                 ActionLabel("Send test notification")
             }
-        }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = { model.run { refresh() } }) {
-            ActionLabel("Refresh inbox")
         }
         if (items.isEmpty()) {
             Text("No saved notifications yet.")

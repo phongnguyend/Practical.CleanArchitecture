@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics/crashlytics_reporting.dart';
@@ -47,7 +48,7 @@ class _CrashlyticsPlaygroundScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Crashlytics', style: Theme.of(context).textTheme.titleLarge),
+        ScreenHeader('Crashlytics'),
         if (!available)
           const Text('Crashlytics is not enabled for this build.'),
         FilledButton(

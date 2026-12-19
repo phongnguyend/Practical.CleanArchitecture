@@ -94,9 +94,8 @@ const ListFiles = () => {
 
   const rows = files?.map((file: any) => (
     <tr key={file.id}>
-      <td>
+      <td className="record-title">
         <NavLink to={"/files/edit/" + file.id}>
-          <ActionIcon action="view" />
           {file.name + " (" + file.fileName + ")"}
         </NavLink>
       </td>
@@ -112,10 +111,10 @@ const ListFiles = () => {
           <ActionIcon action="download" /> Download
         </button>
 
-        <NavLink className="btn btn-outline-secondary" to={"/files/" + file.id}>
+        <NavLink className="btn btn-secondary" to={"/files/" + file.id}>
           <ActionIcon action="view" /> View
         </NavLink>
-        <NavLink className="btn btn-primary" to={"/files/edit/" + file.id}>
+        <NavLink className="btn btn-secondary" to={"/files/edit/" + file.id}>
           <ActionIcon action="edit" /> Edit
         </NavLink>
 
@@ -196,8 +195,8 @@ const ListFiles = () => {
 
   return (
     <div>
-      <div className="card">
-        <PageHeader title={pageTitle} icon="files" onRefresh={fetchFiles}>
+      <div className="card mobile-screen">
+        <PageHeader title={pageTitle} onRefresh={fetchFiles}>
           <NavLink
             className="btn btn-primary"
 

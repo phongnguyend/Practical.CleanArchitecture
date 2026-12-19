@@ -38,18 +38,17 @@ const ListUsers = (props: any) => {
 
   const rows = props.users?.map((user: any) => (
     <tr key={user.id}>
-      <td>
+      <td className="record-title">
         <NavLink to={"/users/" + user.id}>
-          <ActionIcon action="view" />
           {user.userName}
         </NavLink>
       </td>
       <td>{user.email}</td>
       <td>
-        <NavLink className="btn btn-outline-secondary" to={"/users/" + user.id}>
+        <NavLink className="btn btn-secondary" to={"/users/" + user.id}>
           <ActionIcon action="view" /> View
         </NavLink>
-        <NavLink className="btn btn-primary" to={"/users/edit/" + user.id}>
+        <NavLink className="btn btn-secondary" to={"/users/edit/" + user.id}>
           <ActionIcon action="edit" /> Edit
         </NavLink>
 
@@ -101,8 +100,8 @@ const ListUsers = (props: any) => {
 
   return (
     <div>
-      <div className="card">
-        <PageHeader title={pageTitle} icon="users" onRefresh={props.fetchUsers}>
+      <div className="card mobile-screen">
+        <PageHeader title={pageTitle} onRefresh={props.fetchUsers}>
           <NavLink
             className="btn btn-primary"
 

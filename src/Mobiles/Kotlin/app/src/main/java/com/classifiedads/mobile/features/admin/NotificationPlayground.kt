@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -31,7 +32,13 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
         model.run { refresh() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(if (inApp) "In-App" else if (webPush) "Web Push" else if (forSelf) "Mobile Push" else if (email) "Email" else "SMS", style = MaterialTheme.typography.titleLarge)
+        ScreenHeader(
+            if (inApp) "In-App" else if (webPush) "Web Push" else if (forSelf) "Mobile Push" else if (email) "Email" else "SMS",
+            busy = model.busy,
+            refreshLabel = if (inApp) "Refresh messages" else "Refresh queue",
+        ) {
+            model.run { refresh() }
+        }
 
         Text(if (inApp) "Create an unread notification in your own inbox." else if (webPush) "Queue a notification for your own subscribed browsers." else if (forSelf) "Queue a notification for your own registered devices." else "Queue a message for delivery by the existing ${if (email) "Email" else "SMS"} worker.")
         info?.takeUnless { inApp }?.let { data ->
@@ -76,9 +83,6 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
             }
         }) {
             ActionLabel(if (inApp) "Create notification" else "Queue message")
-        }
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy, onClick = { model.run { refresh() } }) {
-            ActionLabel(if (inApp) "Refresh messages" else "Refresh queue")
         }
         if (feedback.isNotEmpty()) {
             Text(feedback)

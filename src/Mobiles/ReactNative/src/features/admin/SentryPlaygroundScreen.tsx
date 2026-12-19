@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../../core/diagnostics/sentry";
@@ -16,7 +17,7 @@ export default function SentryPlaygroundScreen() {
     }
   }
   return <View style={[s.card, { gap: 12 }]}>
-    <Text style={s.heading}>Sentry</Text>
+    <ScreenHeader title="Sentry" />
     {!available && <Text style={s.secondaryButtonText}>Sentry is not enabled for this build.</Text>}
     <Button title="Record non-fatal test event" disabled={!available} onPress={record} />
     <Button title="Trigger test crash" danger disabled={!available} onPress={() => Alert.alert(

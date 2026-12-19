@@ -28,7 +28,7 @@ public sealed class NotificationPlayground : ContentView
     private string subject = "";
     private string message = "";
 
-    public NotificationPlayground(AppServices services, string channel, Func<Task> onInboxChanged)
+    public NotificationPlayground(AppServices services, string channel, Func<Task> onInboxChanged, Button back)
     {
         this.services = services;
         this.channel = channel;
@@ -36,7 +36,8 @@ public sealed class NotificationPlayground : ContentView
         email = channel == "email";
         _forSelf = InApp || channel == "mobilepush" || WebPush;
         Content = content;
-        content.Add(Ui.Text(InApp ? "In-App" : WebPush ? "Web Push" : _forSelf ? "Mobile Push" : email ? "Email" : "SMS", true));
+        content.Add(Ui.ScreenHeader(InApp ? "In-App" : WebPush ? "Web Push" : _forSelf ? "Mobile Push" : email ? "Email" : "SMS", back,
+            Ui.Button(InApp ? "Refresh messages" : "Refresh queue", "refresh", () => Run(Refresh))));
         content.Add(Ui.Text(InApp ? "Create an unread notification in your own inbox." : WebPush ? "Queue a notification for your own subscribed browsers." : _forSelf ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {(email ? "Email" : "SMS")} worker."));
         if (!InApp)
         {
@@ -83,7 +84,6 @@ public sealed class NotificationPlayground : ContentView
         queueButton = Ui.Button(InApp ? "Create notification" : "Queue message", "notifications", Queue);
         queueButton.IsEnabled = false;
         content.Add(queueButton);
-        content.Add(Ui.Button(InApp ? "Refresh messages" : "Refresh queue", "refresh", () => Run(Refresh)));
         content.Add(feedback);
         content.Add(Ui.Text("Recent messages", true));
         content.Add(history);

@@ -12,14 +12,44 @@ for (const route of ["home", "products", "files", "users", "roles", "configurati
     const header = await page.locator(".mobile-chrome").boundingBox();
     const bounds = await card.boundingBox();
     expect(bounds!.y - header!.y - header!.height).toBeCloseTo(16, 0);
+    if (route !== "home") {
+      const heading = card.locator(".screen-heading").first();
+      await expect(heading).toBeVisible();
+      const toolbar = await heading.boundingBox();
+      expect(toolbar!.x).toBeCloseTo(16, 0);
+      expect(toolbar!.y).toBeCloseTo(bounds!.y, 0);
+      expect(toolbar!.width).toBeCloseTo(360 - 32, 0);
+    }
   });
 }
+
+test("Back on the product form protects unsaved edits", async ({ page }) => {
+  await page.goto("/products/add");
+  const name = page.locator("#name");
+  await name.fill("Draft product");
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await back.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Discard unsaved changes?");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(name).toHaveValue("Draft product");
+  await back.click();
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page).toHaveURL(/\/products$/);
+});
 
 for (const width of [320, 360, 412]) {
   test(`action buttons fit a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/products");
     await expect(page.locator(".action-group").first()).toBeVisible();
+    const create = page.getByRole("link", { name: "Add new", exact: true });
+    await expect(create).toBeVisible();
+    const before = await create.boundingBox();
+    const footer = await page.locator(".workspace-footer").boundingBox();
+    expect(before!.height).toBeGreaterThanOrEqual(48);
+    expect(width - before!.x - before!.width).toBeCloseTo(16, 0);
+    expect(footer!.y - before!.y - before!.height).toBeCloseTo(16, 0);
     const buttons = await page.locator(".action-group > .btn").evaluateAll((items) =>
       items.map((item) => {
         const bounds = item.getBoundingClientRect();
@@ -31,7 +61,14 @@ for (const width of [320, 360, 412]) {
       expect(button.right).toBeLessThanOrEqual(width);
       expect(button.height).toBeGreaterThanOrEqual(48);
     }
-    await page.getByRole("link", { name: "Add new", exact: true }).click();
+    await page.locator("main").evaluate(element => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await page.locator("main").evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    expect(await create.boundingBox()).toEqual(before);
+    const next = await page.getByRole("button", { name: "Next", exact: true }).boundingBox();
+    expect(next!.y + next!.height).toBeLessThan(before!.y);
+    await create.click();
     const save = page.getByRole("button", { name: "Save", exact: true });
     await save.scrollIntoViewIfNeeded();
     const cancelBounds = await page.getByRole("button", { name: "Cancel", exact: true }).boundingBox();
@@ -310,24 +347,26 @@ for (const width of [320, 360, 412]) {
   });
 }
 
-test("In-App actions fit their labels and stack on phones", async ({ page }) => {
+test("In-App header keeps compact Back and Refresh actions beside the title", async ({ page }) => {
   await page.goto("/admin/playgrounds/notification/in-app");
   const create = page.getByRole("button", { name: "Create notification", exact: true });
   const refresh = page.getByRole("button", { name: "Refresh messages", exact: true });
   await expect(create).toBeEnabled();
   for (const width of [320, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 840 });
-    const first = await create.boundingBox();
-    const second = await refresh.boundingBox();
-    expect(first!.height).toBeLessThan(60);
-    expect(second!.height).toBe(first!.height);
-    expect(first!.width).toBeCloseTo(second!.width, 0);
-    if (width < 500) {
-      expect(first!.x).toBe(second!.x);
-      expect(second!.y - first!.y - first!.height).toBeGreaterThanOrEqual(12);
-    } else {
-      expect(first!.y).toBe(second!.y);
-    }
+    const back = await page.getByRole("link", { name: "Back to Notifications" }).boundingBox();
+    const title = await page.getByRole("heading", { name: "In-App", exact: true }).boundingBox();
+    const action = await refresh.boundingBox();
+    const submit = await create.boundingBox();
+    expect(action!.width).toBe(44);
+    expect(action!.height).toBe(44);
+    expect(back!.width).toBe(44);
+    expect(back!.y).toBeCloseTo(action!.y, 0);
+    expect(back!.x + back!.width).toBeLessThan(title!.x);
+    expect(title!.x + title!.width).toBeLessThan(action!.x);
+    expect(action!.x + action!.width).toBeLessThanOrEqual(width);
+    expect(submit!.y).toBeGreaterThan(action!.y + action!.height);
+    expect(submit!.height).toBeLessThan(60);
   }
 });
 

@@ -73,8 +73,7 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         navigate("Audit logs");
         ready();
         assertNoApiError("Audit logs");
-        assertTrue("Audit refresh fills the content width",
-            button("Refresh").getVisibleBounds().width() > device.getDisplayWidth() * .8);
+        assertCompactAction("Refresh");
         scrollToText("View event details");
         capture("audit-events-collapsed");
         String expand = "View event details";
@@ -123,11 +122,14 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
             home();
             navigate(title);
             ready();
+            String action = title.equals("Files") ? "Upload file"
+                : title.equals("Configuration Groups") ? "Add group" : "Add new";
+            assertFloatingCreate(action);
             if (title.equals("Files")) {
-                awaitLabel("Upload file");
                 capture("files-upload-action");
             }
             scrollToText("Page 1");
+            assertFloatingCreate(action);
             assertNoApiError(title);
         }
     }

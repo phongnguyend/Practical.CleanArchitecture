@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/home_button.dart';
@@ -13,7 +14,7 @@ class NotificationPlaygroundsScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Notifications', style: Theme.of(context).textTheme.titleLarge),
+        ScreenHeader('Notifications'),
         HomeButton(label: 'Web Push', onPressed: () => onNavigate('webpush')),
         HomeButton(label: 'Mobile Push', onPressed: () => onNavigate('mobilepush')),
         HomeButton(label: 'In-App', onPressed: () => onNavigate('inapp')),

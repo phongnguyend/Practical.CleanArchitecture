@@ -18,21 +18,13 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
         dismissKeyboard();
     }
 
-    private void assertActionRow(String first, String second) {
-        android.graphics.Rect left = button(first).getVisibleBounds();
-        android.graphics.Rect right = button(second).getVisibleBounds();
-        assertTrue("Actions share a row", Math.abs(left.top - right.top) <= dp(3));
-        assertTrue("Actions have equal width", Math.abs(left.width() - right.width()) <= dp(3));
-        assertTrue("Actions have a visible gap", right.left - left.right >= dp(10));
-    }
-
     @Test public void configurationRequiresKey() {
         navigate("Configuration Groups");
         ready();
         filter("Default");
         click("View entries");
         awaitLabel("Back to groups");
-        assertActionRow("Refresh", "Add new");
+        assertFloatingCreate("Add new");
         click("Add new");
         awaitLabel("Save");
         click("Save");
@@ -49,7 +41,7 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
         try {
             navigate("Configuration Groups");
             ready();
-            assertActionRow("Refresh", "Add group");
+            assertFloatingCreate("Add group");
             click("Add group");
             String save = "Save";
             awaitLabel(save);

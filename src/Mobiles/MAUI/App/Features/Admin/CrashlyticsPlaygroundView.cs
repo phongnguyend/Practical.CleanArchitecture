@@ -5,10 +5,10 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 
 public sealed class CrashlyticsPlaygroundView : ContentView
 {
-    public CrashlyticsPlaygroundView()
+    public CrashlyticsPlaygroundView(Button back)
     {
         var content = Ui.Stack();
-        content.Add(Ui.Text("Crashlytics", true));
+        content.Add(Ui.ScreenHeader("Crashlytics", back));
         var status = Ui.Text(CrashlyticsReporting.Available ? string.Empty : "Crashlytics is not enabled for this build.");
         var record = Ui.Button("Record non-fatal test report", "configuration", () =>
         {

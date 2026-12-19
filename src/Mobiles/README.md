@@ -200,11 +200,19 @@ See [Capacitor setup and tests](Capacitor/README.md). It bundles React feature s
 
 All five apps support optional Sentry reporting alongside Crashlytics. See [Sentry setup](SENTRY.md) for local configuration, GitHub/Expo settings, symbol uploads, and verification. Reporting stays disabled until configured.
 
+## Calendar
+
+Open **Admin > Playgrounds > Calendar** and choose **Allow calendar access**. On iOS choose full access. Use the month arrows or Today, then tap a date to see its agenda. Use the **Calendar view** icon beside the month arrows to switch between **Compact** (colored dots), **Stacked** (event bars), **Details** (event titles, the default), and **List** (the month's agenda grouped by date). The view stays selected as you move between months. In List, multi-day events appear on each day they cover. Refresh reloads changes made in the phone's calendar app. Events stay in the phone's calendar provider. Changes to synced calendars can reach other devices and invitees.
+
+Choose **Add event** to start on the selected date. Select a writable calendar and enter the title, location and times, or choose **All day**. Tap an event for details. Choose **Edit** or **Delete** on Android. On iOS choose **Edit** for the system editor, including its delete action. Recurring events and calendars without write access are read-only. If there is no writable calendar, add a calendar account on the device first.
+
+Each app includes its own Android calendar screen. Flutter, React Native, Capacitor and MAUI also include their own iOS EventKit screen.
+
 ## Mobile push and playground
 
 The signed-in footer provides **Home**, **Admin**, **Notifications** and **Menu**. Tap **Menu** to open the drawer for all sections and Sign out. The header keeps the app name and theme switcher.
 
-Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
+Open **Admin** from the footer or drawer and select **Playgrounds**. Choose **Notifications** for Web Push, Mobile Push, In-App, Email, or SMS. Calendar, Crashlytics and Sentry open directly from **Playgrounds**. The Back button at the top of each screen returns to its parent menu.
 
 All five apps have **Admin → Playgrounds → Notifications → Mobile Push**. Enter a title and message to queue a notification for the signed-in account. The page shows the provider, registered-device count, and the latest 20 messages with delivery counts. It never accepts another user's recipient ID.
 

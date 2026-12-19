@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useState } from "react";
 import Modal from "../../components/Modal/Modal";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
@@ -27,7 +28,7 @@ export default function CrashlyticsPlayground() {
   }
 
   return <>
-    <h1>Crashlytics</h1>
+    <ScreenHeader title="Crashlytics" />
     {!available && <p>Crashlytics is not enabled for this build.</p>}
     <div className="action-group" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
       <button type="button" className="btn btn-primary" disabled={!available || busy} onClick={() => void run(false)}>Record non-fatal test report</button>

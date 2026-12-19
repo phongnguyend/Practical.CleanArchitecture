@@ -4,7 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -29,7 +31,7 @@ fun RecordValue(label: String, value: Any?, changed: Boolean = false) {
         )
         SelectionContainer {
             Text(
-                value?.toString()?.ifEmpty { "—" } ?: "—",
+                value?.toString()?.ifEmpty { "-" } ?: "-",
                 color =
                     if (changed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface,
@@ -112,7 +114,7 @@ fun <T : Entity> RecordPage(
     createTitle: String = "Add new",
     primaryAction: (@Composable (T, Boolean) -> Unit)? = null,
     showSummary: Boolean = true,
-    leading: (@Composable () -> Unit)? = null,
+    back: ScreenBack? = null,
 ) {
     var rows by remember { mutableStateOf(emptyList<T>()) }
     var loading by remember { mutableStateOf(true) }
@@ -169,83 +171,87 @@ fun <T : Entity> RecordPage(
             loading = false
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        leading?.invoke()
-        Text(title, style = MaterialTheme.typography.headlineSmall)
-        ActionGroup {
-            OutlinedButton(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { refresh++ }) { ActionLabel("Refresh") }
-            Button(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { edit(empty()) }) { ActionLabel(createTitle) }
-        }
-        ActionGroup {
-            toolbar { refresh++ }
-        }
-        TextInput(
-            "Search current records",
-            search,
-            {
-                search = it
-                page = 1
-            },
-        )
-        if (busy) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-        if (notice.isNotEmpty()) Text(notice)
-        val filtered = rows.filter { searchText(it).contains(search, true) }
-        if (filtered.isEmpty() && !busy) Text("No records found.")
-        filtered.drop((page - 1) * 20).take(20).forEach { value ->
-            OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(label(value), style = MaterialTheme.typography.titleLarge)
-                    if (showSummary) {
-                        summary(value)
-                    }
-                    primaryAction?.invoke(value, busy)
-                    ActionGroup {
-                        if (primaryAction == null) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(16.dp).padding(bottom = 72.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ScreenHeader(title, back = back, busy = busy, refresh = { refresh++ })
+            ActionGroup {
+                toolbar { refresh++ }
+            }
+            TextInput(
+                "Search current records",
+                search,
+                {
+                    search = it
+                    page = 1
+                },
+            )
+            if (busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (notice.isNotEmpty()) Text(notice)
+            val filtered = rows.filter { searchText(it).contains(search, true) }
+            if (filtered.isEmpty() && !busy) Text("No records found.")
+            filtered.drop((page - 1) * 20).take(20).forEach { value ->
+                OutlinedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(label(value), style = MaterialTheme.typography.titleLarge)
+                        if (showSummary) {
+                            summary(value)
+                        }
+                        primaryAction?.invoke(value, busy)
+                        ActionGroup {
+                            if (primaryAction == null) {
+                                OutlinedButton(shape = MaterialTheme.shapes.small,
+                                    enabled = !busy,
+                                    onClick = { run { detail = repository.get(value.id) } },
+                                ) {
+                                    ActionLabel("View")
+                                }
+                            }
                             OutlinedButton(shape = MaterialTheme.shapes.small,
                                 enabled = !busy,
-                                onClick = { run { detail = repository.get(value.id) } },
+                                onClick = { run { edit(repository.get(value.id)) } },
                             ) {
-                                ActionLabel("View")
+                                ActionLabel("Edit")
                             }
-                        }
-                        OutlinedButton(shape = MaterialTheme.shapes.small,
-                            enabled = !busy,
-                            onClick = { run { edit(repository.get(value.id)) } },
-                        ) {
-                            ActionLabel("Edit")
-                        }
-                        OutlinedButton(shape = MaterialTheme.shapes.small,
-                            enabled = !busy,
-                            colors = dangerButtonColors(),
-                            border = dangerButtonBorder(),
-                            onClick = {
-                                confirmation =
-                                    RecordConfirmation("Delete ${label(value)}? This cannot be undone.", destructive = true)
-                                        {
-                                            repository.remove(value.id)
-                                            refresh++
-                                            notice = "Deleted"
-                                        }
-                            },
-                        ) {
-                            ActionLabel("Delete")
-                        }
-                        if (history != null)
                             OutlinedButton(shape = MaterialTheme.shapes.small,
                                 enabled = !busy,
-                                onClick = { run { audits = history(value.id) } },
+                                colors = dangerButtonColors(),
+                                border = dangerButtonBorder(),
+                                onClick = {
+                                    confirmation =
+                                        RecordConfirmation("Delete ${label(value)}? This cannot be undone.", destructive = true)
+                                            {
+                                                repository.remove(value.id)
+                                                refresh++
+                                                notice = "Deleted"
+                                            }
+                                },
                             ) {
-                                ActionLabel("History")
+                                ActionLabel("Delete")
                             }
-                        actions(value)
+                            if (history != null)
+                                OutlinedButton(shape = MaterialTheme.shapes.small,
+                                    enabled = !busy,
+                                    onClick = { run { audits = history(value.id) } },
+                                ) {
+                                    ActionLabel("History")
+                                }
+                            actions(value)
+                        }
                     }
                 }
             }
+            Pagination(page, filtered.size, 20, busy) { page = it }
         }
-        Pagination(page, filtered.size, 20, busy) { page = it }
+        FloatingCreateButton(createTitle, enabled = !busy, inset = 16.dp) {
+            edit(empty())
+        }
     }
     if (confirmation != null || editor != null || detail != null || audits != null)
         Sheet(

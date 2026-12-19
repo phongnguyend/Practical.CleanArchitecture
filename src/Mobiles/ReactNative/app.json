@@ -8,6 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "infoPlist": {
+        "NSCalendarsUsageDescription": "View, create, edit and delete events in the Calendar playground.",
+        "NSCalendarsFullAccessUsageDescription": "View, create, edit and delete events in the Calendar playground."
+      },
       "bundleIdentifier": "com.classifiedads.mobile.reactnative"
     },
     "android": {

@@ -1,3 +1,4 @@
+import { ScreenBack } from "../../shared/ui/ScreenHeader";
 import { Text, View } from "react-native";
 import { Button, useStyles } from "../../shared/ui/ui";
 import DiagnosticsScreen from "./DiagnosticsScreen";
@@ -6,16 +7,22 @@ import NotificationPlaygroundsScreen from "./NotificationPlaygroundsScreen";
 import CrashlyticsPlaygroundScreen from "./CrashlyticsPlaygroundScreen";
 import SentryPlaygroundScreen from "./SentryPlaygroundScreen";
 
-export type AdminPage = "admin" | "diagnostics" | "playgrounds" | "notification" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
+export type AdminPage = "admin" | "calendar" | "diagnostics" | "playgrounds" | "notification" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
 
-export default function AdminScreen({ page = "admin", signalRStatus = "Disconnected", onInboxChanged, onNavigate }: {
+export default function AdminScreen({ onCalendar, page = "admin", signalRStatus = "Disconnected", onInboxChanged, onNavigate }: {
+  onCalendar: () => void;
   page?: AdminPage;
   signalRStatus?: string;
   onInboxChanged?: () => void;
   onNavigate: (page: AdminPage) => void;
 }) {
   const s = useStyles();
-  const backToPlaygrounds = <Button title="Back to Playgrounds" onPress={() => onNavigate("playgrounds")} />;
+  const parent = page === "diagnostics" || page === "playgrounds" ? "admin"
+    : ["notification", "crashlytics", "sentry"].includes(page) ? "playgrounds" : "notification";
+  const back = page === "admin" ? undefined : {
+    label: parent === "admin" ? "Back to Admin" : parent === "playgrounds" ? "Back to Playgrounds" : "Back to Notifications",
+    go: () => onNavigate(parent),
+  };
 
   function content() {
     switch (page) {
@@ -28,13 +35,14 @@ export default function AdminScreen({ page = "admin", signalRStatus = "Disconnec
           </>
         );
       case "diagnostics":
-        return <DiagnosticsScreen signalRStatus={signalRStatus} onBack={() => onNavigate("admin")} />;
+        return <DiagnosticsScreen signalRStatus={signalRStatus} />;
+      case "calendar":
       case "playgrounds":
-        return <PlaygroundsScreen onNavigate={onNavigate} />;
+        return <PlaygroundsScreen onCalendar={onCalendar} onNavigate={onNavigate} />;
       case "crashlytics":
-        return <>{backToPlaygrounds}<CrashlyticsPlaygroundScreen /></>;
+        return <CrashlyticsPlaygroundScreen />;
       case "sentry":
-        return <>{backToPlaygrounds}<SentryPlaygroundScreen /></>;
+        return <SentryPlaygroundScreen />;
       default:
         return <NotificationPlaygroundsScreen page={page} onNavigate={onNavigate} onInboxChanged={onInboxChanged} />;
     }
@@ -42,7 +50,7 @@ export default function AdminScreen({ page = "admin", signalRStatus = "Disconnec
 
   return (
     <View style={{ gap: 12 }}>
-      {content()}
+      <ScreenBack.Provider value={back}>{content()}</ScreenBack.Provider>
     </View>
   );
 }

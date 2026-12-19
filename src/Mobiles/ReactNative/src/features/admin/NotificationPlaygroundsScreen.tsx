@@ -1,5 +1,5 @@
-import { Text } from "react-native";
-import { Button, useStyles } from "../../shared/ui/ui";
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
+import { Button } from "../../shared/ui/ui";
 import type { AdminPage } from "./AdminScreen";
 import NotificationPlayground from "./NotificationPlayground";
 
@@ -8,11 +8,9 @@ export default function NotificationPlaygroundsScreen({ page, onNavigate, onInbo
   onNavigate: (page: AdminPage) => void;
   onInboxChanged?: () => void;
 }) {
-  const s = useStyles();
   if (page !== "notification") {
     return (
       <>
-        <Button title="Back to Notifications" onPress={() => onNavigate("notification")} />
         <NotificationPlayground key={page} channel={page} onInboxChanged={onInboxChanged} />
       </>
     );
@@ -20,8 +18,7 @@ export default function NotificationPlaygroundsScreen({ page, onNavigate, onInbo
 
   return (
     <>
-      <Button title="Back to Playgrounds" onPress={() => onNavigate("playgrounds")} />
-      <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
+      <ScreenHeader title="Notifications" />
       <Button title="Web Push" onPress={() => onNavigate("webpush")} />
       <Button title="Mobile Push" onPress={() => onNavigate("mobilepush")} />
       <Button title="In-App" onPress={() => onNavigate("inapp")} />

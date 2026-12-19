@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/home_button.dart';
@@ -13,8 +14,9 @@ class PlaygroundsScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Playgrounds', style: Theme.of(context).textTheme.titleLarge),
+        ScreenHeader('Playgrounds'),
         HomeButton(label: 'Notifications', onPressed: () => onNavigate('notification')),
+        HomeButton(label: 'Calendar', onPressed: () => onNavigate('calendar')),
         HomeButton(label: 'Crashlytics', onPressed: () => onNavigate('crashlytics')),
         HomeButton(label: 'Sentry', onPressed: () => onNavigate('sentry')),
       ],

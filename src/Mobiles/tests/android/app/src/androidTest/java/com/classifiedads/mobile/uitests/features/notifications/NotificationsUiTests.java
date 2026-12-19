@@ -40,14 +40,14 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         click("Queue message");
         waitFor("The playground creates the message", () -> contains("Message queued"));
         openNotifications();
-        scrollToText("Refresh inbox");
+        scrollToHeader("Refresh inbox");
         waitFor("Inbox is ready", () -> button("Refresh inbox").isEnabled());
         click("Refresh inbox");
         scrollToText(title);
         assertTrue("Push playground messages are available in the shared inbox", contains(title));
         scrollToText("Mark as read");
         click("Mark as read");
-        scrollToText("Refresh inbox");
+        scrollToHeader("Refresh inbox");
         waitFor("Read status has been refreshed", () -> button("Refresh inbox").isEnabled());
         scrollToText("Mark as read");
         assertFalse("The inbox message is marked read", button("Mark as read").isEnabled());
@@ -162,7 +162,7 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
 
     @Test public void inboxRefreshRemainsAvailableWithoutLiveDelivery() {
         openNotifications();
-        scrollToText("Refresh inbox");
+        scrollToHeader("Refresh inbox");
         waitFor("Refresh inbox is ready", () -> button("Refresh inbox").isEnabled());
         click("Refresh inbox");
         waitFor("Inbox refresh completes", () -> find("Refresh inbox") != null

@@ -39,6 +39,14 @@ The script locates the standard Android Studio SDK/JDK, forwards the local API/I
 
 ## Coverage
 
+Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Admin -TestMethod calendarOpensAndReturnsToPlaygrounds` to check Calendar navigation, the app header and footer, opening and dismissing the workspace drawer without leaving Calendar, compact Back and Refresh actions, and the shortcut to the notification inbox without granting access or editing events. With calendar access already granted, this test also checks Compact, Stacked, Details and List, including month navigation in List.
+
+On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PcalendarApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, verifies the native event list and CRUD, and removes that calendar in cleanup.
+
+```powershell
+./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PcalendarApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.calendar.CalendarProviderTest"
+```
+
 The shared `Admin` feature covers **Playgrounds → Crashlytics** and **Playgrounds → Sentry** on all five apps. The Crashlytics cases verify navigation, the disabled-build explanation, and that the crash confirmation can be cancelled. The cancellation case skips when Crashlytics is not configured. Neither case records a report or confirms a crash. Run just these cases in sequence with `-Feature Admin -TestMethod crashlyticsPlaygroundReplacesNotificationQueue` and `-Feature Admin -TestMethod crashlyticsTestCrashCanBeCancelled`. The Sentry cases (`-Feature Admin -TestMethod sentryPlaygroundReplacesNotificationQueue` and `-TestMethod sentryTestCrashCanBeCancelled`) mirror them: **Record non-fatal test event** and **Trigger test crash** must be enabled exactly when Sentry is configured, and the crash confirmation can be cancelled. The cancellation case skips unless Sentry is active (a configured build of any type). Neither sends an event or crashes. See [Crashlytics setup](../FIREBASE.md) for building a configured client.
 
 Use development Firebase projects for the opt-in case that clicks **Record non-fatal test report**. It queues one synthetic report per app and verifies the local acknowledgement and that the app stays open. It does not verify delivery to Firebase or trigger a crash.
@@ -73,7 +81,8 @@ The scenarios cover:
 - Open the left menu, check all eight destinations, then dismiss it without leaving Home. Check the project link on Home and the pinned Sign out button at the bottom of the drawer.
 - Verify the footer shows Home, Admin, Notifications and Menu in order, with aligned touch targets. Open the inbox from Notifications, then return Home.
 - Notification badges stay inside the bell's bounds, including multi-digit and `99+` counts, without overlapping adjacent actions. The footer check also verifies the exposed badge bounds when unread messages are present.
-- Product toolbar buttons: 48dp touch targets, screen bounds, and 12dp separation when arranged side by side or wrapped.
+- Product toolbar buttons have 48dp touch targets and fit within the screen.
+- Add and Upload actions stay in the lower-right corner above the footer as record lists scroll. The configuration entry validation test opens the editor with the floating button. Calendar checks Add event when a writable calendar is available.
 - Products, files, users, roles and configuration: navigation, completed API loading, paging/status, and visible API errors.
 - Audit logs: open Audit logs from the drawer, load and refresh the page, check equal-width pagination buttons, 12dp spacing and 48dp touch targets, verify disabled Previous on page one, move forward/back when another page exists, and return Home.
 - Notifications: use the footer bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.

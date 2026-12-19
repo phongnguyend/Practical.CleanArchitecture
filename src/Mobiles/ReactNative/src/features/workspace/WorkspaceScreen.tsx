@@ -1,3 +1,4 @@
+import CalendarScreen from "../admin/CalendarScreen";
 import { api } from "../../core/network/api";
 import { sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
@@ -5,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   AppState,
   Pressable,
   Modal,
@@ -196,6 +198,18 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
+  const calendarOpen = section === "admin" && route.adminPage === "calendar";
+  useEffect(() => {
+    if (!calendarOpen) {
+      return;
+    }
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.setParams({ adminPage: "playgrounds" });
+      return true;
+    });
+    return () => back.remove();
+  }, [calendarOpen]);
+
   function navigate(key: string) {
     setMenuOpen(false);
     if (key !== section || key === "admin") {
@@ -246,11 +260,10 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
+        return <AdminScreen onCalendar={() => router.setParams({ adminPage: "calendar" })} signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>
-            <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
             <PushInbox onChanged={() => void refreshCount()} />
           </>
         );
@@ -317,13 +330,19 @@ function Workspace({
               </View>
             </Modal>
           )}
-          <ScrollView
-            key={section === "admin" ? route.adminPage ?? "admin" : section}
-            contentContainerStyle={s.body}
-            keyboardShouldPersistTaps="handled"
-          >
-            {screen()}
-          </ScrollView>
+          {calendarOpen ? (
+            <CalendarScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+          ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
+            screen()
+          ) : (
+            <ScrollView
+              key={section === "admin" ? route.adminPage ?? "admin" : section}
+              contentContainerStyle={s.body}
+              keyboardShouldPersistTaps="handled"
+            >
+              {screen()}
+            </ScrollView>
+          )}
           <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
             style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
             {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {

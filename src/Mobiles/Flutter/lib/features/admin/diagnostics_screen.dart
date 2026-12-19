@@ -1,3 +1,4 @@
+import '../../shared/widgets/screen_header.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -69,7 +70,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Text('Diagnostics', style: theme.titleLarge),
+        ScreenHeader('Diagnostics'),
         const Divider(),
         Text('Notification refresh', style: theme.titleMedium),
         const Text('Tap a time for UTC'),

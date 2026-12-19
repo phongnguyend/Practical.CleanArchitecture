@@ -48,7 +48,7 @@ fun ActionLabel(label: String) {
         "Notifications" -> R.drawable.action_notifications
         "Practical.CleanArchitecture" -> R.drawable.action_link
         "Sign out" -> R.drawable.action_logout
-        "Add new" -> R.drawable.action_add
+        "Add new", "Add event" -> R.drawable.action_add
         "Add group" -> R.drawable.action_add
         "Edit" -> R.drawable.action_edit
         "Delete" -> R.drawable.action_delete
@@ -83,6 +83,7 @@ fun ActionLabel(label: String) {
         "Next" -> R.drawable.action_next
         "Choose file" -> R.drawable.action_files
         "Show more" -> R.drawable.action_add
+        "Calendar" -> R.drawable.action_calendar
         "Choose date/time" -> R.drawable.action_calendar
         "Choose date and time" -> R.drawable.action_calendar
         "Choose date" -> R.drawable.action_calendar

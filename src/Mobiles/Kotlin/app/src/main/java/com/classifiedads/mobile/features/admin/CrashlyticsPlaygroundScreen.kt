@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,7 @@ fun CrashlyticsPlaygroundScreen() {
     var status by remember { mutableStateOf("") }
     val available = CrashlyticsReporting.available
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Crashlytics", style = MaterialTheme.typography.titleLarge)
+        ScreenHeader("Crashlytics")
         if (!available) {
             Text("Crashlytics is not enabled for this build.")
         }

@@ -1,5 +1,6 @@
 package com.classifiedads.mobile.features.admin
 
+import com.classifiedads.mobile.shared.ui.ScreenHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.HorizontalDivider
@@ -22,7 +23,7 @@ fun DiagnosticsScreen(refresh: RefreshStatus, signalRStatus: String) {
             value = System.currentTimeMillis()
         }
     }
-    Text("Diagnostics", style = MaterialTheme.typography.titleLarge)
+    ScreenHeader("Diagnostics")
     HorizontalDivider()
     Text("Notification refresh", style = MaterialTheme.typography.titleMedium)
     Text("Tap a time for UTC")

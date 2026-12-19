@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
@@ -75,7 +76,8 @@ export default function NotificationPlayground({ channel }: { channel: "mobilepu
     }
   }
   return <div>
-    <h1>{name}</h1><p>{inApp ? "Create an unread notification in your own inbox." : webPush ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
+    <ScreenHeader title={name} busy={busy} onRefresh={refresh} refreshLabel={inApp ? "Refresh messages" : "Refresh queue"} />
+    <p>{inApp ? "Create an unread notification in your own inbox." : webPush ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
     {info && !inApp && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {forSelf && <>{webPush ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
     {success && <p role="status" className="alert alert-success">{success}</p>}
     <form noValidate onSubmit={queue} className="d-grid gap-3" style={{ maxWidth: 720 }}>
@@ -88,10 +90,6 @@ export default function NotificationPlayground({ channel }: { channel: "mobilepu
         <button type="submit" className="btn btn-primary" disabled={busy || !info}>
           <ActionIcon action="notification" />
           {inApp ? "Create notification" : busy ? "Queueing..." : "Queue message"}
-        </button>
-        <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}>
-          <ActionIcon action="refresh" />
-          {inApp ? "Refresh messages" : "Refresh queue"}
         </button>
       </div>
     </form>

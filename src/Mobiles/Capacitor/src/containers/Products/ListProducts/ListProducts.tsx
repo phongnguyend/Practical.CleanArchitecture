@@ -19,7 +19,7 @@ import axios from "../axios";
 let lastFilter = "";
 
 const ListProducts = (props: any) => {
-  const [pageTitle, setPageTitle] = useState("Product List");
+  const [pageTitle, setPageTitle] = useState("Products");
   const [showImage, setShowImage] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletingProduct, setDeletingProduct] = useState<any>({
@@ -49,7 +49,7 @@ const ListProducts = (props: any) => {
   };
 
   const onRatingClicked = (event: string) => {
-    const pageTitle = "Product List: " + event;
+    const pageTitle = "Products: " + event;
     setPageTitle(pageTitle);
   };
 
@@ -149,14 +149,13 @@ const ListProducts = (props: any) => {
           />
         ) : null}
       </td>
-      <td>
+      <td className="record-title">
         <NavLink to={"/products/" + product.id}>
-          <ActionIcon action="view" />
           {product.name}
         </NavLink>
       </td>
       <td>{product.code?.toLocaleUpperCase()}</td>
-      <td>{product.description}</td>
+      <td>{product.description || "-"}</td>
       <td>{product.price || (5).toFixed(2)}</td>
       <td>
         <Star
@@ -165,11 +164,11 @@ const ListProducts = (props: any) => {
         ></Star>
       </td>
       <td>
-        <NavLink className="btn btn-outline-secondary" to={"/products/" + product.id}>
+        <NavLink className="btn btn-secondary" to={"/products/" + product.id}>
           <ActionIcon action="view" /> View
         </NavLink>
         <NavLink
-          className="btn btn-primary"
+          className="btn btn-secondary"
           to={"/products/edit/" + product.id}
         >
           <ActionIcon action="edit" /> Edit
@@ -177,18 +176,18 @@ const ListProducts = (props: any) => {
 
         <button
           type="button"
-          className="btn btn-secondary"
-          onClick={() => viewAuditLogs(product)}
-        >
-          <ActionIcon action="history" /> History
-        </button>
-
-        <button
-          type="button"
           className="btn btn-danger"
           onClick={() => deleteProduct(product)}
         >
           <ActionIcon action="delete" /> Delete
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => viewAuditLogs(product)}
+        >
+          <ActionIcon action="history" /> History
         </button>
       </td>
     </tr>
@@ -300,10 +299,9 @@ const ListProducts = (props: any) => {
 
   return (
     <div>
-      <div className="card">
+      <div className="card mobile-screen">
         <PageHeader
           title={pageTitle}
-          icon="products"
           onRefresh={props.fetchProducts}
           secondaryActions={<>
             <button type="button" className="btn btn-secondary" onClick={toggleImage}><ActionIcon action="view" /> {showImage ? "Hide Image" : "Show Image"}</button>
@@ -317,25 +315,14 @@ const ListProducts = (props: any) => {
           </NavLink>
         </PageHeader>
         <div className="card-body">
-          <div className="row">
-            <div className="col-md-2">Filter by:</div>
-            <div className="col-md-4">
-              <input
-                className="form-control"
-                aria-label="Filter records"
-                type="text"
-                value={listFilter}
-                onChange={(event) => filterChanged(event)}
-              />
-            </div>
-          </div>
-          {listFilter ? (
-            <div className="row">
-              <div className="col-md-6">
-                <h4>Filtered by: {listFilter}</h4>
-              </div>
-            </div>
-          ) : null}
+          <input
+            className="form-control mb-3"
+            aria-label="Filter records"
+            placeholder="Search products"
+            type="text"
+            value={listFilter}
+            onChange={filterChanged}
+          />
           <div className="table-responsive">{table}</div>
         </div>
       </div>

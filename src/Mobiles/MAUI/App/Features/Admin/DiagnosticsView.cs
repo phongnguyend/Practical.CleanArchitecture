@@ -12,14 +12,14 @@ public sealed class DiagnosticsView : ContentView
         return divider;
     }
 
-    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services)
+    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services, Button back)
     {
         var status = Ui.Text("");
         var started = Ui.Text("");
         var finished = Ui.Text("");
         var signalR = Ui.Text("");
         Content = Ui.Stack(
-            Ui.Text("Diagnostics", true),
+            Ui.ScreenHeader("Diagnostics", back),
             Divider(),
             Ui.Text("Notification refresh", true),
             Ui.Text("Tap a time for UTC"),

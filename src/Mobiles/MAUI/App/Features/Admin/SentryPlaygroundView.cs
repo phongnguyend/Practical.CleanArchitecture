@@ -5,10 +5,10 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 
 public sealed class SentryPlaygroundView : ContentView
 {
-    public SentryPlaygroundView()
+    public SentryPlaygroundView(Button back)
     {
         var content = Ui.Stack();
-        content.Add(Ui.Text("Sentry", true));
+        content.Add(Ui.ScreenHeader("Sentry", back));
         var status = Ui.Text(SentryReporting.Available ? string.Empty : "Sentry is not enabled for this build.");
         var record = Ui.Button("Record non-fatal test event", "configuration", () =>
         {

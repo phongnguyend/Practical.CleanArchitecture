@@ -1,3 +1,4 @@
+using ClassifiedAds.Mobile.Features.Admin;
 using Microsoft.Maui.LifecycleEvents;
 
 namespace ClassifiedAds.Mobile;
@@ -11,6 +12,7 @@ public static class MauiProgram
             fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
             fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
         });
+        builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<CalendarBody, CalendarHandler>());
         Core.SentryReporting.Configure(builder);
 #if FIREBASE_CORE
         builder.ConfigureLifecycleEvents(events =>

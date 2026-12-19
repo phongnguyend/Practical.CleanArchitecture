@@ -96,6 +96,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  int adminVisit = 0;
+
   void showNotifications() => setState(() => section = 'notifications');
 
   @override
@@ -224,6 +226,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     ),
     'auditlogentries' => AuditLogsScreen(services: widget.services),
     'admin' => AdminScreen(
+      key: ValueKey(adminVisit),
       refreshStatus: refreshStatus,
       services: widget.services,
       onInboxChanged: () => unawaited(refreshUnread()),
@@ -231,8 +234,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'notifications' => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Notifications', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
         PushInbox(
           services: widget.services,
           push: push,
@@ -286,7 +287,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       } else if (key == 'notifications') {
         showNotifications();
       } else {
-        setState(() => section = key);
+        setState(() {
+          if (key == 'admin') {
+            adminVisit++;
+          }
+          section = key;
+        });
       }
     }
 
@@ -562,11 +568,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             )
           else ...[
             Expanded(
-              child: SingleChildScrollView(
+              child: const {'home', 'notifications', 'auditlogentries'}.contains(section)
+                  ? SingleChildScrollView(
                 key: ValueKey(section),
                 padding: const EdgeInsets.all(16),
                 child: screen(),
-              ),
+              )
+                  : screen(),
             ),
           ],
         ],

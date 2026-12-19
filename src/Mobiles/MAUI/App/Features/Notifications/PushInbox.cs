@@ -30,6 +30,7 @@ public sealed class PushInbox : ContentView
         try
         {
             content.Clear();
+            content.Add(Ui.ScreenHeader("Notifications", refresh: Ui.Button("Refresh inbox", "refresh", Refresh)));
             if (!PushNotifications.Configured)
             {
                 content.Add(Ui.Text("Push notifications are not configured for this build."));
@@ -41,7 +42,6 @@ public sealed class PushInbox : ContentView
             var disable = Ui.Button("Disable notifications", "close", services.Push.Disable);
             disable.IsEnabled = PushNotifications.Configured;
             content.Add(disable);
-            content.Add(Ui.Button("Refresh inbox", "refresh", Refresh));
             var status = await services.Api.Get<JsonElement>("notifications/status");
             if (status.GetProperty("allowTestMessages").GetBoolean())
             {

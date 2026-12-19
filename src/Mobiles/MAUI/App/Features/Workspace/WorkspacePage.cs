@@ -1,3 +1,4 @@
+using ClassifiedAds.Mobile.Features.Admin;
 using ClassifiedAds.Mobile.Features.AuditLogs;
 using ClassifiedAds.Mobile.Features.ConfigurationGroups;
 using ClassifiedAds.Mobile.Features.Files;
@@ -265,6 +266,11 @@ public sealed class WorkspacePage : ContentPage
             return true;
         }
 
+        if (body.Content is AdminView admin && admin.CloseCalendar())
+        {
+            return true;
+        }
+
         return base.OnBackButtonPressed();
     }
 
@@ -365,7 +371,7 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Roles", "roles", () => Navigate(new RolesView(services))));
         navigation.Add(Ui.Button("Configuration Groups", "configuration", () => Navigate(new ConfigurationEntriesView(services))));
         navigation.Add(Ui.Button("Audit logs", "history", () => Navigate(new AuditLogsView(services))));
-        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread(), _refreshStatus))));
+        navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(CreateAdmin())));
         foreach (var button in navigation.Children.OfType<Button>())
         {
             navigationButtons.Add(button.Text, button);
@@ -459,7 +465,7 @@ public sealed class WorkspacePage : ContentPage
         var active = title is "Home" or "Admin" or "Notifications" ? title : "Menu";
         AddAction("Home", "M3,11 L12,3 21,11 M5,10 L5,21 10,21 10,15 14,15 14,21 19,21 19,10", Home);
         AddAction("Admin", "M4,6 H20 M4,12 H20 M4,18 H20 M8,3 V9 M16,9 V15 M10,15 V21",
-            () => _ = Navigate(new ClassifiedAds.Mobile.Features.Admin.AdminView(services, () => RefreshUnread(), _refreshStatus)));
+            () => _ = Navigate(CreateAdmin()));
         AddAction("Notifications", "M5,17 L7,14 V8 Q12,-1 17,8 V14 L19,17 Z M10,20 Q12,23 14,20", Notifications);
         AddAction("Menu", "M2,5 H22 M2,12 H22 M2,19 H22", () => SetMenu(true));
 
@@ -563,7 +569,7 @@ public sealed class WorkspacePage : ContentPage
         SelectNavigation("Notifications");
         body.Content = new ScrollView
         {
-            Content = Ui.Stack(Ui.Text("Notifications", true), new PushInbox(services, () => RefreshUnread()))
+            Content = new PushInbox(services, () => RefreshUnread())
         };
     }
 
@@ -574,6 +580,8 @@ public sealed class WorkspacePage : ContentPage
             await toast.Show(message);
         }
     }
+
+    private AdminView CreateAdmin() => new(services, () => RefreshUnread(), _refreshStatus);
 
     private async Task Theme()
     {

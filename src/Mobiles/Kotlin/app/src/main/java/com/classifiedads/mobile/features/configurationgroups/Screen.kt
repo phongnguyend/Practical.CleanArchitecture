@@ -28,7 +28,7 @@ private fun ConfigurationEntryList(api: Api, group: ConfigurationGroup, back: ()
     var ratingMessage by remember { mutableStateOf("") }
     RecordPage(
         title = "Configuration Entries (${group.name})",
-        leading = { OutlinedButton(onClick = back, shape = MaterialTheme.shapes.small) { ActionLabel("Back to groups") } },
+        back = ScreenBack("Back to groups", back),
         repository = repository,
         empty = { ConfigurationEntry(groupId = group.id) },
         label = { it.key },
