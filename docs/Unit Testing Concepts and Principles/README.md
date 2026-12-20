@@ -126,4 +126,4 @@ Use interaction testing only when dealing with external resources.
 
 ### 24. Who should write unit tests?
 
-Writing unit and integration tests is the job of a software developer. So if you building a new feature, modifying an existing feature or fixing a bug, before committing your code to the repository, you are responsible to cover your code with a suit of unit and integration tests. You cannot expect someone else to write the tests for the code that you have written. This is exactly like writting a bit of code that doesn't compile and then passing it to your coworker asking them to fix the compilation issue.
+Writing unit and integration tests is the job of a software developer. So if you building a new feature, modifying an existing feature or fixing a bug, before committing your code to the repository, you are responsible to cover your code with a suit of unit and integration tests. You cannot expect someone else to write the tests for the code that you have written. This is exactly like writing a bit of code that doesn't compile and then passing it to your coworker asking them to fix the compilation issue.
