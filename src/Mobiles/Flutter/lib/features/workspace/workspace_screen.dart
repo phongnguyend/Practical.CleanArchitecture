@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/action_label.dart';
+import '../../shared/widgets/floating_create_button.dart';
 
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/record_widgets.dart';
@@ -52,6 +53,32 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   RefreshStatus refreshStatus = const RefreshStatus();
   static const unreadCountInterval = Duration(seconds: 30);
   Timer? inboxTimer;
+  Timer? _restoreBars;
+  bool _scrolling = false;
+
+  bool _onScroll(ScrollUpdateNotification update) {
+    if (update.metrics.axis != Axis.vertical ||
+        update.metrics.outOfRange ||
+        (update.scrollDelta ?? 0) == 0 ||
+        (update.dragDetails == null && !_scrolling)) {
+      return false;
+    }
+    if (!_scrolling) {
+      setState(() => _scrolling = true);
+    }
+    _restoreBars?.cancel();
+    _restoreBars = Timer(const Duration(milliseconds: 900), () {
+      setState(() => _scrolling = false);
+    });
+    return false;
+  }
+
+  Widget _bar(Widget child, double direction) => AnimatedSlide(
+    offset: Offset(0, _scrolling && widget.services.signedIn ? direction : 0),
+    duration: const Duration(milliseconds: 180),
+    child: ExcludeSemantics(excluding: _scrolling, child: child),
+  );
+
   Completer<void>? unreadRequest;
 
   Future<void> refreshUnread({bool fromTimer = false}) async {
@@ -137,15 +164,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     unawaited(refreshUnread());
     await push.sync().catchError((Object _) {});
     await openPush();
-    await widget.services.startNotifications(
-      (message) {
-        if (!mounted || !widget.services.signedIn) {
-          return;
-        }
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      },
-    );
+    await widget.services.startNotifications((message) {
+      if (!mounted || !widget.services.signedIn) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    });
   }
 
   @override
@@ -166,6 +191,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _restoreBars?.cancel();
     inboxTimer?.cancel();
     unreadRequest?.complete();
     unreadRequest = null;
@@ -485,143 +511,171 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             ),
           )
         : null,
-    appBar: AppBar(
-      automaticallyImplyLeading: false,
-      title: const Text(
-        'CLASSIFIED ADS (Flutter)',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-      ),
-      actions: [
-        PopupMenuButton<ThemeMode>(
-          tooltip: 'Theme',
-          initialValue: widget.themeMode,
-          onSelected: widget.theme,
-          itemBuilder: (context) => [
-            for (final mode in ThemeMode.values)
-              PopupMenuItem(value: mode, child: ActionLabel(mode.name)),
-          ],
-          icon: Image.asset(
-            'assets/icons/action_theme.png',
-            width: 20,
-            height: 20,
-            color: Theme.of(context).colorScheme.primary,
-            excludeFromSemantics: true,
+    extendBody: widget.services.signedIn,
+    extendBodyBehindAppBar: widget.services.signedIn && !busy && error.isEmpty,
+    appBar: PreferredSize(
+      preferredSize: const Size.fromHeight(kToolbarHeight),
+      child: _bar(
+        AppBar(
+          automaticallyImplyLeading: false,
+          title: const Text(
+            'CLASSIFIED ADS (Flutter)',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
+          actions: [
+            PopupMenuButton<ThemeMode>(
+              tooltip: 'Theme',
+              initialValue: widget.themeMode,
+              onSelected: widget.theme,
+              itemBuilder: (context) => [
+                for (final mode in ThemeMode.values)
+                  PopupMenuItem(value: mode, child: ActionLabel(mode.name)),
+              ],
+              icon: Image.asset(
+                'assets/icons/action_theme.png',
+                width: 20,
+                height: 20,
+                color: Theme.of(context).colorScheme.primary,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ],
         ),
-      ],
+        -1,
+      ),
     ),
     bottomNavigationBar: widget.services.signedIn
-        ? Material(
-            color: Theme.of(context).colorScheme.surface,
-            child: SafeArea(
+        ? _bar(
+            SafeArea(
               top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Divider(height: 1),
-                  Row(
-                    children: [
-                      footerAction('home', 'Home', 'home'),
-                      footerAction('admin', 'Admin', 'configuration'),
-                      footerAction(
-                        'notifications',
-                        'Notifications',
-                        'notifications',
-                      ),
-                      footerAction('menu', 'Menu', null),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          )
-        : null,
-    body: SafeArea(
-      child: Column(
-        children: [
-          if (busy) const LinearProgressIndicator(),
-          if (error.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onErrorContainer,
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Dismiss error',
-                        onPressed: () => setState(() => error = ''),
-                        icon: const Icon(Icons.close, size: 20),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          if (!ready)
-            const CircularProgressIndicator()
-          else if (!widget.services.signedIn)
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                color: Theme.of(context).colorScheme.surface,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      widget.services.biometricEnabled
-                          ? 'Workspace locked'
-                          : 'Your workspace, anywhere.',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontSize: 24),
-                    ),
-                    const SizedBox(height: 16),
-                    if (widget.services.biometricEnabled)
-                      OutlinedButton(
-                        onPressed: busy
-                            ? null
-                            : () => biometricAction(
-                                widget.services.unlockSession,
-                              ),
-                        child: const ActionLabel('Unlock with biometrics'),
-                      ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: busy ? null : () => authenticate(),
-                      child: const ActionLabel('Sign in'),
+                    const Divider(height: 1),
+                    Row(
+                      children: [
+                        footerAction('home', 'Home', 'home'),
+                        footerAction('admin', 'Admin', 'configuration'),
+                        footerAction(
+                          'notifications',
+                          'Notifications',
+                          'notifications',
+                        ),
+                        footerAction('menu', 'Menu', null),
+                      ],
                     ),
                   ],
                 ),
               ),
-            )
-          else ...[
-            Expanded(
-              child: const {'home', 'notifications', 'auditlogentries'}.contains(section)
-                  ? SingleChildScrollView(
-                key: ValueKey(section),
-                padding: const EdgeInsets.all(16),
-                child: screen(),
-              )
-                  : screen(),
             ),
+            1,
+          )
+        : null,
+    body: Builder(
+      builder: (context) {
+        final bars = MediaQuery.paddingOf(context);
+        return Column(
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (error.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Material(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              error,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Dismiss error',
+                          onPressed: () => setState(() => error = ''),
+                          icon: const Icon(Icons.close, size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (!ready)
+              const CircularProgressIndicator()
+            else if (!widget.services.signedIn)
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        widget.services.biometricEnabled
+                            ? 'Workspace locked'
+                            : 'Your workspace, anywhere.',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontSize: 24),
+                      ),
+                      const SizedBox(height: 16),
+                      if (widget.services.biometricEnabled)
+                        OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () => biometricAction(
+                                  widget.services.unlockSession,
+                                ),
+                          child: const ActionLabel('Unlock with biometrics'),
+                        ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: busy ? null : () => authenticate(),
+                        child: const ActionLabel('Sign in'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              Expanded(
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: _onScroll,
+                  child:
+                      const {
+                        'home',
+                        'notifications',
+                        'auditlogentries',
+                      }.contains(section)
+                      ? SingleChildScrollView(
+                          key: ValueKey(section),
+                          padding: bars + const EdgeInsets.all(16),
+                          child: screen(),
+                        )
+                      : FloatingActionVisibility(
+                          visible: !_scrolling,
+                          child: screen(),
+                        ),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
+        );
+      },
     ),
   );
 }

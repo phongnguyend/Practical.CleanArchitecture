@@ -86,7 +86,7 @@ export default function MediaPlayground() {
               <ActionIcon action="video" /> Record video
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => void run("screen")}>
-              <ActionIcon action="screen" /> Share screen
+              <ActionIcon action="screen" /> Record screen
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => void run("qr")}>
               <ActionIcon action="qr" /> Scan QR

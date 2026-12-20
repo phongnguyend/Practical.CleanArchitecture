@@ -10,8 +10,8 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 public sealed class LocationMapView : ContentView
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
-    private readonly AbsoluteLayout _map = new() { IsClippedToBounds = true, HeightRequest = 256, MaximumWidthRequest = 480, BackgroundColor = Color.FromArgb("#e5eaf0") };
-    private readonly Picker _picker = new() { Title = "Map provider" };
+    private readonly AbsoluteLayout _map = new() { IsClippedToBounds = true, BackgroundColor = Color.FromArgb("#e5eaf0") };
+    private readonly Picker _picker = new() { Title = "Map provider", IsVisible = false };
     private readonly Dictionary<string, Uri?> _providers = new() { ["OpenStreetMap"] = null };
     private readonly Label _center = Ui.Text(string.Empty);
     private readonly Label _error = Ui.Text("Map unavailable. Check your connection or switch providers.");
@@ -30,11 +30,23 @@ public sealed class LocationMapView : ContentView
     private readonly string _initialProvider;
     private bool _pinching;
 
-    public LocationMapView(Location location) : this(location, null)
+    private static void StyleControl(Button button, string label)
     {
+        SemanticProperties.SetDescription(button, label);
+        button.WidthRequest = 46;
+        button.HeightRequest = 46;
+        button.MinimumWidthRequest = 0;
+        button.MinimumHeightRequest = 0;
+        button.Padding = 0;
+        button.FontSize = 22;
+        button.CornerRadius = 12;
+        button.BackgroundColor = Colors.White;
+        button.TextColor = Color.FromArgb("#172554");
+        button.BorderColor = Color.FromArgb("#cbd5e1");
+        button.BorderWidth = 1;
     }
 
-    private LocationMapView(Location location, LocationMapView? source)
+    public LocationMapView(Location location, Func<Task> locate, Func<Task> open, LocationMapView? source = null)
     {
         _location = location;
         _initialProvider = source?._picker.SelectedItem as string ?? "OpenStreetMap";
@@ -50,12 +62,10 @@ public sealed class LocationMapView : ContentView
             _x = source._x;
             _y = source._y;
             _zoom = source._zoom;
-            _map.HeightRequest = -1;
-            _map.MaximumWidthRequest = double.PositiveInfinity;
         }
 
-        SemanticProperties.SetDescription(_minus, "Zoom out");
-        SemanticProperties.SetDescription(_plus, "Zoom in");
+        StyleControl(_minus, "Zoom out");
+        StyleControl(_plus, "Zoom in");
         // Keep the touch surface stationary while its map layer scales.
         var viewport = new Grid { IsClippedToBounds = true, BackgroundColor = Colors.Transparent };
         _map.InputTransparent = true;
@@ -96,7 +106,8 @@ public sealed class LocationMapView : ContentView
             _zoom++;
             Draw();
         };
-        var recenter = new Button { Text = "Recenter" };
+        var recenter = new Button { Text = "\u25ce" };
+        StyleControl(recenter, "Recenter");
         recenter.Clicked += (_, _) =>
         {
             _x = _originX;
@@ -104,14 +115,8 @@ public sealed class LocationMapView : ContentView
             _zoom = 15;
             Draw();
         };
-        var controls = new Grid { ColumnDefinitions = new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Auto), new ColumnDefinition(48), new ColumnDefinition(GridLength.Star), new ColumnDefinition(48)), ColumnSpacing = 8 };
-        _level.VerticalTextAlignment = TextAlignment.Center;
-        controls.Add(_level);
-        controls.Add(_minus, 1);
-        controls.Add(recenter, 2);
-        controls.Add(_plus, 3);
-
-        var toggle = new Button { Text = source == null ? "Maximize map" : "Restore map" };
+        var toggle = new Button { Text = source == null ? "\u2197" : "\u2199" };
+        StyleControl(toggle, source == null ? "Maximize map" : "Restore map");
         toggle.Clicked += async (_, _) =>
         {
             toggle.IsEnabled = false;
@@ -119,7 +124,7 @@ public sealed class LocationMapView : ContentView
             {
                 if (source == null)
                 {
-                    var large = new LocationMapView(_location, this);
+                    var large = new LocationMapView(_location, locate, open, this);
                     var page = new ContentPage { Content = large, Padding = 12 };
                     page.Disappearing += (_, _) =>
                     {
@@ -141,16 +146,74 @@ public sealed class LocationMapView : ContentView
                 toggle.IsEnabled = true;
             }
         };
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitionCollection(new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)), ColumnSpacing = 8 };
-        header.Add(_picker);
-        header.Add(toggle, 1);
-        var panel = new Grid { RowSpacing = 8 };
-        panel.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        var stage = new Grid { HeightRequest = source == null ? 320 : -1, IsClippedToBounds = true };
+        stage.Add(viewport);
+        _picker.HorizontalOptions = LayoutOptions.Start;
+        _picker.VerticalOptions = LayoutOptions.Start;
+        _picker.Margin = 10;
+        _picker.BackgroundColor = Colors.White;
+        _picker.TextColor = Color.FromArgb("#172554");
+        stage.Add(_picker);
+        toggle.HorizontalOptions = LayoutOptions.End;
+        toggle.VerticalOptions = LayoutOptions.Start;
+        toggle.Margin = 10;
+        stage.Add(toggle);
+        stage.Add(new VerticalStackLayout
+        {
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.End,
+            Margin = 10,
+            Spacing = 6,
+            Children = { _plus, _minus, recenter }
+        });
+
+        var refresh = Ui.Button("Find my location", "location", async () =>
+        {
+            if (source != null)
+            {
+                await Navigation.PopModalAsync();
+            }
+
+            await locate();
+        });
+        refresh.Text = string.Empty;
+        StyleControl(refresh, "Find my location");
+        var maps = new Button
+        {
+            Text = "Open in Maps",
+            BackgroundColor = Color.FromArgb("#245bd6"),
+            TextColor = Colors.White,
+            HeightRequest = 46,
+            CornerRadius = 12,
+            Padding = new Thickness(12, 0)
+        };
+        maps.Clicked += async (_, _) => await open();
+        _level.TextColor = Color.FromArgb("#172554");
+        _level.FontSize = 12;
+        stage.Add(new VerticalStackLayout
+        {
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.End,
+            Margin = new Thickness(10, 0, 68, 10),
+            Spacing = 6,
+            Children =
+            {
+                new Border
+                {
+                    BackgroundColor = Colors.White,
+                    HorizontalOptions = LayoutOptions.Start,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                    Padding = new Thickness(10, 4),
+                    Content = _level
+                },
+                new HorizontalStackLayout { Spacing = 6, Children = { refresh, maps } }
+            }
+        });
+        var panel = new Grid { RowSpacing = 6 };
         panel.RowDefinitions.Add(new RowDefinition(source == null ? GridLength.Auto : GridLength.Star));
         panel.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        panel.Add(header);
-        panel.Add(viewport, 0, 1);
-        panel.Add(Ui.Stack(_error, _retry, _credit, _center, controls), 0, 2);
+        panel.Add(stage);
+        panel.Add(Ui.Stack(_error, _retry, _credit, _center), 0, 1);
         Content = panel;
         Loaded += LoadProviders;
         Unloaded += (_, _) => _frame++;
@@ -275,6 +338,7 @@ public sealed class LocationMapView : ContentView
             {
                 _providers.Add(name, uri);
                 _picker.Items.Add(name);
+                _picker.IsVisible = true;
                 if (name == _initialProvider)
                 {
                     _picker.SelectedItem = name;

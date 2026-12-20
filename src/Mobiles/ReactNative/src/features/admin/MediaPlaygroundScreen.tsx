@@ -91,7 +91,7 @@ export default function MediaPlaygroundScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
             {([
               ["Take picture", "photo"], ["Record voice", "voice"],
-              ["Record video", "video"], ["Share screen", "screen"],
+              ["Record video", "video"], ["Record screen", "screen"],
               ["Scan QR", "qr"], ["Draw signature", "signature"],
             ] as const).map(([title, command]) => (
               <Pressable key={command} accessibilityRole="button" accessibilityLabel={title}

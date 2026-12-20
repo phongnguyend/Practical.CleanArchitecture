@@ -1,7 +1,9 @@
 package com.classifiedads.mobile.uitests.features.products;
 
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
+import android.graphics.Point;
 import android.graphics.Rect;
+import androidx.test.uiautomator.Configurator;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.Assume;
@@ -85,6 +87,36 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
     private boolean recordLabelVisible(String value) {
         UiObject2 label = findPattern("(?s)" + Pattern.quote(value) + "(?:\\n.*)?");
         return label != null && !label.getClassName().equals("android.widget.EditText");
+    }
+
+    @Test
+    public void floatingCreateFollowsWorkspaceBars() {
+        products();
+        assertFloatingCreate("Add new");
+        Rect initial = button("Add new").getVisibleBounds();
+        int x = device.getDisplayWidth() / 2;
+        int height = device.getDisplayHeight();
+        Configurator config = Configurator.getInstance();
+        long previousTimeout = config.getWaitForIdleTimeout();
+        try {
+            config.setWaitForIdleTimeout(0);
+            for (int direction : new int[]{1, -1}) {
+                Point start = new Point(x, height / 2 + direction * height / 5);
+                Point stop = new Point(x, height / 2 - direction * height / 5);
+                device.swipe(new Point[]{start, new Point(x, stop.y + direction * dp(6)), stop}, 32);
+                android.os.SystemClock.sleep(120);
+                refreshAccessibility();
+                assertNull("Hide the floating action while scrolling", find("Add new"));
+                assertNull("The footer should hide with the floating action", find("Open menu"));
+                waitFor("Floating action returns with navigation", () ->
+                    find("Open menu") != null && find("Add new") != null);
+                assertEquals("Keep the original floating position", initial, button("Add new").getVisibleBounds());
+                android.os.SystemClock.sleep(200);
+            }
+        } finally {
+            config.setWaitForIdleTimeout(previousTimeout);
+        }
+        assertFloatingCreate("Add new");
     }
 
     @Test public void toolbarButtonsHaveSeparatedTouchTargets() {

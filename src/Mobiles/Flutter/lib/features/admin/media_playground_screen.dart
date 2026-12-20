@@ -107,7 +107,7 @@ class _MediaPlaygroundScreenState extends State<MediaPlaygroundScreen> {
           _pair(_tool('Take picture', 'photo'), _tool('Record voice', 'voice')),
           _pair(
             _tool('Record video', 'video'),
-            _tool('Share screen', 'screen'),
+            _tool('Record screen', 'screen'),
           ),
           _pair(_tool('Scan QR', 'qr'), _tool('Draw signature', 'signature')),
         ] else if (_state == 'signature') ...[

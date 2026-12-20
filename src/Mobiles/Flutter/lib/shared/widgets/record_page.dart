@@ -212,7 +212,7 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
       fit: StackFit.expand,
       children: [
         SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          padding: MediaQuery.paddingOf(context) + const EdgeInsets.fromLTRB(16, 16, 16, 88),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
@@ -336,7 +336,7 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
         ),
         Positioned(
           right: 16,
-          bottom: 16,
+          bottom: MediaQuery.paddingOf(context).bottom + 16,
           child: FloatingCreateButton(
             label: widget.createTitle,
             onPressed: busy ? null : () => edit(widget.empty()),

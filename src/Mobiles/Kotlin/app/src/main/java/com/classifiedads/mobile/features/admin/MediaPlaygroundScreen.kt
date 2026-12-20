@@ -103,7 +103,7 @@ fun MediaPlaygroundScreen() {
                 Triple("Take picture", R.drawable.action_photo, "photo"),
                 Triple("Record voice", R.drawable.action_voice, "voice"),
                 Triple("Record video", R.drawable.action_video, "video"),
-                Triple("Share screen", R.drawable.action_share_screen, "screen"),
+                Triple("Record screen", R.drawable.action_share_screen, "screen"),
                 Triple("Scan QR", R.drawable.action_qr, "qr"),
                 Triple("Draw signature", R.drawable.action_edit, "signature"),
             )

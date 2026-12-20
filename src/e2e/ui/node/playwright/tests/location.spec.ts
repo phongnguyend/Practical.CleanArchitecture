@@ -27,7 +27,7 @@ test('Find a position and open only the selected coordinates in Maps', async ({ 
   const url = 'https://www.google.com/maps/search/?api=1&query=-33.856800%2C151.215300';
   await expect(map).toHaveAttribute('href', url);
   await expect(page.getByRole('region', { name: 'Location map' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Map provider' }).locator('option')).toHaveText(['OpenStreetMap']);
+  await expect(page.getByRole('combobox', { name: 'Map provider' })).toBeHidden();
   // Exercise the handoff without contacting a map provider.
   await context.route('https://www.google.com/maps/**', route => route.fulfill({ body: 'Map preview' }));
   const opened = context.waitForEvent('page');
@@ -42,13 +42,18 @@ test('Map controls stay within a narrow screen', async ({ context, page }) => {
   await context.grantPermissions(['geolocation'], { origin: new URL(page.url()).origin });
   await context.setGeolocation({ latitude: -33.8568, longitude: 151.2153, accuracy: 12 });
   await page.getByRole('button', { name: 'Find my location' }).click();
-  for (const name of ['Zoom out', 'Recenter', 'Zoom in', 'Maximize map']) {
-    const control = page.getByRole('button', { name, exact: true });
+  const region = page.getByRole('region', { name: 'Location map' });
+  await expect(region).toBeVisible();
+  const map = (await region.boundingBox())!;
+  for (const name of ['Zoom out', 'Recenter', 'Zoom in', 'Maximize map', 'Find my location', 'Open in Maps']) {
+    const control = page.getByRole(name === 'Open in Maps' ? 'link' : 'button', { name, exact: true });
     await expect(control).toBeVisible();
-    expect(await control.evaluate(node => {
-      const rect = node.getBoundingClientRect();
-      return rect.left >= 0 && rect.right <= window.innerWidth;
-    })).toBe(true);
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(map.x);
+    expect(box.y).toBeGreaterThanOrEqual(map.y);
+    expect(box.x + box.width).toBeLessThanOrEqual(map.x + map.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole('button', { name: 'Maximize map' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();

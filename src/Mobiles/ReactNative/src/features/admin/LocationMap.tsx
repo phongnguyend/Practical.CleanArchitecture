@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { actionIcons } from "../../shared/ui/action-icons";
 import config from "../../../map-providers.json";
 import { useStyles } from "../../shared/ui/ui";
 
@@ -28,16 +29,19 @@ function Control({ title, onPress, disabled, active, label = title }: {
   disabled?: boolean;
   active?: boolean;
 }) {
-  const s = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active, disabled }}
       disabled={disabled} onPress={onPress} style={[styles.control, active && styles.active, disabled && styles.disabled]}>
-      <Text style={[s.text, active && styles.selected]}>{title}</Text>
+      {label === "Find my location" ? (
+        <Image source={actionIcons["Find my location"]} style={{ width: 20, height: 20, tintColor: "#172554" }} />
+      ) : (
+        <Text style={[styles.controlText, title.length === 1 && styles.symbol, active && styles.selected]}>{title}</Text>
+      )}
     </Pressable>
   );
 }
 
-export default function LocationMap({ point }: { point: string }) {
+export default function LocationMap({ point, onLocate, onOpen }: { point: string; onLocate: () => void; onOpen: () => void }) {
   const s = useStyles();
   const [lat, lon] = point.split(",").map(Number);
   const origin = {
@@ -45,6 +49,7 @@ export default function LocationMap({ point }: { point: string }) {
     y: (1 - Math.asinh(Math.tan(Math.max(-85.051128, Math.min(85.051128, lat)) * Math.PI / 180)) / Math.PI) / 2,
   };
   const [{ x, y }, setCenter] = useState(origin);
+  const [choosing, setChoosing] = useState(false);
   const [zoom, setZoom] = useState(15);
   const [provider, setProvider] = useState(providers[0]);
   const [full, setFull] = useState(false);
@@ -117,32 +122,58 @@ export default function LocationMap({ point }: { point: string }) {
   }
   const panel = (
     <View style={[styles.panel, full && styles.fill]}>
-      <View style={styles.row}>
-        {providers.map(item => <Control key={item.name} title={item.name} active={item === provider}
-          onPress={() => setProvider(item)} />)}
-        <Control title={full ? "Restore map" : "Maximize map"} onPress={() => setFull(!full)} />
-      </View>
-      <View accessible accessibilityLabel="Location map" style={[styles.map, full ? styles.fill : styles.inline]}
-        onLayout={({ nativeEvent: { layout } }) => setSize({ width: Math.round(layout.width), height: Math.round(layout.height) })}
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={event => {
-          gesture.current = touches(event);
-          return true;
-        }}
-        onResponderMove={move}
-        onResponderTerminationRequest={() => false}
-        onResponderRelease={() => finish(false)}
-        onResponderTerminate={() => finish(true)}>
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [
-          { translateX: preview.dx }, { translateY: preview.dy }, { scale: preview.scale },
-        ] }]}>
-          {images.map(({ uri, ...style }) => (
-            <Image key={attempt + uri} style={[styles.image, style]}
-              source={{ uri, headers: { "User-Agent": "ClassifiedAds-ReactNative/1.0" } }}
-              onError={() => setFailure(frame)} resizeMode="stretch" />
-          ))}
-          {Math.abs(markerX) < width / 2 + 10 && Math.abs(markerY) < height / 2 + 10 &&
-            <View style={[styles.pin, { left: width / 2 + markerX - 9, top: height / 2 + markerY - 9 }]} />}
+      <View style={[styles.map, full ? styles.fill : styles.inline]}>
+        <View accessible accessibilityLabel="Location map" style={StyleSheet.absoluteFill}
+          onLayout={({ nativeEvent: { layout } }) => setSize({ width: Math.round(layout.width), height: Math.round(layout.height) })}
+          onStartShouldSetResponder={() => true}
+          onResponderGrant={event => {
+            gesture.current = touches(event);
+            return true;
+          }}
+          onResponderMove={move}
+          onResponderTerminationRequest={() => false}
+          onResponderRelease={() => finish(false)}
+          onResponderTerminate={() => finish(true)}>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [
+            { translateX: preview.dx }, { translateY: preview.dy }, { scale: preview.scale },
+          ] }]}>
+            {images.map(({ uri, ...style }) => (
+              <Image key={attempt + uri} style={[styles.image, style]}
+                source={{ uri, headers: { "User-Agent": "ClassifiedAds-ReactNative/1.0" } }}
+                onError={() => setFailure(frame)} resizeMode="stretch" />
+            ))}
+            {Math.abs(markerX) < width / 2 + 10 && Math.abs(markerY) < height / 2 + 10 &&
+              <View style={[styles.pin, { left: width / 2 + markerX - 9, top: height / 2 + markerY - 9 }]} />}
+          </View>
+        </View>
+        {providers.length > 1 && (
+          <View style={styles.provider}>
+            <Control title={provider.name + " ▾"} label="Map provider"
+              onPress={() => setChoosing(!choosing)} />
+            {choosing && providers.filter(item => item !== provider).map(item =>
+              <Control key={item.name} title={item.name} onPress={() => {
+                setProvider(item);
+                setChoosing(false);
+              }} />)}
+          </View>
+        )}
+        <View style={styles.expand}>
+          <Control title={full ? "↙" : "↗"} label={full ? "Restore map" : "Maximize map"} onPress={() => setFull(!full)} />
+        </View>
+        <View style={styles.tools}>
+          <Control title="+" label="Zoom in" disabled={zoom >= 19} onPress={() => setZoom(zoom + 1)} />
+          <Control title="−" label="Zoom out" disabled={zoom <= 3} onPress={() => setZoom(zoom - 1)} />
+          <Control title="◎" label="Recenter" onPress={() => {
+            setCenter(origin);
+            setZoom(15);
+          }} />
+        </View>
+        <View style={styles.actions}>
+          <Text style={styles.level}>Zoom {zoom}</Text>
+          <View style={styles.row}>
+            <Control title="Find my location" onPress={onLocate} />
+            <Control title="Open in Maps" active onPress={onOpen} />
+          </View>
         </View>
       </View>
       {!provider.url && <Text style={s.muted}>{"\u00a9 OpenStreetMap contributors - openstreetmap.org/copyright"}</Text>}
@@ -151,15 +182,6 @@ export default function LocationMap({ point }: { point: string }) {
         <Control title="Retry map" onPress={() => setAttempt(value => value + 1)} />
       </View>}
       <Text style={s.text}>Center: {latitude}, {longitude}</Text>
-      <View style={styles.row}>
-        <Text style={s.text}>Zoom {zoom}</Text>
-        <Control title="-" label="Zoom out" disabled={zoom <= 3} onPress={() => setZoom(zoom - 1)} />
-        <Control title="Recenter" onPress={() => {
-          setCenter(origin);
-          setZoom(15);
-        }} />
-        <Control title="+" label="Zoom in" disabled={zoom >= 19} onPress={() => setZoom(zoom + 1)} />
-      </View>
     </View>
   );
   if (!full) {
@@ -178,9 +200,16 @@ const styles = StyleSheet.create({
   panel: { gap: 8 },
   fullPanel: { flex: 1, padding: 12 },
   fill: { flex: 1 },
-  inline: { maxWidth: 480, height: 256 },
+  inline: { maxWidth: 480, height: 320 },
   row: { alignItems: "center", justifyContent: "space-between", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  control: { minHeight: 44, minWidth: 48, paddingHorizontal: 12, justifyContent: "center", alignItems: "center", borderRadius: 12, borderWidth: 1, borderColor: "#94a3b8" },
+  provider: { position: "absolute", left: 10, top: 10, gap: 4, zIndex: 1 },
+  expand: { position: "absolute", right: 10, top: 10 },
+  tools: { position: "absolute", right: 10, bottom: 10, gap: 6 },
+  actions: { position: "absolute", left: 10, bottom: 10, right: 64, alignItems: "flex-start", gap: 6 },
+  level: { backgroundColor: "white", fontSize: 12, color: "#172554", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, fontWeight: "600", elevation: 3 },
+  symbol: { fontSize: 22 },
+  controlText: { fontSize: 14, fontWeight: "600", color: "#172554" },
+  control: { backgroundColor: "white", elevation: 3, minHeight: 44, minWidth: 44, paddingHorizontal: 10, justifyContent: "center", alignItems: "center", borderRadius: 12, borderWidth: 1, borderColor: "#dce3ed" },
   active: { backgroundColor: "#245be0", borderColor: "#245be0" },
   selected: { color: "white" },
   disabled: { opacity: 0.45 },

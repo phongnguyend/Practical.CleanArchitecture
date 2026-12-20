@@ -15,7 +15,6 @@ async function findPosition() {
   return {
     point,
     accuracy: Math.round(coords.accuracy),
-    url: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(point),
   };
 }
 
@@ -24,22 +23,23 @@ export function mountLocation(root) {
   const button = root.querySelector("button");
   const error = root.querySelector("[role=alert]");
   const status = root.querySelector("[role=status]");
-  const link = root.querySelector("a.btn");
+  const request = root.querySelector(".location-request");
   const map = root.querySelector("location-map");
   const label = button.querySelector("span");
   button.disabled = false;
+  map.addEventListener("locate", () => button.click());
   button.onclick = async () => {
     button.disabled = true;
     label.textContent = "Finding your location...";
     status.parentElement.hidden = true;
     map.removeAttribute("point");
-    link.removeAttribute("href");
+    request.hidden = false;
     error.hidden = true;
     try {
-      const { point, accuracy, url } = await findPosition();
+      const { point, accuracy } = await findPosition();
       status.textContent = "Coordinates: " + point + " - Accuracy: " + accuracy + " m";
       map.setAttribute("point", point);
-      link.href = url;
+      request.hidden = true;
       status.parentElement.hidden = false;
     } catch (reason) {
       error.textContent = reason.message;

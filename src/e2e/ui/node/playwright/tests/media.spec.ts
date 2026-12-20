@@ -25,7 +25,7 @@ test('Media tools fit a narrow screen without overlapping', async ({ page }) => 
 
 test('Media tools, signature editing and preview', async ({ page }) => {
   const media = page.getByRole('region', { name: 'Media playground' });
-  for (const name of ['Take picture', 'Record voice', 'Record video', 'Share screen', 'Scan QR']) {
+  for (const name of ['Take picture', 'Record voice', 'Record video', 'Record screen', 'Scan QR']) {
     await media.getByRole('button', { name, exact: true }).click();
     await expect(media.getByRole('heading', { name })).toBeVisible();
     await media.getByRole('button', { name: 'Back to Media' }).click();
@@ -105,9 +105,9 @@ test('Photo, voice, video and screen recordings use local previews and release t
   });
   const media = page.getByRole('region', { name: 'Media playground' });
   const click = (name: string) => media.getByRole('button', { name, exact: true }).click();
-  for (const tool of ['Take picture', 'Record voice', 'Record video', 'Share screen']) {
+  for (const tool of ['Take picture', 'Record voice', 'Record video', 'Record screen']) {
     await click(tool);
-    if (tool === 'Share screen') {
+    if (tool === 'Record screen') {
       await click('Choose screen');
     } else if (tool !== 'Record voice') {
       await click('Start camera');

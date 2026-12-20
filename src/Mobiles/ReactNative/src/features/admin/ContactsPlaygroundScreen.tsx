@@ -1,9 +1,11 @@
+import { useWorkspaceScroll } from "../../shared/ui/WorkspaceScroll";
 import { Alert, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { Button, Sheet, useStyles } from "../../shared/ui/ui";
 import { DeviceScreen, type ScreenProps } from "./DeviceScreen";
 import { useContacts } from "./device";
 
 export default function ContactsPlaygroundScreen({ dark, onBack }: ScreenProps) {
+  const scroll = useWorkspaceScroll();
   const directory = useContacts();
   const { people, person, select, send } = directory;
   const s = useStyles();
@@ -22,7 +24,7 @@ export default function ContactsPlaygroundScreen({ dark, onBack }: ScreenProps) 
         onPress={() => directory.choose(label)} />)}
     </View>
     <Text style={[s.muted, { marginVertical: 0 }]}>{directory.count}</Text>
-    <FlatList data={people} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 88, gap: 1 }}
+    <FlatList {...scroll} data={people} keyExtractor={p => p.id} contentContainerStyle={{ paddingBottom: 88, gap: 1 }}
       renderItem={({ item }) => <Pressable style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, backgroundColor: surface }}
         onPress={() => select(item)}>
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",

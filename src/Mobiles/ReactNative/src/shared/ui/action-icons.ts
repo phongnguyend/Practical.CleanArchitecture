@@ -109,7 +109,7 @@ export const actionIcons: Record<string, ImageSourcePropType> = {
   "Take picture": require("../../../assets/icons/action_photo.png"),
   "Record voice": require("../../../assets/icons/action_voice.png"),
   "Record video": require("../../../assets/icons/action_video.png"),
-  "Share screen": require("../../../assets/icons/action_share_screen.png"),
+  "Record screen": require("../../../assets/icons/action_share_screen.png"),
   "Scan QR": require("../../../assets/icons/action_qr.png"),
   "Draw signature": require("../../../assets/icons/action_edit.png"),
   "Choose date/time": require("../../../assets/icons/action_calendar.png"),

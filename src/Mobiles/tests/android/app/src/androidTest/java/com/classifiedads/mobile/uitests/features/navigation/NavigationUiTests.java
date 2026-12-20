@@ -1,7 +1,9 @@
 package com.classifiedads.mobile.uitests.features.navigation;
 
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
+import android.graphics.Point;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.Configurator;
 import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
 import java.util.Comparator;
@@ -18,6 +20,50 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
             || contains("Network error") || contains("Error loading discovery document") || contains("Connection failure"));
     }
 
+    private int middleRowY() {
+        int center = device.getDisplayHeight() / 2;
+        var rows = device.findObjects(By.pkg(packageName).text("View event details"));
+        if (rows.isEmpty()) {
+            rows = device.findObjects(By.pkg(packageName).desc("View event details"));
+        }
+        return rows.stream()
+            .map(node -> node.getVisibleBounds().centerY())
+            .min(Comparator.comparingInt(y -> Math.abs(y - center)))
+            .orElseThrow(() -> new AssertionError("Expected an audit row in the viewport"));
+    }
+
+    @Test
+    public void scrollingHidesAndRestoresWorkspaceBars() {
+        navigate("Audit logs");
+        ready();
+        assertNoApiError("Audit logs");
+        awaitLabel("Open menu");
+        int x = device.getDisplayWidth() / 2;
+        int height = device.getDisplayHeight();
+        Configurator config = Configurator.getInstance();
+        long previousTimeout = config.getWaitForIdleTimeout();
+        int rowY;
+        try {
+            // Inspect the scrolling state before the workspace settles.
+            config.setWaitForIdleTimeout(0);
+            // Slow down at the end of the drag so the list settles before the idle timer.
+            Point stop = new Point(x, height / 3);
+            device.swipe(new Point[]{new Point(x, height * 3 / 4), new Point(x, stop.y + dp(6)), stop}, 32);
+            android.os.SystemClock.sleep(120);
+            refreshAccessibility();
+            assertNull("Hide header during vertical scrolling", findPattern("(?i)Theme.*"));
+            assertNull("Hide footer during vertical scrolling", find("Open menu"));
+            rowY = middleRowY();
+        } finally {
+            config.setWaitForIdleTimeout(previousTimeout);
+        }
+        waitFor("Header and footer return after scrolling", () ->
+            findPattern("(?i)Theme.*") != null && find("Open menu") != null);
+        assertEquals("Restoring the bars must not move the audit rows", rowY, middleRowY(), dp(2));
+        click("Home");
+        awaitLabel("Practical.CleanArchitecture");
+    }
+
     @Test public void auditLogsLoadRefreshAndReturnHome() {
         navigate("Audit logs");
         ready();
@@ -25,6 +71,7 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
         click("Refresh");
         ready();
         assertNoApiError("Audit logs after refresh");
+        int footerTop = button("Open menu").getVisibleBounds().top;
         scrollToText("Page 1");
         scrollToText("Next");
         UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
@@ -45,12 +92,18 @@ public abstract class NavigationUiTests extends MobileUiTestSupport {
                 }
             }
         }
+        // Check the final layout with the navigation bars fully restored.
+        waitFor("Footer returns to its original position", () -> {
+            UiObject2 menu = find("Open menu");
+            return menu != null && Math.abs(button("Open menu").getVisibleBounds().top - footerTop) <= dp(2);
+        });
         // WebView accessibility bounds can lag behind the final scroll animation.
         waitFor("Pagination buttons are fully visible", () ->
             button("Previous").getVisibleBounds().height() >= dp(48) - 2
                 && button("Next").getVisibleBounds().height() >= dp(48) - 2);
         android.graphics.Rect previous = button("Previous").getVisibleBounds();
         android.graphics.Rect next = button("Next").getVisibleBounds();
+        assertTrue("Pagination clears the footer", Math.max(previous.bottom, next.bottom) <= footerTop);
         assertTrue("Pagination buttons have equal widths", Math.abs(previous.width() - next.width()) <= dp(2));
         assertTrue("Pagination buttons align vertically", Math.abs(previous.top - next.top) <= dp(2));
         assertTrue("Pagination buttons have a 12dp gap", next.left - previous.right >= dp(12) - 2);

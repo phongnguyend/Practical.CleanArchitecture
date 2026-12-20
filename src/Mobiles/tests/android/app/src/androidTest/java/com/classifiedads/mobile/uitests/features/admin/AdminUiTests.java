@@ -31,6 +31,11 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         click("Location");
         click("Find my location");
         awaitLabel("Maximize map");
+        var inlineMap = locationMap().getVisibleBounds();
+        for (String action : new String[]{"Find my location", "Open in Maps", "Maximize map", "Recenter", "Zoom in", "Zoom out"}) {
+            var control = button(action).getVisibleBounds();
+            assertTrue(action + " must float over the map", inlineMap.contains(control.centerX(), control.centerY()));
+        }
         capture("location-inline");
         click("Maximize map");
         awaitLabel("Restore map");
@@ -105,12 +110,12 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         openPlaygrounds();
         click("Media");
         awaitLabel("Back to Playgrounds");
-        for (String tool : new String[]{"Take picture", "Record voice", "Record video", "Share screen", "Scan QR", "Draw signature"}) {
+        for (String tool : new String[]{"Take picture", "Record voice", "Record video", "Record screen", "Scan QR", "Draw signature"}) {
             awaitLabel(tool);
         }
         capture("media-tools");
         for (String[] pair : new String[][]{
-            {"Take picture", "Record voice"}, {"Record video", "Share screen"}, {"Scan QR", "Draw signature"}
+            {"Take picture", "Record voice"}, {"Record video", "Record screen"}, {"Scan QR", "Draw signature"}
         }) {
             assertSideBySide(pair[0], pair[1]);
         }

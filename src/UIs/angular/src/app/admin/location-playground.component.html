@@ -1,5 +1,5 @@
 <h1>Location</h1>
-<div class="location-request">
+<div class="location-request" [hidden]="!!result()">
   <p>Show your current position. Your browser may ask for location access.</p>
   <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="locate()">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> {{ busy() ? "Finding your location..." : "Find my location" }}
@@ -12,9 +12,6 @@
   <div class="location-result">
     <p role="status">Coordinates: {{ position.point }} - Accuracy: {{ position.accuracy }} m</p>
     <p class="small text-body-secondary">Drag to pan and scroll to zoom. The blue marker stays at your location.</p>
-    <location-map [attr.point]="position.point"></location-map>
-    <a class="btn btn-secondary" [href]="position.url" target="_blank" rel="noopener noreferrer">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15M16 6v15"/></svg> Open in Maps
-    </a>
+    <location-map (locate)="locate()" [attr.point]="position.point"></location-map>
   </div>
 }

@@ -29,9 +29,9 @@ export default function MediaPlayground() {
             </button>
           </div>
           <div className="media-tool">
-            <button type="button" data-tool="screen" aria-label="Share screen" data-summary="Record, review and share" data-hint="Record locally, review, then choose where to share. Hide private information before starting." className="btn">
+            <button type="button" data-tool="screen" aria-label="Record screen" data-summary="Record, review and share" data-hint="Record locally, review, then choose where to share. Hide private information before starting." className="btn">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M2 4h20v14H2z M8 22h8M12 18v4M12 15V7m-4 4 4-4 4 4"/></svg>
-              Share screen
+              Record screen
             </button>
           </div>
           <div className="media-tool">

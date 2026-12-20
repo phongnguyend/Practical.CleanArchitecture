@@ -55,7 +55,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Maximize map'));
+      await tester.tap(find.byTooltip('Maximize map'));
       await tester.pumpAndSettle();
       final pin = find.byKey(const ValueKey('device-marker'));
       final start = tester.getCenter(pin);
@@ -65,7 +65,7 @@ void main() {
       await tester.dragFrom(start, const Offset(80, 30));
       await tester.pumpAndSettle();
       expect(tester.getCenter(pin).dx, greaterThan(start.dx + 40));
-      await tester.tap(find.text('Recenter'));
+      await tester.tap(find.byTooltip('Recenter'));
       await tester.pumpAndSettle();
       expect(tester.getCenter(pin), start);
       final first = await tester.startGesture(start - const Offset(25, 0));
@@ -79,9 +79,9 @@ void main() {
       await second.up();
       await tester.pumpAndSettle();
       expect(find.text('Zoom 15'), findsNothing);
-      await tester.tap(find.text('Restore map'));
+      await tester.tap(find.byTooltip('Restore map'));
       await tester.pumpAndSettle();
-      expect(find.text('Maximize map'), findsOneWidget);
+      expect(find.byTooltip('Maximize map'), findsOneWidget);
       expect(find.text('Zoom 15'), findsNothing);
     },
   );
