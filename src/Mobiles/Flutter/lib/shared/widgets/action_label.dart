@@ -108,7 +108,7 @@ const _icons = <String, String>{
   'Take picture': 'photo',
   'Record voice': 'voice',
   'Record video': 'video',
-  'Share screen': 'share_screen',
+  'Record screen': 'share_screen',
   'Scan QR': 'qr',
   'Draw signature': 'edit',
   'Contacts': 'users',

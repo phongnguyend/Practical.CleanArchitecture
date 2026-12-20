@@ -1,3 +1,4 @@
+import { WorkspaceLayout, useBarPadding, WorkspaceScroll, WorkspaceBar, useWorkspaceBars, useWorkspaceScroll } from "../../shared/ui/WorkspaceScroll";
 import CalendarPlaygroundScreen from "../admin/CalendarPlaygroundScreen";
 import ContactsPlaygroundScreen from "../admin/ContactsPlaygroundScreen";
 import { api } from "../../core/network/api";
@@ -92,6 +93,7 @@ function Workspace({
     : "home";
   const [sessionState, setSessionState] = useState<"signedOut" | "signedIn" | "expired">("signedOut");
   const signedIn = sessionState !== "signedOut";
+  const { progress, hide, measureHeader, measureFooter, space } = useWorkspaceBars(`${signedIn}:${section}:${route.adminPage}`);
   const [initializing, setInitializing] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -299,111 +301,123 @@ function Workspace({
   return (
     <SafeAreaView style={s.screen}>
       <StatusBar style={dark ? "light" : "dark"} />
-      <View style={s.header}>
-        <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Button
-            title={`Theme: ${appearance}`}
-            icon="Theme"
-            iconOnly
-            onPress={() => setChoosingTheme(true)}
-          />
-        </View>
-      </View>
-      {initializing ? (
-        <ActivityIndicator />
-      ) : signedIn ? (
-        <>
-          {menuOpen && (
-            <Modal transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-              <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#0008" }}>
-                <SafeAreaView style={{ width: "84%", maxWidth: 320, backgroundColor: s.screen.backgroundColor }}>
-                  <View style={s.header}>
-                    <Text accessibilityRole="header" style={s.sectionTitle}>Menu</Text>
-                    <Button title="Close menu" icon="Close" iconOnly onPress={() => setMenuOpen(false)} />
-                  </View>
-                  <ScrollView contentContainerStyle={{ padding: 12, gap: 6 }}>
-                    {destinations.map(([key, title]) => (
-                      <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
-                        accessibilityState={{ selected: section === key }} onPress={() => navigate(key)}
-                        style={[s.chip, section === key && s.selected, { borderRadius: 12, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 12 }]}>
-                        <Image source={actionIcons[title]} accessible={false} style={{ width: 18, height: 18, tintColor: section === key ? s.buttonText.color : s.text.color }} />
-                        <Text style={section === key ? s.buttonText : s.text}>{title}</Text>
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                  <View style={{ padding: 12 }}>
-                    <HomeButton danger disabled={busy} title="Sign out" onPress={() => {
-                      setMenuOpen(false);
-                      setSignOut(true);
-                    }} />
-                  </View>
-                </SafeAreaView>
-                <Pressable accessible={false} style={{ flex: 1 }} onPress={() => setMenuOpen(false)} />
-              </View>
-            </Modal>
-          )}
-          {devicePlaygroundOpen && route.adminPage === "contacts" ? (
-            <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
-          ) : devicePlaygroundOpen ? (
-            <CalendarPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
-          ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
-            screen()
-          ) : (
-            <ScrollView
-              key={section === "admin" ? route.adminPage ?? "admin" : section}
-              contentContainerStyle={s.body}
-              keyboardShouldPersistTaps="handled"
-            >
-              {screen()}
-            </ScrollView>
-          )}
-          <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
-            style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
-            {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {
-              const key = title.toLowerCase();
-              const menu = title === "Menu";
-              const selected = menu ? !["home", "admin", "notifications"].includes(section) : section === key;
-              const color = selected ? (dark ? "#87baff" : "#1463d6") : s.text.color;
-              const badge = title === "Notifications" && unreadCount > 0;
-              return (
-                <Pressable key={title} accessibilityRole="button" accessibilityLabel={menu ? "Open menu" : title}
-                  accessibilityHint={badge ? `${unreadCount} unread notifications` : undefined}
-                  accessibilityState={{ selected }} onPress={() => menu ? setMenuOpen(true) : navigate(key)}
-                  style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4, opacity: pressed ? 0.6 : 1 })}>
-                  {selected && <View style={{ position: "absolute", top: 0, width: "88%", height: 3, borderRadius: 2, backgroundColor: color }} />}
-                  {menu ? (
-                    <View style={{ height: 25, justifyContent: "center", gap: 5 }}>
-                      {[0, 1, 2].map(line => <View key={line} style={{ width: 22, height: 2, borderRadius: 1, backgroundColor: color }} />)}
-                    </View>
-                  ) : <Image source={actionIcons[title]} accessible={false} style={{ width: 25, height: 25, tintColor: color }} />}
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={{ color, fontSize: 12, fontWeight: "600" }}>{title}</Text>
-                  {badge && (
-                    <Text style={{ position: "absolute", top: 4, end: "12%", backgroundColor: "#b91c1c", borderRadius: 10, paddingHorizontal: 4,
-                      color: "white", fontSize: 11, fontWeight: "700" }}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
-                  )}
-                </Pressable>
-              );
-            })}
+      <View style={{ flex: 1, overflow: "hidden" }}>
+        <WorkspaceBar progress={progress} measure={measureHeader} top>
+          <View style={[s.header, { backgroundColor: s.screen.backgroundColor }]}>
+            <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Button
+                title={`Theme: ${appearance}`}
+                icon="Theme"
+                iconOnly
+                onPress={() => setChoosingTheme(true)}
+              />
+            </View>
           </View>
-        </>
-      ) : (
-        <ScrollView contentContainerStyle={s.body}>
-          <Text style={s.title}>{biometricEnabled() ? "Workspace locked" : "Your workspace, anywhere."}</Text>
-          {biometricEnabled() && <Button title="Unlock with biometrics" icon="Set password" disabled={busy}
-            onPress={() => void biometricAction(async () => {
-              await unlockSession();
-              setSessionState("signedIn");
-            })} />}
-          {biometricEnabled() && <Text style={s.muted}>Or sign in with Identity Server to recover access or switch accounts.</Text>}
-          <Button
-            title="Sign in"
-            variant="primary"
-            disabled={busy}
-            onPress={() => void authenticate()}
-          />
-        </ScrollView>
-      )}
+        </WorkspaceBar>
+        {initializing ? (
+          <ActivityIndicator />
+        ) : signedIn ? (
+          <>
+            {menuOpen && (
+              <Modal transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+                <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#0008" }}>
+                  <SafeAreaView style={{ width: "84%", maxWidth: 320, backgroundColor: s.screen.backgroundColor }}>
+                    <View style={s.header}>
+                      <Text accessibilityRole="header" style={s.sectionTitle}>Menu</Text>
+                      <Button title="Close menu" icon="Close" iconOnly onPress={() => setMenuOpen(false)} />
+                    </View>
+                    <ScrollView contentContainerStyle={{ padding: 12, gap: 6 }}>
+                      {destinations.map(([key, title]) => (
+                        <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
+                          accessibilityState={{ selected: section === key }} onPress={() => navigate(key)}
+                          style={[s.chip, section === key && s.selected, { borderRadius: 12, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 12 }]}>
+                          <Image source={actionIcons[title]} accessible={false} style={{ width: 18, height: 18, tintColor: section === key ? s.buttonText.color : s.text.color }} />
+                          <Text style={section === key ? s.buttonText : s.text}>{title}</Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                    <View style={{ padding: 12 }}>
+                      <HomeButton danger disabled={busy} title="Sign out" onPress={() => {
+                        setMenuOpen(false);
+                        setSignOut(true);
+                      }} />
+                    </View>
+                  </SafeAreaView>
+                  <Pressable accessible={false} style={{ flex: 1 }} onPress={() => setMenuOpen(false)} />
+                </View>
+              </Modal>
+            )}
+            <WorkspaceScroll.Provider value={hide}>
+              <WorkspaceLayout.Provider value={space}>
+                <View style={{ flex: 1, paddingTop: devicePlaygroundOpen ? space.header : 0, paddingBottom: devicePlaygroundOpen ? space.footer : 0 }}>
+                  {devicePlaygroundOpen && route.adminPage === "contacts" ? (
+                    <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+                  ) : devicePlaygroundOpen ? (
+                    <CalendarPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+                  ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
+                    screen()
+                  ) : (
+                    <WorkspaceBody
+                      key={section === "admin" ? route.adminPage ?? "admin" : section}
+                      contentContainerStyle={s.body}
+                      keyboardShouldPersistTaps="handled"
+                    >
+                      {screen()}
+                    </WorkspaceBody>
+                  )}
+                </View>
+              </WorkspaceLayout.Provider>
+            </WorkspaceScroll.Provider>
+            <WorkspaceBar progress={progress} measure={measureFooter}>
+              <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
+                style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
+                {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {
+                  const key = title.toLowerCase();
+                  const menu = title === "Menu";
+                  const selected = menu ? !["home", "admin", "notifications"].includes(section) : section === key;
+                  const color = selected ? (dark ? "#87baff" : "#1463d6") : s.text.color;
+                  const badge = title === "Notifications" && unreadCount > 0;
+                  return (
+                    <Pressable key={title} accessibilityRole="button" accessibilityLabel={menu ? "Open menu" : title}
+                      accessibilityHint={badge ? `${unreadCount} unread notifications` : undefined}
+                      accessibilityState={{ selected }} onPress={() => menu ? setMenuOpen(true) : navigate(key)}
+                      style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", gap: 4, opacity: pressed ? 0.6 : 1 })}>
+                      {selected && <View style={{ position: "absolute", top: 0, width: "88%", height: 3, borderRadius: 2, backgroundColor: color }} />}
+                      {menu ? (
+                        <View style={{ height: 25, justifyContent: "center", gap: 5 }}>
+                          {[0, 1, 2].map(line => <View key={line} style={{ width: 22, height: 2, borderRadius: 1, backgroundColor: color }} />)}
+                        </View>
+                      ) : <Image source={actionIcons[title]} accessible={false} style={{ width: 25, height: 25, tintColor: color }} />}
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color, fontSize: 12, fontWeight: "600" }}>{title}</Text>
+                      {badge && (
+                        <Text style={{ position: "absolute", top: 4, end: "12%", backgroundColor: "#b91c1c", borderRadius: 10, paddingHorizontal: 4,
+                          color: "white", fontSize: 11, fontWeight: "700" }}>{unreadCount > 99 ? "99+" : unreadCount}</Text>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </WorkspaceBar>
+          </>
+        ) : (
+          <ScrollView contentContainerStyle={[s.body, { paddingTop: space.header + 16 }]}>
+            <Text style={s.title}>{biometricEnabled() ? "Workspace locked" : "Your workspace, anywhere."}</Text>
+            {biometricEnabled() && <Button title="Unlock with biometrics" icon="Set password" disabled={busy}
+              onPress={() => void biometricAction(async () => {
+                await unlockSession();
+                setSessionState("signedIn");
+              })} />}
+            {biometricEnabled() && <Text style={s.muted}>Or sign in with Identity Server to recover access or switch accounts.</Text>}
+            <Button
+              title="Sign in"
+              variant="primary"
+              disabled={busy}
+              onPress={() => void authenticate()}
+            />
+          </ScrollView>
+        )}
+      </View>
       {!!error && <View style={[s.card, { marginHorizontal: 16, marginBottom: 12, flexDirection: "row", alignItems: "center" }]}>
         <Text accessibilityRole="alert" style={[s.error, { flex: 1 }]}>{error}</Text>
         <Button title="Dismiss error" icon="Close" iconOnly onPress={() => setError("")} />
@@ -474,4 +488,9 @@ function Workspace({
       )}
     </SafeAreaView>
   );
+}
+
+
+function WorkspaceBody(props: React.ComponentProps<typeof ScrollView>) {
+  return <ScrollView {...props} contentContainerStyle={[props.contentContainerStyle, useBarPadding()]} {...useWorkspaceScroll()} />;
 }

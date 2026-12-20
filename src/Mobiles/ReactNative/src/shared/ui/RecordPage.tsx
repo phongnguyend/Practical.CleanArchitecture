@@ -1,3 +1,4 @@
+import { useBarPadding, useWorkspaceScroll } from "./WorkspaceScroll";
 import { FloatingCreateButton } from "./FloatingCreateButton";
 import { ScreenHeader } from "./ScreenHeader";
 import { Pagination } from "./Pagination";
@@ -62,6 +63,8 @@ export function RecordPage<T extends Entity>({
   showSummary?: boolean;
   leading?: React.ReactNode;
 }) {
+  const scroll = useWorkspaceScroll();
+  const padding = useBarPadding(88);
   const s = useStyles();
   const [rows, setRows] = useState<T[]>([]),
     [loading, setLoading] = useState(true),
@@ -155,7 +158,7 @@ export function RecordPage<T extends Entity>({
   );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[s.body, { paddingBottom: 88 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView {...scroll} contentContainerStyle={[s.body, padding]} keyboardShouldPersistTaps="handled">
         <ScreenHeader title={title} leading={leading} busy={busy} refresh={() => void run(reload)} />
         {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
         <TextInput
@@ -235,7 +238,9 @@ export function RecordPage<T extends Entity>({
           </Text>
         )}
       </ScrollView>
-      <FloatingCreateButton title={createTitle} disabled={busy} onPress={() => edit(empty())} />
+      <View pointerEvents="box-none" style={{ position: "absolute", inset: 0, bottom: padding.paddingBottom - 88 }}>
+        <FloatingCreateButton title={createTitle} disabled={busy} onPress={() => edit(empty())} />
+      </View>
       {(confirm || draft || detail || history) && (
         <Sheet
           title={

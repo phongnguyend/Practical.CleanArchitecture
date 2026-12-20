@@ -256,12 +256,6 @@ body .app-toast { background: var(--ui-surface); color: var(--ui-text); border-c
   font-weight: 600;
 }
 
-location-map [data-zoom] {
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent);
-  padding: .4rem .75rem;
-  border-radius: 2rem;
-}
 
 location-map [role="region"] {
   outline: 1px solid var(--ui-border);
@@ -274,7 +268,7 @@ location-map output {
 }
 
 @media (max-width: 36rem) {
-  .location-request .btn, .location-result > .btn {
+  .location-request .btn {
     width: 100%;
   }
 
@@ -566,4 +560,98 @@ section[aria-label="Browser notifications"] p {
     text-align: left;
     margin-bottom: .5rem;
   }
+}
+
+location-map:not([hidden]) {
+  display: block;
+}
+location-map [data-map-stage] {
+  position: relative;
+  isolation: isolate;
+  height: clamp(310px, 52vh, 540px);
+  --control-bg: var(--ui-surface, var(--bs-body-bg, white));
+  --control-fg: var(--ui-text, var(--bs-body-color, #172554));
+}
+location-map [role="region"] {
+  z-index: 0;
+}
+location-map [data-map-stage] :is(select, button, a, [data-zoom]) {
+  background-color: var(--control-bg);
+  color: var(--control-fg);
+  border: 1px solid #64748b45;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #0f172a26;
+  font-weight: 600;
+  font-size: .875rem;
+}
+location-map [data-map-stage] select {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: min(11rem, 100% - 80px);
+  padding-right: 2rem;
+  height: 44px;
+}
+location-map [data-map-stage] :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  min-width: 44px;
+  height: 44px;
+  text-decoration: none;
+}
+location-map [data-map-stage] :is(button, a):is(:hover, :focus-visible) {
+  outline: 2px solid var(--ui-accent, #245bd6);
+}
+location-map [data-map-stage] button:disabled {
+  opacity: .6;
+}
+location-map [data-map-stage] svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+location-map [data-expand] {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+location-map [data-map-tools], location-map [data-map-actions] {
+  position: absolute;
+  bottom: 10px;
+  display: grid;
+  gap: 6px;
+}
+location-map [data-map-tools] {
+  right: 10px;
+}
+location-map [data-map-stage] :is([data-in], [data-out]) {
+  font-size: 1.4rem;
+}
+location-map [data-map-actions] {
+  left: 10px;
+  max-width: calc(100% - 76px);
+}
+location-map [data-map-actions] > div {
+  display: flex;
+  gap: 6px;
+}
+location-map [data-map-stage] [data-zoom] {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+  font-size: .8rem;
+}
+location-map [data-map-stage] a[data-open] {
+  background: #245bd6;
+  color: white;
+  padding: 0 10px;
+  line-height: 1.1;
 }

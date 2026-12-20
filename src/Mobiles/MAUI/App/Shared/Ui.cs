@@ -62,6 +62,7 @@ public static class Ui
         var button = Button(title, icon, action);
         button.HorizontalOptions = LayoutOptions.End;
         button.VerticalOptions = LayoutOptions.End;
+        button.SetDynamicResource(VisualElement.IsVisibleProperty, "FloatingActionsVisible");
         button.MinimumHeightRequest = 56;
         button.Padding = new Thickness(20, 12);
         button.CornerRadius = 20;

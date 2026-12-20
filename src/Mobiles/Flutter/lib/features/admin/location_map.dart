@@ -8,9 +8,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 class LocationMap extends StatefulWidget {
-  const LocationMap(this.point, {this.loadTile = _loadTile, super.key});
+  const LocationMap(
+    this.point, {
+    this.onLocate,
+    this.onOpen,
+    this.loadTile = _loadTile,
+    super.key,
+  });
 
   final String point;
+  final VoidCallback? onLocate;
+  final VoidCallback? onOpen;
   final Future<File> Function(String path) loadTile;
 
   static Future<File> _loadTile(String path) async {
@@ -155,7 +163,7 @@ class _LocationMapState extends State<LocationMap> {
     final map = LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.round();
-        final height = full ? constraints.maxHeight.round() : 256;
+        final height = full ? constraints.maxHeight.round() : 320;
         final levels = math.max(
           0,
           (math.log(math.max(width, height) / 640) / math.ln2).ceil(),
@@ -166,6 +174,7 @@ class _LocationMapState extends State<LocationMap> {
         final left = (_x * count * 256 - width / 2).round();
         final top = (_y * count * 256 - height / 2).round();
         return Semantics(
+          container: true,
           label: 'Location map',
           child: GestureDetector(
             onScaleStart: (event) {
@@ -268,46 +277,159 @@ class _LocationMapState extends State<LocationMap> {
         );
       },
     );
+    final colors = Theme.of(context).colorScheme;
+    Widget floating(Widget child) => Material(
+      color: colors.surface,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+    final stage = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Stack(
+        children: [
+          map,
+          if (_providers.length > 1)
+            Positioned(
+              left: 10,
+              top: 10,
+              right: 72,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: floating(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _provider,
+                        items: [
+                          for (final name in _providers.keys)
+                            DropdownMenuItem(value: name, child: Text(name)),
+                        ],
+                        onChanged: (name) {
+                          if (name != null) {
+                            _move(() => _provider = name);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            right: 10,
+            top: 10,
+            child: floating(
+              IconButton(
+                tooltip: full ? 'Restore map' : 'Maximize map',
+                icon: Icon(full ? Icons.fullscreen_exit : Icons.fullscreen),
+                onPressed: () => setState(full ? _overlay.hide : _overlay.show),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: Column(
+              spacing: 6,
+              children: [
+                floating(
+                  IconButton(
+                    tooltip: 'Zoom in',
+                    onPressed: _zoom >= 19 ? null : () => _move(() => _zoom++),
+                    icon: const Icon(Icons.add),
+                  ),
+                ),
+                floating(
+                  IconButton(
+                    tooltip: 'Zoom out',
+                    onPressed: _zoom <= 3 ? null : () => _move(() => _zoom--),
+                    icon: const Icon(Icons.remove),
+                  ),
+                ),
+                floating(
+                  IconButton(
+                    tooltip: 'Recenter',
+                    onPressed: () => _move(_recenter),
+                    icon: const Icon(Icons.my_location),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 10,
+            bottom: 10,
+            right: 68,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: [
+                floating(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Semantics(
+                      container: true,
+                      child: Text(
+                        'Zoom $_zoom',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  spacing: 6,
+                  children: [
+                    if (widget.onLocate != null)
+                      floating(
+                        IconButton(
+                          tooltip: 'Find my location',
+                          onPressed: () {
+                            if (full) {
+                              _overlay.hide();
+                            }
+                            widget.onLocate!();
+                          },
+                          icon: const Icon(Icons.location_on_outlined),
+                        ),
+                      ),
+                    if (widget.onOpen != null)
+                      Flexible(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.open_in_new, size: 18),
+                          label: const Text('Open in Maps'),
+                          onPressed: widget.onOpen,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return Column(
       spacing: 8,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: _provider,
-                items: [
-                  for (final name in _providers.keys)
-                    DropdownMenuItem(value: name, child: Text(name)),
-                ],
-                onChanged: (name) {
-                  if (name != null) {
-                    _move(() => _provider = name);
-                  }
-                },
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  if (full) {
-                    _overlay.hide();
-                  } else {
-                    _overlay.show();
-                  }
-                });
-              },
-              child: Text(full ? 'Restore map' : 'Maximize map'),
-            ),
-          ],
-        ),
         if (full)
-          Expanded(child: map)
+          Expanded(child: stage)
         else
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: map,
+            child: stage,
           ),
         if (endpoint == null)
           const Text(
@@ -328,27 +450,7 @@ class _LocationMapState extends State<LocationMap> {
               ],
             ),
           ),
-        Text('Center: $lat, $lon'),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Zoom $_zoom'),
-            IconButton(
-              tooltip: 'Zoom out',
-              onPressed: _zoom <= 3 ? null : () => _move(() => _zoom--),
-              icon: const Icon(Icons.remove),
-            ),
-            OutlinedButton(
-              onPressed: () => _move(_recenter),
-              child: const Text('Recenter'),
-            ),
-            IconButton(
-              tooltip: 'Zoom in',
-              onPressed: _zoom >= 19 ? null : () => _move(() => _zoom++),
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
+        Semantics(container: true, child: Text('Center: $lat, $lon')),
       ],
     );
   }

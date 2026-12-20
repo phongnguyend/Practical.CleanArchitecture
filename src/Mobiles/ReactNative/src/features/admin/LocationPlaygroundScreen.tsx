@@ -54,15 +54,16 @@ export default function LocationPlaygroundScreen() {
   return (
     <>
       <ScreenHeader title="Location" />
-      <Text style={s.text}>Show your current position on the map. Location is checked only when you request it.</Text>
-      <Button title="Find my location" onPress={locate} disabled={busy} />
+      {!point && <>
+        <Text style={s.text}>Show your current position on the map. Location is checked only when you request it.</Text>
+        <Button title="Find my location" onPress={locate} disabled={busy} />
+      </>}
       {status !== "" && <Text accessibilityLiveRegion="polite" style={s.muted}>{status}</Text>}
       {point !== "" && (
         <>
           <Text selectable style={s.secondaryButtonText}>Latitude     {point.split(",")[0]}{"\n"}Longitude  {point.split(",")[1]}</Text>
-          <LocationMap point={point} />
+          <LocationMap point={point} onLocate={locate} onOpen={openMap} />
           <Text style={s.muted}>Drag to pan or pinch to zoom. The marker stays at your location.</Text>
-          <Button title="Open in Maps" onPress={openMap} />
         </>
       )}
     </>

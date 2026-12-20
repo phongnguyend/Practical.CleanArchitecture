@@ -5,6 +5,7 @@ import com.classifiedads.mobile.shared.ui.LocalScreenBack
 import com.classifiedads.mobile.shared.ui.ScreenBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
+import com.classifiedads.mobile.shared.ui.LocalScrollSpace
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,9 +37,9 @@ fun AdminScreen(model: WorkspaceViewModel) {
 
     // Lazy lists handle scrolling inside a bounded view.
     val scrolling = if (page == "calendar" || page == "contacts") {
-        Modifier
+        Modifier.padding(LocalScrollSpace.current)
     } else {
-        Modifier.verticalScroll(scrollState)
+        Modifier.verticalScroll(scrollState).padding(LocalScrollSpace.current)
     }
     Column(
         modifier = Modifier.fillMaxSize().then(scrolling).padding(16.dp),

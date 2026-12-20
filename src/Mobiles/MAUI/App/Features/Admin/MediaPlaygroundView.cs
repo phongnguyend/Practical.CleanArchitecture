@@ -29,7 +29,7 @@ public sealed class MediaPlaygroundView : ContentView
             case "idle":
                 _menu.Add(Ui.Text("Capture and preview on this device. Choose what to share."));
                 _menu.Add(Pair(Tile("Take picture", "photo", () => Run("photo")), Tile("Record voice", "voice", () => Run("voice"))));
-                _menu.Add(Pair(Tile("Record video", "video", () => Run("video")), Tile("Share screen", "share_screen", () => Run("screen"))));
+                _menu.Add(Pair(Tile("Record video", "video", () => Run("video")), Tile("Record screen", "share_screen", () => Run("screen"))));
                 _menu.Add(Pair(Tile("Scan QR", "qr", () => Run("qr")), Tile("Draw signature", "edit", () =>
                 {
                     _signature.Lines.Clear();

@@ -36,6 +36,8 @@ public sealed class WorkspacePage : ContentPage
     private readonly Dictionary<string, Button> navigationButtons = new();
     private Label clock = Ui.Text("");
     private IDispatcherTimer? timer;
+    private readonly IDispatcherTimer _restoreBars;
+    private bool _barsHidden;
     private bool initialized;
     private readonly Label _unreadBadgeText = new()
     {
@@ -102,25 +104,57 @@ public sealed class WorkspacePage : ContentPage
     private string authenticationError = "";
     public WorkspacePage()
     {
-        _unreadBadge.Content = _unreadBadgeText;
-        this.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#f3f6fb"), Color.FromArgb("#0b1220"));
-        var grid = new Grid
+        Resources["FloatingActionsVisible"] = true;
+        _restoreBars = Dispatcher.CreateTimer();
+        _restoreBars.IsRepeating = false;
+        _restoreBars.Interval = TimeSpan.FromMilliseconds(900);
+        _restoreBars.Tick += (_, _) => ShowBars();
+        body.DescendantAdded += (_, args) =>
         {
-            Padding = new Thickness(0, 8, 0, 0),
-            RowSpacing = 12,
-            RowDefinitions =
+            if (args.Element is ScrollView scroll)
             {
-                new(GridLength.Auto),
-                new(GridLength.Star),
-                new(GridLength.Auto)
+                scroll.Scrolled += OnBodyScrolled;
+                if (scroll.Content != null && !InsideDevicePlayground(scroll))
+                {
+                    scroll.Content.SetDynamicResource(View.MarginProperty, "WorkspacePadding");
+                }
+            }
+            else if (args.Element is DevicePlayground playground)
+            {
+                playground.SetDynamicResource(View.MarginProperty, "WorkspacePadding");
+            }
+            else if (args.Element is CollectionView list)
+            {
+                list.Scrolled += OnListScrolled;
             }
         };
-        header.Margin = new Thickness(16, 0);
-        body.Margin = new Thickness(16, 0, 16, 12);
-        grid.Add(header);
-        grid.Add(_footer, 0, 2);
+        body.DescendantRemoved += (_, args) =>
+        {
+            if (args.Element is ScrollView scroll)
+            {
+                scroll.Scrolled -= OnBodyScrolled;
+            }
+            else if (args.Element is CollectionView list)
+            {
+                list.Scrolled -= OnListScrolled;
+            }
+        };
+        header.IsClippedToBounds = true;
+        _footer.IsClippedToBounds = true;
+        _unreadBadge.Content = _unreadBadgeText;
+        this.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#f3f6fb"), Color.FromArgb("#0b1220"));
+        var grid = new Grid { IsClippedToBounds = true };
+        header.VerticalOptions = LayoutOptions.Start;
+        header.Padding = new Thickness(16, 8, 16, 0);
+        header.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#f3f6fb"), Color.FromArgb("#0b1220"));
+        _footer.VerticalOptions = LayoutOptions.End;
         _footer.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#111827"));
-        grid.Add(body, 0, 1);
+        header.SizeChanged += UpdateInsets;
+        _footer.SizeChanged += UpdateInsets;
+        body.Margin = new Thickness(16, 0);
+        grid.Add(body);
+        grid.Add(header);
+        grid.Add(_footer);
         var overlay = new Grid();
         overlay.Add(grid);
         overlay.Add(toast);
@@ -178,8 +212,76 @@ public sealed class WorkspacePage : ContentPage
         _ = SyncPush();
     }
 
+    private static bool InsideDevicePlayground(Element view)
+    {
+        for (var parent = view.Parent; parent != null; parent = parent.Parent)
+        {
+            if (parent is DevicePlayground)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateInsets(object? sender, EventArgs args)
+    {
+        var top = Math.Max(0, header.Height) + 12;
+        var bottom = (_footer.IsVisible ? Math.Max(0, _footer.Height) : 0) + 12;
+        Resources["WorkspacePadding"] = new Thickness(0, top, 0, bottom);
+        Resources["CreateButtonMargin"] = new Thickness(0, 0, 0, bottom + 4);
+    }
+
+    private void OnListScrolled(object? sender, ItemsViewScrolledEventArgs args)
+    {
+        if (args.VerticalDelta != 0)
+        {
+            HideBars();
+        }
+    }
+
+    private void OnBodyScrolled(object? sender, ScrolledEventArgs args)
+    {
+        if (sender is ScrollView scroll && args.ScrollY > 0 && scroll.ContentSize.Height > scroll.Height)
+        {
+            HideBars();
+        }
+    }
+
+    private void HideBars()
+    {
+        if (!services.SignedIn || !string.IsNullOrEmpty(authenticationError))
+        {
+            return;
+        }
+
+        _restoreBars.Stop();
+        _restoreBars.Start();
+        if (!_barsHidden)
+        {
+            _barsHidden = true;
+            Resources["FloatingActionsVisible"] = false;
+            _ = header.TranslateToAsync(0, -header.Height, 180);
+            _ = _footer.TranslateToAsync(0, _footer.Height, 180);
+        }
+    }
+
+    private void ShowBars()
+    {
+        if (_barsHidden)
+        {
+            _barsHidden = false;
+            Resources["FloatingActionsVisible"] = true;
+            _ = header.TranslateToAsync(0, 0, 180);
+            _ = _footer.TranslateToAsync(0, 0, 180);
+        }
+    }
+
     protected override void OnDisappearing()
     {
+        _restoreBars.Stop();
+        ShowBars();
         timer?.Stop();
         _unreadRequest?.Cancel();
         base.OnDisappearing();
@@ -345,6 +447,7 @@ public sealed class WorkspacePage : ContentPage
         };
         titleBar.Add(title);
         _footer.IsVisible = services.SignedIn;
+        UpdateInsets(this, EventArgs.Empty);
         _footer.Clear();
         if (services.SignedIn)
         {

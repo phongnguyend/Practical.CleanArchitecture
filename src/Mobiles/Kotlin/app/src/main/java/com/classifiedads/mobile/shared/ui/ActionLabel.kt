@@ -112,7 +112,7 @@ fun ActionLabel(label: String) {
         "Take picture" -> R.drawable.action_photo
         "Record voice" -> R.drawable.action_voice
         "Record video" -> R.drawable.action_video
-        "Share screen" -> R.drawable.action_share_screen
+        "Record screen" -> R.drawable.action_share_screen
         "Scan QR" -> R.drawable.action_qr
         "Draw signature" -> R.drawable.action_edit
         "Choose date/time" -> R.drawable.action_calendar

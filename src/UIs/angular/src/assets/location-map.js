@@ -9,21 +9,33 @@ class LocationMap extends HTMLElement {
     }
     this.innerHTML = `
       <div data-map-panel>
-        <div class="d-flex align-items-center gap-2 flex-wrap my-3">
-          <label class="d-flex align-items-center flex-wrap gap-2">Map provider <select aria-label="Map provider" class="form-select" style="width:12rem;max-width:100%;padding-inline-end:2.5rem"></select></label>
-          <div class="d-flex align-items-center flex-wrap gap-1 ms-auto">
-            <span data-zoom class="small fw-semibold text-nowrap me-2" style="font-variant-numeric:tabular-nums" aria-live="polite" aria-atomic="true"></span>
-            <button type="button" class="btn btn-outline-secondary" aria-label="Zoom out">&minus;</button>
-            <button type="button" class="btn btn-outline-secondary">Recenter</button>
-            <button type="button" class="btn btn-outline-secondary" aria-label="Zoom in">+</button>
-            <button type="button" class="btn btn-outline-secondary" data-expand aria-label="Maximize map" title="Maximize map" style="min-width:42px">
+        <div data-map-stage>
+          <div role="region" aria-label="Location map" style="position:relative;overflow:hidden;background:#e5eaf0;border-radius:12px;height:100%;touch-action:none;cursor:grab;user-select:none"></div>
+          <select aria-label="Map provider" class="form-select"></select>
+          <button type="button" data-expand aria-label="Maximize map" title="Maximize map">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6"/>
               </svg>
             </button>
+          <div data-map-tools>
+            <button type="button" data-in aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" data-out aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <button type="button" data-center aria-label="Recenter" title="Recenter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg>
+            </button>
+          </div>
+          <div data-map-actions>
+            <span data-zoom aria-live="polite" aria-atomic="true"></span>
+            <div>
+              <button type="button" data-locate aria-label="Find my location" title="Find my location">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              </button>
+              <a data-open target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3 11 13M10 5H4v15h15v-6"/></svg>Open in Maps
+              </a>
+            </div>
           </div>
         </div>
-        <div role="region" aria-label="Location map" style="position:relative;overflow:hidden;background:#e5eaf0;border-radius:12px;height:clamp(230px,42vh,420px);touch-action:none;cursor:grab;user-select:none"></div>
         <div class="my-2 d-flex justify-content-between flex-wrap gap-1">
           <output></output>
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap contributors</a>
@@ -54,13 +66,22 @@ class LocationMap extends HTMLElement {
     this.viewport = this.querySelector("[role=region]");
     this.error = this.querySelector("[role=alert]");
     this.zoomLabel = this.querySelector("[data-zoom]");
-    this.buttons = this.querySelectorAll("button");
+    this.stage = this.querySelector("[data-map-stage]");
+    this.zoomIn = this.querySelector("[data-in]");
+    this.zoomOut = this.querySelector("[data-out]");
+    this.querySelector("[data-locate]").onclick = () => {
+      if (this.dialog.open) {
+        this.dialog.close();
+      }
+      this.dispatchEvent(new Event("locate"));
+    };
     this.error.querySelector("button").onclick = () => this.draw();
     this.picker.add(new Option("OpenStreetMap", ""));
+    this.picker.hidden = true;
     this.picker.onchange = () => this.draw();
-    this.buttons[0].onclick = () => this.zoomBy(-1);
-    this.buttons[1].onclick = () => this.reset();
-    this.buttons[2].onclick = () => this.zoomBy(1);
+    this.zoomOut.onclick = () => this.zoomBy(-1);
+    this.querySelector("[data-center]").onclick = () => this.reset();
+    this.zoomIn.onclick = () => this.zoomBy(1);
     let wheelDelta = 0;
     let lastWheel = 0;
     this.viewport.addEventListener("wheel", event => {
@@ -137,6 +158,7 @@ class LocationMap extends HTMLElement {
       for (const [name, url] of [["Google Maps", config.googleMapsUrl], ["Azure Maps", config.azureMapsUrl]]) {
         if (typeof url === "string" && url.startsWith("https://") && URL.canParse(url)) {
           this.picker.add(new Option(name, url));
+          this.picker.hidden = false;
         }
       }
     }).catch(() => {
@@ -152,7 +174,7 @@ class LocationMap extends HTMLElement {
       ? "M3 9h6V3M15 3v6h6M3 15h6v6M21 15h-6v6"
       : "M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6");
     this.panel.style.cssText = expanded ? "display:flex;flex-direction:column;height:100%" : "";
-    this.viewport.style.flex = expanded ? "1 0 120px" : "";
+    this.stage.style.flex = expanded ? "1 0 242px" : "";
     this.expand.focus({ preventScroll: true });
     this.draw();
   }
@@ -173,6 +195,8 @@ class LocationMap extends HTMLElement {
     const point = this.getAttribute("point");
     this.hidden = !point;
     if (point) {
+      const maps = this.hasAttribute("apple-maps") ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=";
+      this.querySelector("[data-open]").href = maps + encodeURIComponent(point);
       const [lat, lon] = point.split(",").map(Number);
       this.x = (lon + 180) / 360;
       this.y = (1 - Math.asinh(Math.tan(Math.max(-85.051128, Math.min(85.051128, lat)) * Math.PI / 180)) / Math.PI) / 2;
@@ -198,7 +222,7 @@ class LocationMap extends HTMLElement {
   }
 
   draw() {
-    this.viewport.style.maxWidth = this.picker.value && !this.dialog.open ? "640px" : "none";
+    this.stage.style.maxWidth = this.picker.value && !this.dialog.open ? "640px" : "none";
     const width = this.viewport.clientWidth;
     const height = this.viewport.clientHeight;
     if (this.hidden || !width || !height) {
@@ -208,8 +232,8 @@ class LocationMap extends HTMLElement {
     if (this.zoomLabel.textContent !== zoomText) {
       this.zoomLabel.textContent = zoomText;
     }
-    this.buttons[0].disabled = this.zoom <= 3;
-    this.buttons[2].disabled = this.zoom >= 19;
+    this.zoomOut.disabled = this.zoom <= 3;
+    this.zoomIn.disabled = this.zoom >= 19;
     this.viewport.replaceChildren();
     this.error.hidden = true;
     this.error.querySelector("span").textContent = this.picker.value
@@ -219,7 +243,7 @@ class LocationMap extends HTMLElement {
     const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * this.y))) * 180 / Math.PI).toFixed(6);
     this.querySelector("output").textContent = "Center: " + lat + ", " + lon;
     const endpoint = this.picker.value;
-    this.querySelector("a").hidden = !!endpoint;
+    this.querySelector("a:not([data-open])").hidden = !!endpoint;
     const image = (url, left, top, w, h) => {
       const img = new Image();
       img.alt = "";

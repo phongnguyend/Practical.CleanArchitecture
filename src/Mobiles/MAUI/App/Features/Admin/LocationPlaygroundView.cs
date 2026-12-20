@@ -5,7 +5,7 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 public sealed class LocationPlaygroundView : ContentView
 {
     private readonly Button _find;
-    private readonly Button _open;
+    private readonly Label _hint = Ui.Text("Show your current position on the map. Location is checked only when you request it.");
     private readonly Label _status = Ui.Text(string.Empty);
     private readonly ContentView _map = new();
     private readonly Label _point = Ui.Text(string.Empty);
@@ -19,19 +19,18 @@ public sealed class LocationPlaygroundView : ContentView
         _find.BackgroundColor = Color.FromArgb("#e0e7ff");
         _find.BorderColor = Color.FromArgb("#a5b4fc");
         _point.FontFamily = "OpenSansSemibold";
-        _open = Ui.Button("Open in Maps", "location", OpenAsync);
-        _open.IsVisible = _point.IsVisible = _status.IsVisible = false;
+        _point.IsVisible = _status.IsVisible = false;
         Content = Ui.Stack(
             Ui.ScreenHeader("Location", back),
-            Ui.Text("Show your current position on the map. Location is checked only when you request it."),
-            _find, _status, _point, _map, _open);
+            _hint,
+            _find, _status, _point, _map);
         Unloaded += (_, _) => _lifetime.Cancel();
     }
 
     private async Task FindAsync()
     {
         _find.IsEnabled = false;
-        _point.IsVisible = _open.IsVisible = false;
+        _point.IsVisible = false;
         _map.Content = null;
         _status.IsVisible = true;
         _status.Text = "Finding your location...";
@@ -54,8 +53,8 @@ public sealed class LocationPlaygroundView : ContentView
             _status.Text = _location.Accuracy is double accuracy ? $"Accuracy: {accuracy:F0} m" : "Location found";
             _coordinates = FormattableString.Invariant($"{_location.Latitude:F6},{_location.Longitude:F6}");
             _point.Text = FormattableString.Invariant($"Latitude     {_location.Latitude:F6}\nLongitude  {_location.Longitude:F6}");
-            _map.Content = Ui.Stack(new LocationMapView(_location), Ui.Text("Drag to pan or pinch to zoom. The marker stays at your location."));
-            _point.IsVisible = _open.IsVisible = true;
+            _map.Content = Ui.Stack(new LocationMapView(_location, FindAsync, OpenAsync), Ui.Text("Drag to pan or pinch to zoom. The marker stays at your location."));
+            _point.IsVisible = true;
         }
         catch (FeatureNotEnabledException)
         {
@@ -67,6 +66,7 @@ public sealed class LocationPlaygroundView : ContentView
         }
         finally
         {
+            _find.IsVisible = _hint.IsVisible = _map.Content == null;
             _find.IsEnabled = true;
         }
     }

@@ -88,15 +88,18 @@ fun LocationPlaygroundScreen() {
     }
 
     ScreenHeader("Location")
-    Text("Show your current position on the map. Location is checked only when you request it.")
-    if (pending == null) {
+    val findLocation: () -> Unit = {
+        point = null
+        if (permissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+            locate()
+        } else {
+            permission.launch(permissions)
+        }
+    }
+    if (point == null && pending == null) {
+        Text("Show your current position on the map. Location is checked only when you request it.")
         HomeButton("Find my location") {
-            point = null
-            if (permissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
-                locate()
-            } else {
-                permission.launch(permissions)
-            }
+            findLocation()
         }
     }
     if (status.isNotEmpty()) {
@@ -105,9 +108,7 @@ fun LocationPlaygroundScreen() {
     point?.let { coordinates ->
         val (latitude, longitude) = coordinates.split(',')
         Text("Latitude     $latitude\nLongitude  $longitude")
-        LocationMap(coordinates)
-        Text("Drag to pan or pinch to zoom. The marker stays at your location.")
-        HomeButton("Open in Maps") {
+        LocationMap(coordinates, findLocation) {
             val map = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$coordinates?q=$coordinates"))
             val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$coordinates"))
             runCatching {
@@ -118,5 +119,6 @@ fun LocationPlaygroundScreen() {
                 status = "No map app or browser available."
             }
         }
+        Text("Drag to pan or pinch to zoom. The marker stays at your location.")
     }
 }

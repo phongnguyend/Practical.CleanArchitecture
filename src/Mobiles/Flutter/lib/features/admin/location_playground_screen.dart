@@ -12,7 +12,8 @@ class LocationPlaygroundScreen extends StatefulWidget {
   const LocationPlaygroundScreen({super.key});
 
   @override
-  State<LocationPlaygroundScreen> createState() => _LocationPlaygroundScreenState();
+  State<LocationPlaygroundScreen> createState() =>
+      _LocationPlaygroundScreenState();
 }
 
 class _LocationPlaygroundScreenState extends State<LocationPlaygroundScreen> {
@@ -88,21 +89,22 @@ class _LocationPlaygroundScreenState extends State<LocationPlaygroundScreen> {
       spacing: 12,
       children: [
         ScreenHeader('Location'),
-        const Text(
-          'Show your current position on the map. Location is checked only when you request it.',
-        ),
-        if (!_busy) HomeButton(label: 'Find my location', onPressed: _locate),
+        if (_point.isEmpty)
+          const Text(
+            'Show your current position on the map. Location is checked only when you request it.',
+          ),
+        if (!_busy && _point.isEmpty)
+          HomeButton(label: 'Find my location', onPressed: _locate),
         if (_status.isNotEmpty) Text(_status),
         if (_point.isNotEmpty) ...[
           SelectableText(
             'Latitude     ${_point.split(",").first}\nLongitude  ${_point.split(",").last}',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          LocationMap(_point),
+          LocationMap(_point, onLocate: _locate, onOpen: _openMap),
           const Text(
             'Drag to pan or pinch to zoom. The marker stays at your location.',
           ),
-          HomeButton(label: 'Open in Maps', onPressed: _openMap),
         ],
       ],
     );

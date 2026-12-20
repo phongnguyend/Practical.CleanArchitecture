@@ -57,6 +57,7 @@ public abstract class RecordPage<T> : ContentView where T : Record, new()
         list.Padding = new Thickness(0, 0, 0, 76);
         var layout = new Grid();
         layout.Add(new ScrollView { Content = list });
+        create.SetDynamicResource(MarginProperty, "CreateButtonMargin");
         layout.Add(create);
         Content = layout;
         Loaded += async (_, _) => await Load();

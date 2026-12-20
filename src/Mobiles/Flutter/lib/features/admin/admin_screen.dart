@@ -41,10 +41,10 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     if (page == 'calendar') {
-      return CalendarPlaygroundScreen(onBack: () => open('playgrounds'));
+      return SafeArea(child: CalendarPlaygroundScreen(onBack: () => open('playgrounds')));
     }
     if (page == 'contacts') {
-      return ContactsPlaygroundScreen(onBack: () => open('playgrounds'));
+      return SafeArea(child: ContactsPlaygroundScreen(onBack: () => open('playgrounds')));
     }
     final back = switch (page) {
       'admin' => null,
@@ -58,7 +58,7 @@ class _AdminScreenState extends State<AdminScreen> {
     };
     return SingleChildScrollView(
       key: ValueKey(page),
-      padding: const EdgeInsets.all(16),
+      padding: MediaQuery.paddingOf(context) + const EdgeInsets.all(16),
       child: ScreenBack(
       label: back?.$1,
       go: () {

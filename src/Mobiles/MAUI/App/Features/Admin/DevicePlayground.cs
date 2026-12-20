@@ -7,7 +7,7 @@ namespace ClassifiedAds.Mobile.Features.Admin;
 internal abstract class DevicePlayground : Grid
 {
     private readonly string _name;
-    private readonly Button _create;
+    private readonly ContentView _create;
     private readonly ContentView _body = new();
     private readonly Label _error = Ui.Text("");
     private int _version;
@@ -16,8 +16,14 @@ internal abstract class DevicePlayground : Grid
     protected DevicePlayground(string name, Button back, string label)
     {
         _name = name;
-        _create = Ui.FloatingCreateButton(label, "add", CreateRecord);
-        _create.IsVisible = false;
+        // Device permissions control availability independently of scroll visibility.
+        _create = new ContentView
+        {
+            Content = Ui.FloatingCreateButton(label, "add", CreateRecord),
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.End,
+            IsVisible = false,
+        };
         _error.IsVisible = false;
         RowSpacing = 12;
         RowDefinitions.Add(new RowDefinition(GridLength.Auto));

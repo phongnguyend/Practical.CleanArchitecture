@@ -31,23 +31,21 @@ export default function LocationPlayground() {
     }
   }
 
-  const map = Capacitor.getPlatform() === "ios" ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=";
   return (
     <>
       <ScreenHeader title="Location" />
-      <p className="mb-0">Show your current position on the map. Location is checked only when you request it.</p>
-      <button className="btn btn-primary" disabled={busy} onClick={locate}>
-        <ActionIcon action="location" /> Find my location
-      </button>
+      {!point && <>
+        <p className="mb-0">Show your current position on the map. Location is checked only when you request it.</p>
+        <button className="btn btn-primary" disabled={busy} onClick={locate}>
+          <ActionIcon action="location" /> Find my location
+        </button>
+      </>}
       {status && <p role="status" className="mb-0">{status}</p>}
       {point && (
         <>
           <p className="mb-0 fw-semibold">Latitude {point.split(",")[0]}<br />Longitude {point.split(",")[1]}</p>
-          {createElement("location-map", { point })}
+          {createElement("location-map", { point, onlocate: locate, "apple-maps": Capacitor.getPlatform() === "ios" ? "" : undefined })}
           <p className="small mb-0">Drag to pan or pinch to zoom. The marker stays at your location.</p>
-          <a className="btn btn-secondary" href={map + encodeURIComponent(point)} target="_blank" rel="noopener noreferrer">
-            <ActionIcon action="location" /> Open in Maps
-          </a>
         </>
       )}
     </>

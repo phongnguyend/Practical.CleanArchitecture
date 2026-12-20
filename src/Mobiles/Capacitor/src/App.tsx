@@ -33,10 +33,48 @@ function App() {
   const content = useRef<HTMLElement>(null);
   const [, refresh] = useState(0);
   const location = useLocation();
+  const authenticated = isAuthenticated();
   useEffect(() => {
-    content.current?.scrollTo(0, 0);
+    const main = content.current;
+    main?.scrollTo(0, 0);
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+    if (!main || !authenticated) {
+      return;
+    }
+    const shell = main.closest<HTMLElement>(".mobile-shell");
+    const resize = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        const header = target.matches(".mobile-header");
+        const height = target.getBoundingClientRect().height;
+        const inset = header ? 0 : parseFloat(getComputedStyle(target).paddingBottom);
+        shell?.style.setProperty(header ? "--header-height" : "--footer-height",
+          `${height - inset}px`);
+      }
+    });
+    shell?.querySelectorAll(".mobile-header, .workspace-footer").forEach(bar => resize.observe(bar));
+    let restore: number | undefined;
+    let previous = main.scrollTop;
+    function showBars() {
+      shell?.classList.remove("is-scrolling");
+    }
+    const onScroll = () => {
+      const offset = main.scrollTop;
+      if (offset === previous || offset < 0) {
+        return;
+      }
+      previous = offset;
+      shell?.classList.add("is-scrolling");
+      window.clearTimeout(restore);
+      restore = window.setTimeout(showBars, 900);
+    };
+    main.addEventListener("scroll", onScroll);
+    return () => {
+      window.clearTimeout(restore);
+      resize.disconnect();
+      main.removeEventListener("scroll", onScroll);
+      showBars();
+    };
+  }, [location.pathname, authenticated]);
   useEffect(() => {
     const update = () => refresh((value) => value + 1);
     window.addEventListener("session-changed", update);
@@ -58,7 +96,6 @@ function App() {
       void listener?.then((handle) => handle.remove());
     };
   }, []);
-  const authenticated = isAuthenticated();
   const navigate = useNavigate();
   useEffect(() => {
     async function opened() {

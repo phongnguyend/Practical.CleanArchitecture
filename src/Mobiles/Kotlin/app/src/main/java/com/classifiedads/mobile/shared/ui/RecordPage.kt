@@ -22,6 +22,8 @@ private data class RecordConfirmation(
     val action: suspend () -> Unit,
 )
 
+val LocalScrollSpace = compositionLocalOf { PaddingValues(0.dp) }
+
 @Composable
 fun RecordValue(label: String, value: Any?, changed: Boolean = false) {
     Column(Modifier.padding(vertical = 6.dp)) {
@@ -173,7 +175,7 @@ fun <T : Entity> RecordPage(
     }
     Box(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalScrollSpace.current)
                 .padding(16.dp).padding(bottom = 72.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -249,7 +251,7 @@ fun <T : Entity> RecordPage(
             }
             Pagination(page, filtered.size, 20, busy) { page = it }
         }
-        FloatingCreateButton(createTitle, enabled = !busy, inset = 16.dp) {
+        FloatingCreateButton(createTitle, enabled = !busy, inset = 16.dp, bottomInset = LocalScrollSpace.current.calculateBottomPadding()) {
             edit(empty())
         }
     }

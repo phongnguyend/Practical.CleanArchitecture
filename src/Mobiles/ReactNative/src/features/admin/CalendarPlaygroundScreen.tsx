@@ -1,3 +1,4 @@
+import { useWorkspaceScroll } from "../../shared/ui/WorkspaceScroll";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
@@ -6,6 +7,7 @@ import { DeviceScreen, type ScreenProps } from "./DeviceScreen";
 import { dayLabel, colorOf, modes, summary, useCalendar } from "./device";
 
 export default function CalendarPlaygroundScreen({ dark, onBack }: ScreenProps) {
+  const scroll = useWorkspaceScroll();
   const calendar = useCalendar();
   const { date, select, month, mode, draft, patch, sources, send } = calendar;
   const s = useStyles();
@@ -31,7 +33,7 @@ export default function CalendarPlaygroundScreen({ dark, onBack }: ScreenProps) 
           calendar.showMenu(false);
         }} />)}
     </Sheet>}
-    <ScrollView contentContainerStyle={{ paddingBottom: 88, gap: 12 }}>
+    <ScrollView {...scroll} contentContainerStyle={{ paddingBottom: 88, gap: 12 }}>
       <View style={panel}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text adjustsFontSizeToFit numberOfLines={1} style={[s.text, { flex: 1, marginHorizontal: 5, fontSize: 18, fontWeight: "600" }]}>{calendar.label}</Text>

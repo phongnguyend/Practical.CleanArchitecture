@@ -21,6 +21,26 @@ html[data-bs-theme="dark"] body {
   top: 0;
   z-index: 110;
 }
+.mobile-shell:has(.workspace-footer) .mobile-chrome {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+}
+.mobile-shell:has(.workspace-footer) .mobile-header {
+  background: var(--bs-body-bg);
+}
+.mobile-shell.is-scrolling .mobile-header {
+  transform: translateY(-100%);
+  visibility: hidden;
+}
+.mobile-shell.is-scrolling .workspace-footer {
+  transform: translateY(100%);
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-header, .workspace-footer {
+    transition: transform 180ms, visibility 180ms;
+  }
+}
 .mobile-header {
   background: inherit;
   display: flex;
@@ -51,15 +71,18 @@ html:has(.workspace-footer) {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding-bottom: calc(var(--footer-height) + env(safe-area-inset-bottom));
+  position: relative;
 }
 .mobile-shell:has(.workspace-footer) main {
   flex: 1;
   overflow: auto;
+  padding-top: calc(var(--header-height, 60px) + 16px);
+  padding-bottom: calc(var(--footer-height) + 32px);
+  scroll-padding-block: var(--header-height, 60px) var(--footer-height);
 }
 .mobile-shell:has(.workspace-footer) main:has(.form-actions) {
-  padding-bottom: 100px;
-  scroll-padding-bottom: 80px;
+  padding-bottom: calc(var(--footer-height) + 100px);
+  scroll-padding-bottom: calc(var(--footer-height) + 80px);
 }
 .workspace-footer {
   position: fixed;
@@ -563,6 +586,10 @@ form:has(.form-actions) {
 .mobile-screen > .card-footer > .btn {
   flex: 1 1 8rem;
 }
+.mobile-shell.is-scrolling .floating-create {
+  visibility: hidden;
+  pointer-events: none;
+}
 .floating-create {
   position: fixed;
   right: max(16px, calc((100vw - 1100px) / 2 + 16px), env(safe-area-inset-right));
@@ -576,8 +603,8 @@ form:has(.form-actions) {
   box-shadow: 0 4px 12px rgb(15 23 42 / 24%);
 }
 .mobile-shell main:has(.mobile-screen:not([hidden]) .floating-create) {
-  padding-bottom: 88px;
-  scroll-padding-bottom: 88px;
+  padding-bottom: calc(var(--footer-height) + 88px);
+  scroll-padding-bottom: calc(var(--footer-height) + 88px);
 }
 
 .device-panel, .contact-list, .directory-filters, .directory-search {
@@ -878,4 +905,98 @@ form:has(.form-actions) {
     text-align: left;
     margin-bottom: .5rem;
   }
+}
+
+location-map:not([hidden]) {
+  display: block;
+}
+location-map [data-map-stage] {
+  position: relative;
+  isolation: isolate;
+  height: clamp(310px, 52vh, 540px);
+  --control-bg: var(--ui-surface, var(--bs-body-bg, white));
+  --control-fg: var(--ui-text, var(--bs-body-color, #172554));
+}
+location-map [role="region"] {
+  z-index: 0;
+}
+location-map [data-map-stage] :is(select, button, a, [data-zoom]) {
+  background-color: var(--control-bg);
+  color: var(--control-fg);
+  border: 1px solid #64748b45;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #0f172a26;
+  font-weight: 600;
+  font-size: .875rem;
+}
+location-map [data-map-stage] select {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: min(11rem, 100% - 80px);
+  padding-right: 2rem;
+  height: 44px;
+}
+location-map [data-map-stage] :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  min-width: 44px;
+  height: 44px;
+  text-decoration: none;
+}
+location-map [data-map-stage] :is(button, a):is(:hover, :focus-visible) {
+  outline: 2px solid var(--ui-accent, #245bd6);
+}
+location-map [data-map-stage] button:disabled {
+  opacity: .6;
+}
+location-map [data-map-stage] svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+location-map [data-expand] {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+location-map [data-map-tools], location-map [data-map-actions] {
+  position: absolute;
+  bottom: 10px;
+  display: grid;
+  gap: 6px;
+}
+location-map [data-map-tools] {
+  right: 10px;
+}
+location-map [data-map-stage] :is([data-in], [data-out]) {
+  font-size: 1.4rem;
+}
+location-map [data-map-actions] {
+  left: 10px;
+  max-width: calc(100% - 76px);
+}
+location-map [data-map-actions] > div {
+  display: flex;
+  gap: 6px;
+}
+location-map [data-map-stage] [data-zoom] {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+  font-size: .8rem;
+}
+location-map [data-map-stage] a[data-open] {
+  background: #245bd6;
+  color: white;
+  padding: 0 10px;
+  line-height: 1.1;
 }
