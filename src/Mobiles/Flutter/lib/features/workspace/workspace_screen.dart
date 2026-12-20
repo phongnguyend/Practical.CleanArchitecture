@@ -96,12 +96,15 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  int adminVisit = 0;
+
   void showNotifications() => setState(() => section = 'notifications');
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.services.onSessionExpired = promptSignIn;
     initialize();
     inboxTimer = Timer.periodic(unreadCountInterval, (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -167,6 +170,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     unreadRequest?.complete();
     unreadRequest = null;
     push.dispose();
+    widget.services.onSessionExpired = null;
     widget.services.beforeSessionChange = null;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.services.stopNotifications());
@@ -189,6 +193,47 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       if (mounted) {
         setState(() => busy = false);
       }
+    }
+  }
+
+  bool prompting = false;
+
+  Future<void> promptSignIn() async {
+    if (!mounted || prompting || busy || !widget.services.signedIn) {
+      return;
+    }
+    prompting = true;
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Session expired'),
+          content: const Text('Sign in again to continue.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const ActionLabel('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const ActionLabel('Sign in'),
+            ),
+          ],
+        ),
+      );
+      if (accepted == true && mounted && widget.services.signedIn) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        scaffoldKey.currentState?.closeDrawer();
+        section = 'home';
+        unreadCount = 0;
+        refreshStatus = const RefreshStatus();
+        await widget.services.stopNotifications();
+        if (mounted) {
+          await authenticate();
+        }
+      }
+    } finally {
+      prompting = false;
     }
   }
 
@@ -224,6 +269,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     ),
     'auditlogentries' => AuditLogsScreen(services: widget.services),
     'admin' => AdminScreen(
+      key: ValueKey(adminVisit),
       refreshStatus: refreshStatus,
       services: widget.services,
       onInboxChanged: () => unawaited(refreshUnread()),
@@ -231,8 +277,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'notifications' => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Notifications', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
         PushInbox(
           services: widget.services,
           push: push,
@@ -286,7 +330,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       } else if (key == 'notifications') {
         showNotifications();
       } else {
-        setState(() => section = key);
+        setState(() {
+          if (key == 'admin') {
+            adminVisit++;
+          }
+          section = key;
+        });
       }
     }
 
@@ -562,11 +611,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             )
           else ...[
             Expanded(
-              child: SingleChildScrollView(
+              child: const {'home', 'notifications', 'auditlogentries'}.contains(section)
+                  ? SingleChildScrollView(
                 key: ValueKey(section),
                 padding: const EdgeInsets.all(16),
                 child: screen(),
-              ),
+              )
+                  : screen(),
             ),
           ],
         ],

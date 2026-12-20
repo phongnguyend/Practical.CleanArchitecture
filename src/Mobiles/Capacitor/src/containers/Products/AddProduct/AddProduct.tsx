@@ -6,10 +6,12 @@ import { useDispatch, useSelector } from "react-redux";
 
 import * as actions from "../actions";
 import { checkValidity } from "../../../shared/utility";
-import ActionIcon from "../../../components/ActionIcon/ActionIcon";
+import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
+import { useCancelForm } from "../../../components/FormActions/useCancelForm";
 
 const AddProduct = () => {
   const [dirty, setDirty] = useState(false);
+  const cancel = useCancelForm(dirty, "/products");
   const [state, setState] = useState<any>({
     title: "Add Product",
     controls: {
@@ -117,10 +119,9 @@ const AddProduct = () => {
   };
 
   const form = (
-    <div className="card">
+    <div className="card mobile-screen">
       <div className="card-header">
-        <ActionIcon action="products" />
-        {state.title}
+        <ScreenHeader title={state.title} back={cancel} />
       </div>
       <div className="card-body">
         {state.errorMessage ? (

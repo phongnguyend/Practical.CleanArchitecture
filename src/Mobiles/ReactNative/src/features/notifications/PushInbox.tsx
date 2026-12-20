@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api } from "../../core/network/api";
@@ -47,19 +48,21 @@ export default function PushInbox({ onChanged }: { onChanged: () => void }) {
     };
   }, [page]);
   useEffect(() => { void api("notifications/status").then((status) => setTesting(status.allowTestMessages)).catch(() => undefined); }, []);
-  return <View style={s.card}>
+  return <>
+    <ScreenHeader title="Notifications" busy={busy} refreshLabel="Refresh inbox" refresh={() => void run(refresh)} />
+    <Text style={s.heading}>Device notifications</Text>
     {!pushConfigured() && <Text style={s.text}>Push notifications are not configured for this build.</Text>}
     <Button title="Enable notifications" icon="Notifications" disabled={busy || !pushConfigured()} onPress={() => void run(enablePush)} />
     <Button title="Disable notifications" icon="Close" disabled={busy || !pushConfigured()} onPress={() => void run(disablePush)} />
     {testing && <Button title="Send test notification" icon="Notifications" disabled={busy} onPress={() => void run(async () => { await api("notifications/test", "POST"); await refresh(); })} />}
-    <Button title="Refresh inbox" icon="Refresh" disabled={busy} onPress={() => void run(refresh)} />
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+    <Text style={[s.heading, { borderTopWidth: 1, borderColor: "#94a3b855", paddingTop: 16 }]}>Saved messages</Text>
     {!items.length && <Text style={s.text}>No saved notifications yet.</Text>}
-    {items.map((item) => <View key={item.id} style={s.card}>
+    {items.map((item) => <View key={item.id} style={[s.card, !item.readAt && { borderWidth: 1, borderColor: "#818cf8" }]}>
       <Text style={s.heading}>{item.title}</Text><Text style={s.text}>{item.body}</Text>
-      <Text style={s.text}>{new Date(item.createdAt).toLocaleString()} · {item.readAt ? "Read" : "Unread"}</Text>
+      <Text style={s.muted}>{new Date(item.createdAt).toLocaleString()} · {item.readAt ? "Read" : "Unread"}</Text>
       <Button title="Mark as read" icon="View" disabled={busy || !!item.readAt} onPress={() => void run(async () => { await api(`notifications/inbox/${item.id}/read`, "PUT"); await refresh(); })} />
     </View>)}
     <Pagination page={page} total={total} pageSize={20} busy={busy} itemLabel="notifications" onPage={setPage} />
-  </View>;
+  </>;
 }

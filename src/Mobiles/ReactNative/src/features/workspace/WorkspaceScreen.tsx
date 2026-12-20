@@ -1,10 +1,13 @@
+import CalendarPlaygroundScreen from "../admin/CalendarPlaygroundScreen";
+import ContactsPlaygroundScreen from "../admin/ContactsPlaygroundScreen";
 import { api } from "../../core/network/api";
-import { sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
+import { onSessionExpired, sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   AppState,
   Pressable,
   Modal,
@@ -87,8 +90,9 @@ function Workspace({
   const section = route.section === "notifications" || destinations.some(([key]) => key === route.section)
     ? route.section
     : "home";
-  const [signedIn, setSignedIn] = useState(false),
-    [initializing, setInitializing] = useState(true),
+  const [sessionState, setSessionState] = useState<"signedOut" | "signedIn" | "expired">("signedOut");
+  const signedIn = sessionState !== "signedOut";
+  const [initializing, setInitializing] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [choosingTheme, setChoosingTheme] = useState(false),
@@ -96,6 +100,17 @@ function Workspace({
     [status, setStatus] = useState("Connecting…"),
     [toast, setToast] = useState(""),
     [foreground, setForeground] = useState(true);
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    return onSessionExpired(() => {
+      setSessionState(current => current === "signedIn" ? "expired" : current);
+    });
+  }, [signedIn]);
+  function dismissExpiry() {
+    setSessionState(current => current === "expired" ? "signedIn" : current);
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const unread = useRef<{ active: boolean; request?: AbortController }>({ active: false });
@@ -145,7 +160,7 @@ function Workspace({
   }, [signedIn, foreground, refreshCount]);
   useEffect(() => {
     restore()
-      .then(setSignedIn)
+      .then(restored => setSessionState(restored ? "signedIn" : "signedOut"))
       .catch((e) => setError(String(e)))
       .finally(() => setInitializing(false));
   }, []);
@@ -173,7 +188,7 @@ function Workspace({
         setMenuOpen(false);
       }
       if (state === "background" && lockSession()) {
-        setSignedIn(false);
+        setSessionState("signedOut");
         setToast("");
       }
     });
@@ -196,6 +211,18 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(timer);
   }, [toast]);
+  const devicePlaygroundOpen = section === "admin" && (route.adminPage === "calendar" || route.adminPage === "contacts");
+  useEffect(() => {
+    if (!devicePlaygroundOpen) {
+      return;
+    }
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.setParams({ adminPage: "playgrounds" });
+      return true;
+    });
+    return () => back.remove();
+  }, [devicePlaygroundOpen]);
+
   function navigate(key: string) {
     setMenuOpen(false);
     if (key !== section || key === "admin") {
@@ -207,12 +234,12 @@ function Workspace({
     setError("");
     try {
       if (out) {
-        setSignedIn(false);
+        setSessionState("signedOut");
         navigate("home");
         await logout();
       } else {
         await login();
-        setSignedIn(true);
+        setSessionState("signedIn");
       }
     } catch (e) {
       setError(String(e));
@@ -246,11 +273,10 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
+        return <AdminScreen onCalendar={() => router.setParams({ adminPage: "calendar" })} signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>
-            <Text accessibilityRole="header" style={s.sectionTitle}>Notifications</Text>
             <PushInbox onChanged={() => void refreshCount()} />
           </>
         );
@@ -263,7 +289,7 @@ function Workspace({
               onPress={() => void biometricAction(biometricEnabled() ? disableBiometrics : enableBiometrics)} />}
             {biometricEnabled() && <HomeButton title="Lock app" onPress={() => {
               lockSession();
-              setSignedIn(false);
+              setSessionState("signedOut");
               setToast("");
             }} />}
           </>
@@ -317,13 +343,21 @@ function Workspace({
               </View>
             </Modal>
           )}
-          <ScrollView
-            key={section === "admin" ? route.adminPage ?? "admin" : section}
-            contentContainerStyle={s.body}
-            keyboardShouldPersistTaps="handled"
-          >
-            {screen()}
-          </ScrollView>
+          {devicePlaygroundOpen && route.adminPage === "contacts" ? (
+            <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+          ) : devicePlaygroundOpen ? (
+            <CalendarPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+          ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
+            screen()
+          ) : (
+            <ScrollView
+              key={section === "admin" ? route.adminPage ?? "admin" : section}
+              contentContainerStyle={s.body}
+              keyboardShouldPersistTaps="handled"
+            >
+              {screen()}
+            </ScrollView>
+          )}
           <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
             style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
             {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {
@@ -357,7 +391,10 @@ function Workspace({
         <ScrollView contentContainerStyle={s.body}>
           <Text style={s.title}>{biometricEnabled() ? "Workspace locked" : "Your workspace, anywhere."}</Text>
           {biometricEnabled() && <Button title="Unlock with biometrics" icon="Set password" disabled={busy}
-            onPress={() => void biometricAction(async () => { await unlockSession(); setSignedIn(true); })} />}
+            onPress={() => void biometricAction(async () => {
+              await unlockSession();
+              setSessionState("signedIn");
+            })} />}
           {biometricEnabled() && <Text style={s.muted}>Or sign in with Identity Server to recover access or switch accounts.</Text>}
           <Button
             title="Sign in"
@@ -394,6 +431,25 @@ function Workspace({
               }}
             />
           ))}
+        </Sheet>
+      )}
+      {sessionState === "expired" && !signOut && (
+        <Sheet
+          title="Session expired"
+          close={dismissExpiry}
+          footer={
+            <>
+              <Button title="Cancel" onPress={dismissExpiry} />
+              <Button title="Sign in" variant="primary" disabled={busy} onPress={() => {
+                setSessionState("signedOut");
+                setUnreadCount(0);
+                navigate("home");
+                void authenticate();
+              }} />
+            </>
+          }
+        >
+          <Text style={s.text}>Sign in again to continue.</Text>
         </Sheet>
       )}
       {signOut && (

@@ -52,7 +52,14 @@ test('unread badge stays inside the bell and clear of the theme switcher', async
 test('notification bell opens the shared inbox', async ({ app, page }) => {
   await app.nav.getByRole('link', { name: 'Notifications', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Refresh inbox', exact: true })).toBeEnabled();
+  const title = page.getByRole('heading', { name: 'Notifications', exact: true, level: 1 });
+  const header = page.locator('.card-header').filter({ has: title });
+  await expect(header).toBeVisible();
+  for (const property of ['font-size', 'font-weight', 'letter-spacing']) {
+    const expected = await header.evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), property);
+    await expect(title).toHaveCSS(property, expected);
+  }
+  await expect(header.getByRole('button', { name: 'Refresh inbox', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Refresh inbox', exact: true }).click();
   await expect(page.getByText(/Unable to load notifications/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();

@@ -5,6 +5,7 @@ param(
     [string]$Feature = 'All',
     [switch]$IncludeCrud,
     [switch]$IncludePdf,
+    [switch]$IncludeLocation,
     [switch]$IncludePushDelivery,
     [switch]$IncludeCrashlyticsReports,
     [switch]$IncludeSentryReports,
@@ -75,6 +76,7 @@ $arguments = @('-p', (Join-Path $PSScriptRoot 'android'), 'connectedDebugAndroid
     "-Pandroid.testInstrumentationRunnerArguments.runId=$run",
     "-Pandroid.testInstrumentationRunnerArguments.includeCrud=$($IncludeCrud.IsPresent.ToString().ToLowerInvariant())",
     "-Pandroid.testInstrumentationRunnerArguments.includePdf=$($IncludePdf.IsPresent.ToString().ToLowerInvariant())",
+    "-Pandroid.testInstrumentationRunnerArguments.includeLocation=$($IncludeLocation.IsPresent.ToString().ToLowerInvariant())",
     "-Pandroid.testInstrumentationRunnerArguments.includePushDelivery=$($IncludePushDelivery.IsPresent.ToString().ToLowerInvariant())",
     "-Pandroid.testInstrumentationRunnerArguments.includeCrashlyticsReports=$($IncludeCrashlyticsReports.IsPresent.ToString().ToLowerInvariant())",
     "-Pandroid.testInstrumentationRunnerArguments.includeSentryReports=$($IncludeSentryReports.IsPresent.ToString().ToLowerInvariant())")

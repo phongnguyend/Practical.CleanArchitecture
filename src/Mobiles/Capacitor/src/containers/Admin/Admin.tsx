@@ -1,5 +1,9 @@
 import { Link, Outlet, Route, Routes } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
+import CalendarPlayground from "./CalendarPlayground";
+import LocationPlayground from "./LocationPlayground";
+import MediaPlayground from "./MediaPlayground";
+import ContactsPlayground from "./ContactsPlayground";
 import Diagnostics from "./Diagnostics";
 import Playgrounds from "./Playgrounds";
 import NotificationPlaygrounds, { channels } from "./NotificationPlaygrounds";
@@ -9,7 +13,7 @@ import SentryPlayground from "./SentryPlayground";
 
 export default function Admin() {
   return (
-    <section className="card">
+    <section className="card mobile-screen">
       <div className="card-body d-grid gap-3">
         <Routes>
           <Route index element={<AdminMenu />} />
@@ -18,6 +22,10 @@ export default function Admin() {
             <Route path="playgrounds" element={<Playgrounds />} />
           </Route>
           <Route path="playgrounds" element={<WithBackLink to="/admin/playgrounds" label="Playgrounds" />}>
+            <Route path="calendar" element={<CalendarPlayground />} />
+            <Route path="location" element={<LocationPlayground />} />
+            <Route path="media" element={<MediaPlayground />} />
+            <Route path="contacts" element={<ContactsPlayground />} />
             <Route path="crashlytics" element={<CrashlyticsPlayground />} />
             <Route path="sentry" element={<SentryPlayground />} />
             <Route path="notification" element={<NotificationPlaygrounds />} />
@@ -48,12 +56,5 @@ function AdminMenu() {
 }
 
 function WithBackLink({ to, label }: { to: string; label: string }) {
-  return (
-    <>
-      <Link className="btn btn-secondary" to={to} replace>
-        <ActionIcon action="back" /> Back to {label}
-      </Link>
-      <Outlet />
-    </>
-  );
+  return <Outlet context={{ to, label }} />;
 }

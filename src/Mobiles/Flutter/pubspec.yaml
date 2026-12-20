@@ -48,6 +48,7 @@ dependencies:
   firebase_messaging: ^17.1.0
 
   material_ui: any
+  geolocator: ^14.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -72,6 +73,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
+    - assets/map-providers.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useState } from "react";
 import Modal from "../../components/Modal/Modal";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../../core/diagnostics/crashlytics";
@@ -27,10 +28,13 @@ export default function CrashlyticsPlayground() {
   }
 
   return <>
-    <h1>Crashlytics</h1>
+    <ScreenHeader title="Crashlytics" />
     {!available && <p>Crashlytics is not enabled for this build.</p>}
     <div className="action-group" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <p className="mb-1">Record a handled error while keeping the app open.</p>
       <button type="button" className="btn btn-primary" disabled={!available || busy} onClick={() => void run(false)}>Record non-fatal test report</button>
+      <h2 className="h6 fw-semibold border-top pt-3 mt-3 mb-0">Test crash</h2>
+      <p className="mb-1 text-body-secondary">This closes the app immediately. Reopen it to send the report.</p>
       <button type="button" className="btn btn-outline-danger" disabled={!available || busy} onClick={() => setConfirm(true)}>Trigger test crash</button>
     </div>
     {status && <p role="status">{status}</p>}

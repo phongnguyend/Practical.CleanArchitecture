@@ -1,6 +1,6 @@
 import { toast } from "../../components/Toast/toast";
 import type { AxiosInstance } from "axios";
-import { getAccessToken } from "./authService";
+import { getAccessToken, reportUnauthorized } from "./authService";
 export default function addAuthInterceptors(client: AxiosInstance) {
   client.interceptors.request.use(async (config) => {
     const token = await getAccessToken();
@@ -12,11 +12,11 @@ export default function addAuthInterceptors(client: AxiosInstance) {
   client.interceptors.response.use(
     (response) => response,
     (error) => {
-      toast.error(
-        error.response?.status === 401
-          ? "Session expired. Please sign in again."
-          : "Request failed. Please try again.",
-      );
+      if (error.response?.status === 401) {
+        void reportUnauthorized(error.config.headers.Authorization);
+      } else {
+        toast.error("Request failed. Please try again.");
+      }
       return Promise.reject(error);
     },
   );

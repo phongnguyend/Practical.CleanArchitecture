@@ -1,3 +1,5 @@
+import 'screen_header.dart';
+import 'floating_create_button.dart';
 import 'action_group.dart';
 import 'pagination.dart';
 import 'action_label.dart';
@@ -206,129 +208,139 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
               .contains(search.toLowerCase()),
         )
         .toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        if (widget.leading != null) widget.leading!,
-        Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
-        ActionGroup(
-          children: [
-            TextButton(
-              onPressed: busy ? null : () => run(load),
-              child: const ActionLabel('Refresh'),
-            ),
-            FilledButton(
-              onPressed: busy ? null : () => edit(widget.empty()),
-              child: ActionLabel(widget.createTitle),
-            ),
-          ],
-        ),
-        if (widget.toolbar != null)
-          ActionGroup(children: widget.toolbar!(run, load)),
-        TextField(
-          decoration: const InputDecoration(
-            labelText: 'Search current records',
-          ),
-          onChanged: (value) => setState(() {
-            search = value;
-            page = 1;
-          }),
-        ),
-        if (busy) const LinearProgressIndicator(),
-        if (error.isNotEmpty)
-          Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        if (filtered.isEmpty && !busy) const Text('No records found.'),
-        for (final value in filtered.skip((page - 1) * 20).take(20))
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Text(
-                    widget.label(value),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (widget.showSummary) widget.summary(value),
-                  if (widget.primaryAction != null)
-                    SizedBox(
-                      width: double.infinity,
-                      child: widget.primaryAction!(value, busy),
-                    ),
-                  ActionGroup(
-                    children: [
-                      if (widget.primaryAction == null)
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => run(
-                                  () async => details(
-                                    await widget.repository.get(
-                                      widget.id(value),
-                                    ),
-                                  ),
-                                ),
-                          child: const ActionLabel('View'),
-                        ),
-                      TextButton(
-                        onPressed: busy
-                            ? null
-                            : () => run(
-                                () async => edit(
-                                  await widget.repository.get(widget.id(value)),
-                                ),
-                              ),
-                        child: const ActionLabel('Edit'),
-                      ),
-                      TextButton(
-                        style: dangerButtonStyle(context),
-                        onPressed: busy
-                            ? null
-                            : () async {
-                                final yes = await confirmAction(
-                                  context,
-                                  'Delete ${widget.label(value)}? This cannot be undone.',
-                                  destructive: true,
-                                );
-                                if (yes) {
-                                  await run(() async {
-                                    await widget.repository.remove(
-                                      widget.id(value),
-                                    );
-                                    await load();
-                                    message('Deleted');
-                                  });
-                                }
-                              },
-                        child: const ActionLabel('Delete'),
-                      ),
-                      if (widget.history != null)
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => run(() => history(value)),
-                          child: const ActionLabel('History'),
-                        ),
-                    ],
-                  ),
-                  if (widget.actions != null) ...[
-                    ...widget.actions!(value, run),
-                  ],
-                ],
+        SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              ScreenHeader(
+                widget.title,
+                leading: widget.leading,
+                busy: busy,
+                onRefresh: () => run(load),
               ),
-            ),
+              if (widget.toolbar != null)
+                ActionGroup(children: widget.toolbar!(run, load)),
+              TextField(
+                decoration: const InputDecoration(
+                  labelText: 'Search current records',
+                ),
+                onChanged: (value) => setState(() {
+                  search = value;
+                  page = 1;
+                }),
+              ),
+              if (busy) const LinearProgressIndicator(),
+              if (error.isNotEmpty)
+                Text(
+                  error,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              if (filtered.isEmpty && !busy) const Text('No records found.'),
+              for (final value in filtered.skip((page - 1) * 20).take(20))
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          widget.label(value),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        if (widget.showSummary) widget.summary(value),
+                        if (widget.primaryAction != null)
+                          SizedBox(
+                            width: double.infinity,
+                            child: widget.primaryAction!(value, busy),
+                          ),
+                        ActionGroup(
+                          children: [
+                            if (widget.primaryAction == null)
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => run(
+                                        () async => details(
+                                          await widget.repository.get(
+                                            widget.id(value),
+                                          ),
+                                        ),
+                                      ),
+                                child: const ActionLabel('View'),
+                              ),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => run(
+                                      () async => edit(
+                                        await widget.repository.get(
+                                          widget.id(value),
+                                        ),
+                                      ),
+                                    ),
+                              child: const ActionLabel('Edit'),
+                            ),
+                            TextButton(
+                              style: dangerButtonStyle(context),
+                              onPressed: busy
+                                  ? null
+                                  : () async {
+                                      final yes = await confirmAction(
+                                        context,
+                                        'Delete ${widget.label(value)}? This cannot be undone.',
+                                        destructive: true,
+                                      );
+                                      if (yes) {
+                                        await run(() async {
+                                          await widget.repository.remove(
+                                            widget.id(value),
+                                          );
+                                          await load();
+                                          message('Deleted');
+                                        });
+                                      }
+                                    },
+                              child: const ActionLabel('Delete'),
+                            ),
+                            if (widget.history != null)
+                              TextButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => run(() => history(value)),
+                                child: const ActionLabel('History'),
+                              ),
+                          ],
+                        ),
+                        if (widget.actions != null) ...[
+                          ...widget.actions!(value, run),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              Pagination(
+                page: page,
+                total: filtered.length,
+                pageSize: 20,
+                busy: busy,
+                onPage: (value) => setState(() => page = value),
+              ),
+            ],
           ),
-        Pagination(
-          page: page,
-          total: filtered.length,
-          pageSize: 20,
-          busy: busy,
-          onPage: (value) => setState(() => page = value),
+        ),
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: FloatingCreateButton(
+            label: widget.createTitle,
+            onPressed: busy ? null : () => edit(widget.empty()),
+          ),
         ),
       ],
     );

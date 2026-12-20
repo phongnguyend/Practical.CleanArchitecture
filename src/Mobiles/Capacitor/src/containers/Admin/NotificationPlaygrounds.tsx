@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { Link } from "react-router-dom";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -12,11 +14,16 @@ export const channels = [
 export default function NotificationPlaygrounds() {
   return (
     <>
-      <h1 className="mb-0">Notifications</h1>
+      <ScreenHeader title="Notifications" />
+      <p className="mb-0 text-body-secondary">Choose a channel to compose a message and review its history.</p>
       {channels.map(([path, , label, icon]) => (
-        <Link key={path} className="btn btn-secondary" to={`/admin/playgrounds/notification/${path}`}>
-          <ActionIcon action={icon} /> {label}
-        </Link>
+        <Fragment key={path}>
+          {path === "web-push" && <h2 className="h6 fw-semibold mt-2 mb-0">Push notifications</h2>}
+          {path === "in-app" && <h2 className="h6 fw-semibold mt-2 mb-0">Messages</h2>}
+          <Link className="btn btn-secondary" to={`/admin/playgrounds/notification/${path}`}>
+            <ActionIcon action={icon} /> {label}
+          </Link>
+        </Fragment>
       ))}
     </>
   );

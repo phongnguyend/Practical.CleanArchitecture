@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <ContactsSdk>iphoneos</ContactsSdk>
+    <ContactsSdk Condition="$(RuntimeIdentifier.StartsWith('iossimulator-'))">iphonesimulator</ContactsSdk>
+    <ContactsArch>arm64</ContactsArch>
+    <ContactsArch Condition="'$(RuntimeIdentifier)' == 'iossimulator-x64'">x86_64</ContactsArch>
+    <ContactsTarget>$(ContactsArch)-apple-ios$(SupportedOSPlatformVersion)</ContactsTarget>
+    <ContactsTarget Condition="'$(ContactsSdk)' == 'iphonesimulator'">$(ContactsTarget)-simulator</ContactsTarget>
+    <ContactsLibrary>$(BaseIntermediateOutputPath)contacts/$(Configuration)/$(ContactsTarget)/libPhoneContacts.a</ContactsLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <ContactsSource Include="Platforms/iOS/PhoneContacts.swift;Platforms/iOS/ContactsBridge.swift" />
+    <NativeReference Include="$(ContactsLibrary)" Kind="Static" ForceLoad="true"
+                     LinkWithSwiftSystemLibraries="true" Frameworks="UIKit Contacts ContactsUI Foundation" />
+  </ItemGroup>
+  <Target Name="BuildPhoneContacts" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(RuntimeIdentifier)' != ''"
+          Inputs="@(ContactsSource);$(MSBuildThisFileFullPath)" Outputs="$(ContactsLibrary)">
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(ContactsLibrary)'))" />
+    <Exec Command="xcrun --sdk $(ContactsSdk) swiftc -swift-version 5 -parse-as-library -emit-library -static -target $(ContactsTarget) -module-name PhoneContacts @(ContactsSource, ' ') -o &quot;$(ContactsLibrary)&quot;" />
+  </Target>
+</Project>

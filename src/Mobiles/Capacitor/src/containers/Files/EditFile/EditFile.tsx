@@ -1,8 +1,8 @@
 import AuditEntries from "../../../components/AuditEntries/AuditEntries";
 import ActionGroup from "../../../components/ActionGroup/ActionGroup";
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
-import { NavLink, Navigate, useParams } from "react-router-dom";
+import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
+import { useNavigate, Navigate, useParams } from "react-router-dom";
 import Modal from "../../../components/Modal/Modal";
 
 import { checkValidity } from "../../../shared/utility";
@@ -10,6 +10,7 @@ import axios from "../axios";
 import ActionIcon from "../../../components/ActionIcon/ActionIcon";
 
 const EditFile = () => {
+  const navigate = useNavigate();
   const [state, setState] = useState<any>({
     title: "Edit File",
     controls: {
@@ -143,10 +144,9 @@ const EditFile = () => {
   };
 
   const form = (
-    <div className="card">
+    <div className="card mobile-screen">
       <div className="card-header">
-        <ActionIcon action="files" />
-        {state.title}
+        <ScreenHeader title={state.title} back={() => navigate("/files")} />
       </div>
       <div className="card-body">
         {state.errorMessage ? (
@@ -250,9 +250,6 @@ const EditFile = () => {
       </div>
       <div className="card-footer">
         <ActionGroup>
-          <NavLink className="btn btn-outline-secondary" to="/files">
-            <ChevronLeft size={16} aria-hidden="true" /> Back
-          </NavLink>
 
           <button
             type="button"

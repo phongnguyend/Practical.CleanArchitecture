@@ -7,7 +7,8 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { api, notifications, upload } from "../src/core/services";
+import { onSessionExpired } from "../src/core/auth/session";
+import { api, login, logout, notifications, upload } from "../src/core/services";
 import App from "../src/features/workspace/WorkspaceScreen";
 
 jest.mock("../src/core/diagnostics/crashlytics", () => ({
@@ -30,6 +31,7 @@ jest.mock("../src/core/network/api", () => ({
 }));
 
 jest.mock("../src/core/auth/session", () => ({
+  onSessionExpired: jest.fn(() => jest.fn()),
   sessionUnlocked: () => true,
   biometricEnabled: () => false,
   biometricAvailable: () => false,
@@ -133,6 +135,30 @@ beforeEach(() => {
     if (path.startsWith("files/")) return file;
     return path.startsWith("users/") ? user : product;
   });
+});
+
+test("Session expiry can be dismissed or resolved with direct sign-in", async () => {
+  mockSection = "home";
+  await render(<App />);
+  await screen.findByRole("button", { name: "Home" });
+  const expire = jest.mocked(onSessionExpired).mock.calls.at(-1)![0];
+  await act(async () => {
+    expire();
+    expire();
+  });
+  expect(screen.getAllByText("Session expired")).toHaveLength(1);
+  await fireEvent.press(screen.getByText("Cancel"));
+  expect(screen.queryByText("Session expired")).toBeNull();
+  expect(login).not.toHaveBeenCalled();
+
+  await act(async () => {
+    expire();
+  });
+  await fireEvent.press(screen.getByText("Sign in"));
+  expect(login).toHaveBeenCalledTimes(1);
+  expect(logout).not.toHaveBeenCalled();
+  expect(screen.queryByText("Session expired")).toBeNull();
+  expect(screen.getByRole("button", { name: "Home" })).toBeTruthy();
 });
 
 test("Footer provides quick access to Home, Admin, Notifications and Menu", async () => {

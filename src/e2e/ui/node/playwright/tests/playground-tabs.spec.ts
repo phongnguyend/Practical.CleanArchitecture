@@ -23,3 +23,25 @@ test('Admin preserves the notification playground hierarchy when switching playg
   await page.reload();
   await expect(channels.getByRole('link', { name: 'SMS', exact: true })).toHaveAttribute('aria-current', 'page');
 });
+
+test('Composer and history adapt to the available width', async ({ app, page }) => {
+  await app.open('Admin');
+  const channels = page.getByRole('navigation', { name: 'Playground channels' });
+  await channels.getByRole('link', { name: 'In-App', exact: true }).click();
+  const editor = page.locator('form:has(#message-body)');
+  const recent = page.getByRole('heading', { name: 'Recent messages' });
+  await expect(recent).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await expect.poll(async () => {
+    const bounds = await editor.boundingBox();
+    return bounds && (await recent.boundingBox())!.x > bounds.x + bounds.width;
+  }).toBe(true);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect.poll(async () => {
+    const bounds = await editor.boundingBox();
+    return bounds && (await recent.boundingBox())!.y > bounds.y + bounds.height;
+  }).toBe(true);
+  for (const link of await channels.getByRole('link').all()) {
+    expect(await link.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(375);
+  }
+});

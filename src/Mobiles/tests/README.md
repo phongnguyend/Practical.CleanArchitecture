@@ -39,6 +39,28 @@ The script locates the standard Android Studio SDK/JDK, forwards the local API/I
 
 ## Coverage
 
+Run `./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Admin -TestMethod calendarOpensAndReturnsToPlaygrounds` to check Calendar navigation, the app header and footer, opening and dismissing the workspace drawer without leaving Calendar, compact Back and Refresh actions, and the shortcut to the notification inbox without granting access or editing events. With calendar access already granted, this test also checks Compact, Stacked, Details and List, including month navigation in List.
+
+Use `-Feature Admin -TestMethod locationOpensAndReturnsToPlaygrounds` to check the Location screen and back navigation without requesting device location. To exercise panning, pinch zoom, the zoom controls, and full-screen restore, set a simulated position on an emulator, grant the app foreground location permission, and run with `-Feature Admin -TestMethod locationMapGestures -IncludeLocation`. This opt-in test requests map images for the simulated area and test artifacts can contain those coordinates.
+
+To check a map handoff manually, set a simulated position, tap **Find my location**, confirm the reported coordinates, and select **Open in Maps**.
+
+Use `-Feature Admin -TestMethod mediaOpensAndReturnsToPlaygrounds` to verify all six Media actions, the signature controls and back navigation without opening the camera, microphone or screen recorder.
+
+Use `-Feature Admin -TestMethod contactsOpenBelowCalendarAndReturnToPlaygrounds` to check Contacts navigation. The test leaves permissions unchanged. With access already granted it also checks the floating Add contact action and the contact filters.
+
+On Android 10 or later, the following test uses an in-memory address book and intercepts editor and dialer intents. It does not grant contacts permissions or modify the phone's address book. The harness uses the same app selection as the calendar test.
+
+```powershell
+./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.contacts.ContactsProviderTest"
+```
+
+On a test emulator, run the isolated Android calendar provider test from the repository root. Set `-PdeviceApp` to `Kotlin` (default), `Flutter`, `ReactNative`, `MAUI` or `Capacitor` to compile that app's implementation. It grants calendar access to the test harness, creates a unique local calendar, checks event creation, updates, all-day conversion, loading and deletion through the device adapter, and removes that calendar in cleanup.
+
+```powershell
+./src/Mobiles/Kotlin/gradlew.bat -p src/Mobiles/tests/android connectedDebugAndroidTest -PdeviceApp=Kotlin "-Pandroid.testInstrumentationRunnerArguments.class=com.classifiedads.calendar.CalendarProviderTest"
+```
+
 The shared `Admin` feature covers **Playgrounds → Crashlytics** and **Playgrounds → Sentry** on all five apps. The Crashlytics cases verify navigation, the disabled-build explanation, and that the crash confirmation can be cancelled. The cancellation case skips when Crashlytics is not configured. Neither case records a report or confirms a crash. Run just these cases in sequence with `-Feature Admin -TestMethod crashlyticsPlaygroundReplacesNotificationQueue` and `-Feature Admin -TestMethod crashlyticsTestCrashCanBeCancelled`. The Sentry cases (`-Feature Admin -TestMethod sentryPlaygroundReplacesNotificationQueue` and `-TestMethod sentryTestCrashCanBeCancelled`) mirror them: **Record non-fatal test event** and **Trigger test crash** must be enabled exactly when Sentry is configured, and the crash confirmation can be cancelled. The cancellation case skips unless Sentry is active (a configured build of any type). Neither sends an event or crashes. See [Crashlytics setup](../FIREBASE.md) for building a configured client.
 
 Use development Firebase projects for the opt-in case that clicks **Record non-fatal test report**. It queues one synthetic report per app and verifies the local acknowledgement and that the app stays open. It does not verify delivery to Firebase or trigger a crash.
@@ -73,7 +95,8 @@ The scenarios cover:
 - Open the left menu, check all eight destinations, then dismiss it without leaving Home. Check the project link on Home and the pinned Sign out button at the bottom of the drawer.
 - Verify the footer shows Home, Admin, Notifications and Menu in order, with aligned touch targets. Open the inbox from Notifications, then return Home.
 - Notification badges stay inside the bell's bounds, including multi-digit and `99+` counts, without overlapping adjacent actions. The footer check also verifies the exposed badge bounds when unread messages are present.
-- Product toolbar buttons: 48dp touch targets, screen bounds, and 12dp separation when arranged side by side or wrapped.
+- Product toolbar buttons have 48dp touch targets and fit within the screen.
+- Add and Upload actions stay in the lower-right corner above the footer as record lists scroll. The configuration entry validation test opens the editor with the floating button. Calendar checks Add event and cancels the editor without saving when a writable calendar is available.
 - Products, files, users, roles and configuration: navigation, completed API loading, paging/status, and visible API errors.
 - Audit logs: open Audit logs from the drawer, load and refresh the page, check equal-width pagination buttons, 12dp spacing and 48dp touch targets, verify disabled Previous on page one, move forward/back when another page exists, and return Home.
 - Notifications: use the footer bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.

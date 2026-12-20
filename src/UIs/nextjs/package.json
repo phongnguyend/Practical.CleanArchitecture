@@ -12,6 +12,7 @@
     "@microsoft/signalr": "^11.0.0",
     "axios": "^1.22.0",
     "bootstrap": "^5.3.9",
+    "jsqr": "1.4.0",
     "lucide-react": "^1.87.0",
     "next": "^16.5.0",
     "react": "^19.3.1",

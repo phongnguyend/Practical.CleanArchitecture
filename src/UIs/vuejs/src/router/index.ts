@@ -19,6 +19,8 @@ const routes = [
         component: () => import("../views/admin/Playgrounds.vue"),
         redirect: "/admin/playgrounds/notification/web-push",
         children: [
+          { path: "media", component: () => import("../views/admin/MediaPlayground.vue") },
+          { path: "location", component: () => import("../views/admin/LocationPlayground.vue") },
           { path: "notification", redirect: "/admin/playgrounds/notification/web-push" },
           ...["web-push", "mobile-push", "in-app", "email", "sms"].map(path => ({
             path: "notification/" + path,

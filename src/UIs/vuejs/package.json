@@ -20,6 +20,7 @@
     "@vuepic/vue-datepicker": "^14.1.0",
     "axios": "^1.22.0",
     "bootstrap": "^5.3.9",
+    "jsqr": "1.4.0",
     "lucide-vue-next": "^1.0.0",
     "oidc-client-ts": "^3.5.0",
     "vue": "^3.5.47",

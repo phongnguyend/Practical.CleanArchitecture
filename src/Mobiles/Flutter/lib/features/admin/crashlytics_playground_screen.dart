@@ -1,3 +1,6 @@
+import '../../shared/widgets/action_label.dart';
+import '../../shared/widgets/screen_header.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/diagnostics/crashlytics_reporting.dart';
@@ -47,12 +50,18 @@ class _CrashlyticsPlaygroundScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text('Crashlytics', style: Theme.of(context).textTheme.titleLarge),
+        ScreenHeader('Crashlytics'),
         if (!available)
           const Text('Crashlytics is not enabled for this build.'),
+        const Text('Record a handled error while keeping the app open.'),
         FilledButton(
           onPressed: available && !busy ? record : null,
-          child: const Text('Record non-fatal test report'),
+          child: const ActionLabel('Record non-fatal test report'),
+        ),
+        const Divider(),
+        Text('Test crash', style: Theme.of(context).textTheme.titleMedium),
+        const Text(
+          'This closes the app immediately. Reopen it to send the report.',
         ),
         OutlinedButton(
           style: dangerButtonStyle(context),
@@ -67,7 +76,7 @@ class _CrashlyticsPlaygroundScreenState
                   }
                 }
               : null,
-          child: const Text('Trigger test crash'),
+          child: const ActionLabel('Trigger test crash'),
         ),
         if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       ],

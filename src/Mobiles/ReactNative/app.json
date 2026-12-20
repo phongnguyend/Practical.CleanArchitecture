@@ -8,6 +8,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Find your current position when you tap Find my location in Playgrounds.",
+        "NSCameraUsageDescription": "Take pictures, record video and scan QR codes in Media.",
+        "NSMicrophoneUsageDescription": "Record voice memos and sound for videos in Media.",
+        "NSContactsUsageDescription": "Browse and manage contacts you choose to share in the Contacts playground.",
+        "NSCalendarsUsageDescription": "View, create, edit and delete events in the Calendar playground.",
+        "NSCalendarsFullAccessUsageDescription": "View, create, edit and delete events in the Calendar playground."
+      },
       "bundleIdentifier": "com.classifiedads.mobile.reactnative"
     },
     "android": {

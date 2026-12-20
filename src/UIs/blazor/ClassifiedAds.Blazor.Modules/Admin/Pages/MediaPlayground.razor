@@ -1,0 +1,107 @@
+@page "/admin/playgrounds/media"
+@attribute [Authorize]
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<AdminTabs>
+    <Playgrounds>
+        @if (_failed)
+        {
+            <div role="alert" class="alert alert-danger">Media tools could not load. Refresh the page to try again.</div>
+        }
+        <section @ref="_root" aria-label="Media playground" hidden="@_failed">
+            <div data-menu="">
+              <h1>Media</h1>
+              <p>Capture and preview locally. Only share what you choose.</p>
+              <div class="media-tools">
+                <div class="media-tool">
+                  <button type="button" data-tool="photo" aria-label="Take picture" data-summary="Capture a still image" data-hint="Frame your shot, then capture a still image." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>
+                    Take picture
+                  </button>
+                </div>
+                <div class="media-tool">
+                  <button type="button" data-tool="voice" aria-label="Record voice" data-summary="Save a voice memo" data-hint="Record a voice memo with your microphone." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg>
+                    Record voice
+                  </button>
+                </div>
+                <div class="media-tool">
+                  <button type="button" data-tool="video" aria-label="Record video" data-summary="Film with sound" data-hint="Record video with sound from your camera and microphone." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 5h13v14H2z M15 10l7-4v12l-7-4"/></svg>
+                    Record video
+                  </button>
+                </div>
+                <div class="media-tool">
+                  <button type="button" data-tool="screen" aria-label="Share screen" data-summary="Record, review and share" data-hint="Record locally, review, then choose where to share. Hide private information before starting." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 4h20v14H2z M8 22h8M12 18v4M12 15V7m-4 4 4-4 4 4"/></svg>
+                    Share screen
+                  </button>
+                </div>
+                <div class="media-tool">
+                  <button type="button" data-tool="qr" aria-label="Scan QR" data-summary="Read a code with the camera" data-hint="Point the camera at a QR code. Links will not open automatically." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h4m0-3v1m-7 3v3h3m4 0h-1"/></svg>
+                    Scan QR
+                  </button>
+                </div>
+                <div class="media-tool">
+                  <button type="button" data-tool="signature" aria-label="Draw signature" data-summary="Sign with a finger, pen or mouse" data-hint="Sign inside the box with your finger, pen or mouse." class="btn">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 17l3-6L16 1l5 5-10 10-8 1z M13 4l5 5M3 21h18"/></svg>
+                    Draw signature
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div data-surface="" hidden>
+              <button type="button" data-back="" class="btn btn-secondary mb-3" aria-label="Back to Media">&larr; Back to Media</button>
+              <h1 data-title=""></h1>
+              <p data-description=""></p>
+              <div data-preview="" class="text-break"></div>
+              <div data-actions="" class="d-flex flex-wrap gap-2"></div>
+              <div class="mt-3" role="status"></div>
+            </div>
+        </section>
+    </Playgrounds>
+</AdminTabs>
+
+@code {
+    private bool _failed;
+    private ElementReference _root;
+    private IJSObjectReference _module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/mediaCapture.js");
+                await _module.InvokeVoidAsync("mountMedia", _root);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The user left the page during initialization.
+            }
+            catch (JSException)
+            {
+                _failed = true;
+                StateHasChanged();
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module != null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // Navigation already disconnected the circuit.
+            }
+        }
+    }
+}

@@ -15,6 +15,7 @@ dependencies {
     implementation project(':capacitor-browser')
     implementation project(':capacitor-clipboard')
     implementation project(':capacitor-filesystem')
+    implementation project(':capacitor-geolocation')
     implementation project(':capacitor-share')
     implementation project(':capacitor-firebase-crashlytics')
     implementation project(':capacitor-firebase-messaging')

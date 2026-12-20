@@ -1,8 +1,13 @@
+import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/home_button.dart';
 import '../notifications/refresh_status.dart';
+import 'calendar_playground_screen.dart';
+import 'contacts_playground_screen.dart';
+import 'location_playground_screen.dart';
+import 'media_playground_screen.dart';
 import 'crashlytics_playground_screen.dart';
 import 'diagnostics_screen.dart';
 import 'notification_playgrounds_screen.dart';
@@ -35,21 +40,33 @@ class _AdminScreenState extends State<AdminScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (page == 'calendar') {
+      return CalendarPlaygroundScreen(onBack: () => open('playgrounds'));
+    }
+    if (page == 'contacts') {
+      return ContactsPlaygroundScreen(onBack: () => open('playgrounds'));
+    }
     final back = switch (page) {
       'admin' => null,
       'playgrounds' || 'diagnostics' => ('Back to Admin', 'admin'),
+      'location' ||
+      'media' ||
       'notification' ||
       'crashlytics' ||
       'sentry' => ('Back to Playgrounds', 'playgrounds'),
       _ => ('Back to Notifications', 'notification'),
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        if (back != null)
-          HomeButton(label: back.$1, onPressed: () => open(back.$2)),
-        switch (page) {
+    return SingleChildScrollView(
+      key: ValueKey(page),
+      padding: const EdgeInsets.all(16),
+      child: ScreenBack(
+      label: back?.$1,
+      go: () {
+        if (back != null) {
+          open(back.$2);
+        }
+      },
+      child: switch (page) {
           'admin' => _AdminMenu(
             onOpen: () => open('playgrounds'),
             onDiagnostics: () => open('diagnostics'),
@@ -58,7 +75,11 @@ class _AdminScreenState extends State<AdminScreen> {
             refresh: widget.refreshStatus,
             signalRStatus: () => widget.services.signalRStatus,
           ),
-          'playgrounds' => PlaygroundsScreen(onNavigate: open),
+          'playgrounds' => PlaygroundsScreen(
+            onNavigate: open,
+          ),
+          'location' => const LocationPlaygroundScreen(),
+          'media' => const MediaPlaygroundScreen(),
           'notification' => NotificationPlaygroundsScreen(onNavigate: open),
           'crashlytics' => const CrashlyticsPlaygroundScreen(),
           'sentry' => const SentryPlaygroundScreen(),
@@ -67,8 +88,8 @@ class _AdminScreenState extends State<AdminScreen> {
             channel: page,
             onInboxChanged: widget.onInboxChanged,
           ),
-        },
-      ],
+      },
+      ),
     );
   }
 }

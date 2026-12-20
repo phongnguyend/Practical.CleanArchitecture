@@ -27,6 +27,18 @@ test('Admin Diagnostics shows the latest unread count refresh and updates in pla
   await expect(started).toHaveAttribute('title', timestamp);
   await expect(finished).toHaveAttribute('title', timestamp);
   await expect(finished).toHaveText(/^\d+ seconds? ago$/);
+  for (const region of [panel, signalR]) {
+    const badge = region.getByRole('status');
+    await expect(badge).not.toHaveCSS('border-radius', '0px');
+    await expect(badge).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const region of [panel, signalR]) {
+    await expect(region.getByRole('status')).toBeVisible();
+    expect(await region.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize(viewport);
   const first = await finished.getAttribute('title');
   await expect(finished).not.toHaveAttribute('title', first!, { timeout: 45_000 });
   await expect(finished).toHaveAttribute('title', timestamp);

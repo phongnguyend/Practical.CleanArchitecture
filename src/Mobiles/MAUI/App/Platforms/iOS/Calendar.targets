@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <CalendarSdk>iphoneos</CalendarSdk>
+    <CalendarSdk Condition="$(RuntimeIdentifier.StartsWith('iossimulator-'))">iphonesimulator</CalendarSdk>
+    <CalendarArch>arm64</CalendarArch>
+    <CalendarArch Condition="'$(RuntimeIdentifier)' == 'iossimulator-x64'">x86_64</CalendarArch>
+    <CalendarTarget>$(CalendarArch)-apple-ios$(SupportedOSPlatformVersion)</CalendarTarget>
+    <CalendarTarget Condition="'$(CalendarSdk)' == 'iphonesimulator'">$(CalendarTarget)-simulator</CalendarTarget>
+    <CalendarLibrary>$(BaseIntermediateOutputPath)calendar/$(Configuration)/$(CalendarTarget)/libPhoneCalendar.a</CalendarLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <CalendarSource Include="Platforms/iOS/PhoneCalendar.swift;Platforms/iOS/CalendarBridge.swift" />
+    <NativeReference Include="$(CalendarLibrary)" Kind="Static" ForceLoad="true"
+                     LinkWithSwiftSystemLibraries="true" Frameworks="UIKit EventKit Foundation" />
+  </ItemGroup>
+  <Target Name="BuildPhoneCalendar" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(RuntimeIdentifier)' != ''"
+          Inputs="@(CalendarSource);$(MSBuildThisFileFullPath)" Outputs="$(CalendarLibrary)">
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CalendarLibrary)'))" />
+    <Exec Command="xcrun --sdk $(CalendarSdk) swiftc -swift-version 5 -parse-as-library -emit-library -static -target $(CalendarTarget) -module-name PhoneCalendar @(CalendarSource, ' ') -o &quot;$(CalendarLibrary)&quot;" />
+  </Target>
+</Project>

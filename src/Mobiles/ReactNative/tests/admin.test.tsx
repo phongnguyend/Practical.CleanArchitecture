@@ -23,7 +23,7 @@ jest.mock("../src/core/diagnostics/sentry", () => ({
 
 function AdminFlow() {
   const [page, setPage] = React.useState<AdminPage>("admin");
-  return <AdminScreen page={page} onNavigate={setPage} />;
+  return <AdminScreen onCalendar={jest.fn<() => void>()} page={page} onNavigate={setPage} />;
 }
 
 async function press(name: string) {

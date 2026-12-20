@@ -38,7 +38,7 @@ function Entries({
   return (
     <RecordPage
       title={`Configuration Entries (${group.name})`}
-      leading={<Button title="Back to groups" icon="Back" onPress={back} />}
+      leading={<Button title="Back to groups" iconOnly icon="Back" onPress={back} />}
       repository={repository}
       empty={() => ({ ...emptyConfigurationEntry(), groupId: group.id })}
       label={(value) => value.key}

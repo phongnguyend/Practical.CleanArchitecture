@@ -3,6 +3,8 @@ import Notifications from "./containers/Notifications/Notifications";
 import Admin from "./containers/Admin/Admin";
 import Diagnostics from "./containers/Admin/Diagnostics";
 import Playgrounds from "./containers/Admin/Playgrounds";
+import MediaPlayground from "./containers/Admin/MediaPlayground";
+import LocationPlayground from "./containers/Admin/LocationPlayground";
 import NotificationPlaygrounds from "./containers/Admin/NotificationPlaygrounds";
 import { Routes, Route, Navigate } from "react-router-dom";
 
@@ -38,6 +40,8 @@ function App() {
               <Route path="diagnostics" element={<Diagnostics />} />
               <Route path="playgrounds" element={<Playgrounds />}>
                 <Route index element={<Navigate to="notification/web-push" replace />} />
+                <Route path="media" element={<MediaPlayground />} />
+                <Route path="location" element={<LocationPlayground />} />
                 <Route path="notification">
                   <Route index element={<Navigate to="web-push" replace />} />
                   <Route path="web-push" element={<NotificationPlaygrounds channel="webpush" />} />

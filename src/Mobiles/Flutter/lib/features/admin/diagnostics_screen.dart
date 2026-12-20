@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/widgets/screen_header.dart';
 import '../notifications/refresh_status.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
@@ -48,16 +49,52 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     return '$value $unit${value == 1 ? '' : 's'} ago';
   }
 
+  Widget statusRow(String label, String status) {
+    final (background, foreground) = switch (status) {
+      'Connected' ||
+      'Refreshed' => (const Color(0xFFDCFCE7), const Color(0xFF166534)),
+      'Failed' ||
+      'Disconnected' => (const Color(0xFFFFE4E6), const Color(0xFF9F1239)),
+      _ => (const Color(0xFFFEF3C7), const Color(0xFF92400E)),
+    };
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        Text(label),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Text(
+            status,
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: foreground),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget time(String label, DateTime? at, String fallback) {
     if (at == null) {
       return Text(fallback);
     }
-    return GestureDetector(
+    return InkWell(
       onTap: () => setState(() => selected = selected == label ? null : label),
-      child: Text(
-        selected == label
-            ? '${at.toString().substring(0, 23)} UTC'
-            : timeAgo(at),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          selected == label
+              ? '${at.toString().substring(0, 23)} UTC'
+              : timeAgo(at),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: Theme.of(context).colorScheme.primary),
+        ),
       ),
     );
   }
@@ -69,20 +106,18 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        Text('Diagnostics', style: theme.titleLarge),
+        ScreenHeader('Diagnostics'),
         const Divider(),
         Text('Notification refresh', style: theme.titleMedium),
-        const Text('Tap a time for UTC'),
-        Text('Last refresh status', style: theme.labelLarge),
-        Text(widget.refresh.status),
-        Text('Last refresh started at', style: theme.labelLarge),
+        statusRow('Last refresh status', widget.refresh.status),
+        Text('Last refresh started at', style: theme.bodyMedium),
         time('start', widget.refresh.startedAt, 'Not yet'),
-        Text('Last refresh finished at', style: theme.labelLarge),
+        Text('Last refresh finished at', style: theme.bodyMedium),
         time('finish', widget.refresh.finishedAt, '-'),
+        Text('Tap a time for UTC', style: theme.bodySmall),
         const Divider(),
         Text('SignalR', style: theme.titleMedium),
-        Text('Connection status', style: theme.labelLarge),
-        Text(widget.signalRStatus()),
+        statusRow('Connection status', widget.signalRStatus()),
       ],
     );
   }

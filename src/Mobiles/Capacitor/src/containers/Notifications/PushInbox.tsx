@@ -1,3 +1,4 @@
+import ScreenHeader from "../../components/PageHeader/ScreenHeader";
 import { useEffect, useState } from "react";
 import { disablePush, enablePush, InboxMessage, pushApi, pushConfigured } from "../../core/push";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
@@ -34,6 +35,8 @@ export default function PushInbox() {
     void pushApi("status").then((status) => setTesting(status.allowTestMessages)).catch(() => undefined);
   }, []);
   return <section className="mb-4">
+    <ScreenHeader title="Notifications" busy={busy} onRefresh={() => run(refresh)} refreshLabel="Refresh inbox" />
+    <h2 className="h6 fw-semibold mt-3">Device notifications</h2>
     {!pushConfigured() && <p>Push notifications are not configured for this build.</p>}
     <div className="d-grid gap-2 mb-3">
       <button className="btn btn-primary" disabled={busy || !pushConfigured()} onClick={() => void run(enablePush)}><ActionIcon action="notification" />Enable notifications</button>
@@ -42,13 +45,13 @@ export default function PushInbox() {
         await pushApi("test", "POST");
         await refresh();
       })}><ActionIcon action="notification" />Send test notification</button>}
-      <button className="btn btn-secondary" disabled={busy} onClick={() => void run(refresh)}><ActionIcon action="refresh" />Refresh inbox</button>
     </div>
     {!!error && <p role="alert">{error}</p>}
+    <h2 className="h6 fw-semibold border-top pt-3 mb-3">Saved messages</h2>
     {!items.length && <p>No saved notifications yet.</p>}
-    {items.map((item) => <article className="card p-3 mb-3" key={item.id}>
-      <h3>{item.title}</h3><p>{item.body}</p>
-      <p>{new Date(item.createdAt).toLocaleString()} / {item.readAt ? "Read" : "Unread"}</p>
+    {items.map((item) => <article className={"card rounded-4 text-break p-3 mb-3" + (item.readAt ? "" : " border-primary")} key={item.id}>
+      <h3 className="h6 fw-semibold">{item.title}</h3><p style={{ whiteSpace: "pre-wrap" }}>{item.body}</p>
+      <p className="small text-body-secondary">{new Date(item.createdAt).toLocaleString()} {item.readAt ? "Read" : <span className="badge rounded-pill text-bg-primary">Unread</span>}</p>
       <button className="btn btn-secondary" disabled={busy || !!item.readAt} onClick={() => void run(async () => {
         await pushApi(`inbox/${item.id}/read`, "PUT");
         await refresh();

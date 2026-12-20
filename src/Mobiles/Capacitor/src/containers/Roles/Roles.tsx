@@ -109,10 +109,9 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   };
 
   return (
-    <div className="card">
+    <div className="card mobile-screen">
       <PageHeader
         title={mode === "list" ? "Roles" : "Role Details"}
-        icon="roles"
         onRefresh={mode === "list" ? load : undefined}
       >
         {mode === "list" && (
@@ -148,18 +147,17 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
               <tbody>
                 {roles.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td className="record-title">
                       <Link to={`/roles/${item.id}`}>
-                        <ActionIcon action="view" />
                         {item.name}
                       </Link>
                     </td>
                     <td>
-                      <Link className="btn btn-outline-secondary" to={`/roles/${item.id}`}>
+                      <Link className="btn btn-secondary" to={`/roles/${item.id}`}>
                         <ActionIcon action="view" /> View
                       </Link>
                       <button
-                        className="btn btn-primary"
+                        className="btn btn-secondary"
                         type="button"
                         onClick={() => openEdit(item)}
                       >

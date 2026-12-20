@@ -183,7 +183,7 @@ $env:E2E_APPS = 'blazor-server,blazor-wasm'
 $env:E2E_START_SERVERS = '1'
 # Local ASP.NET development certificates only:
 $env:E2E_IGNORE_HTTPS_ERRORS = '1'
-npx playwright test navigation.spec.ts email-sms-playgrounds.spec.ts mobile-push.spec.ts --headed
+npx playwright test navigation.spec.ts email-sms-playgrounds.spec.ts mobile-push.spec.ts media.spec.ts location.spec.ts --headed
 ~~~
 
 Blazor Server defaults to https://localhost:44331; WebAssembly defaults to https://localhost:44348. Override these with E2E_BLAZOR_SERVER_URL and E2E_BLAZOR_WASM_URL only when the host binding and Identity Server redirect registrations match. WebAssembly shares port 44348 with BFF React, so run those projects separately.

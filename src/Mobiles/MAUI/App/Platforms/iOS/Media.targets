@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <MediaSdk>iphoneos</MediaSdk>
+    <MediaSdk Condition="$(RuntimeIdentifier.StartsWith('iossimulator-'))">iphonesimulator</MediaSdk>
+    <MediaArch>arm64</MediaArch>
+    <MediaArch Condition="'$(RuntimeIdentifier)' == 'iossimulator-x64'">x86_64</MediaArch>
+    <MediaTarget>$(MediaArch)-apple-ios$(SupportedOSPlatformVersion)</MediaTarget>
+    <MediaTarget Condition="'$(MediaSdk)' == 'iphonesimulator'">$(MediaTarget)-simulator</MediaTarget>
+    <MediaLibrary>$(BaseIntermediateOutputPath)media/$(Configuration)/$(MediaTarget)/libPhoneMedia.a</MediaLibrary>
+  </PropertyGroup>
+  <ItemGroup>
+    <MediaSource Include="Platforms/iOS/PhoneMedia.swift;Platforms/iOS/MediaBridge.swift" />
+    <NativeReference Include="$(MediaLibrary)" Kind="Static" ForceLoad="true"
+                     LinkWithSwiftSystemLibraries="true" Frameworks="UIKit ReplayKit QuickLook Vision AVFoundation Foundation" />
+  </ItemGroup>
+  <Target Name="BuildPhoneMedia" BeforeTargets="PrepareForBuild"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(RuntimeIdentifier)' != ''"
+          Inputs="@(MediaSource);$(MSBuildThisFileFullPath)" Outputs="$(MediaLibrary)">
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(MediaLibrary)'))" />
+    <Exec Command="xcrun --sdk $(MediaSdk) swiftc -swift-version 5 -parse-as-library -emit-library -static -target $(MediaTarget) -module-name PhoneMedia @(MediaSource, ' ') -o &quot;$(MediaLibrary)&quot;" />
+  </Target>
+</Project>

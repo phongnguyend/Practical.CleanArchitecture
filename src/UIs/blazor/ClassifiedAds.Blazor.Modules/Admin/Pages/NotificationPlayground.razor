@@ -4,71 +4,76 @@
 @inject ClassifiedAds.Blazor.Modules.Notifications.NotificationInboxState InboxState
 @inject NotificationPlaygroundService Service
 
-<h1>@Name</h1>
-<p>@(InApp ? "Create an unread notification in your own inbox." : Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
-@if (Loaded && !InApp)
-{
-    <div role="status" class="alert alert-info">Provider: <strong>@Provider</strong>. @(Provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.")
+<div class="notification-playground">
+  <div>
+    <h1>@Name</h1>
+    <p>@(InApp ? "Create an unread notification in your own inbox." : Channel == "web-push" ? "Queue a notification for your own subscribed browsers." : Push ? "Queue a notification for your own registered devices." : $"Queue a message for delivery by the existing {Name} worker.")</p>
+    @if (Loaded && !InApp)
+    {
+        <div role="status" class="alert alert-info">Provider: <strong>@Provider</strong>. @(Provider == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient.")
+            @if (Push)
+            {
+                <span>@(Channel == "web-push" ? "Browser subscriptions" : "Registered devices"): @Queue.GetProperty("deviceCount").GetInt32().</span>
+            }
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p role="alert" class="alert alert-danger">@Error</p>
+    }
+    @if (!string.IsNullOrEmpty(Success))
+    {
+        <p role="status" class="alert alert-success">@Success</p>
+    }
+    <form class="playground-form" novalidate @onsubmit="Submit" @onsubmit:preventDefault>
+        @if (Email)
+        {
+            <div><label for="message-from">From</label><input id="message-from" class="form-control" type="email" maxlength="254" required @bind="From" disabled="@Busy" /></div>
+        }
+        @if (!ForSelf)
+        {
+            <div><label for="message-recipient">@(Email ? "To" : "Phone number")</label><input id="message-recipient" class="form-control" type="@(Email ? "email" : "tel")" maxlength="@(Email ? 254 : 16)" required @bind="Recipient" disabled="@Busy" /></div>
+        }
+        @if (Email || ForSelf)
+        {
+            <div><label for="message-subject">@(ForSelf ? "Title" : "Subject")</label><input id="message-subject" class="form-control" maxlength="@(ForSelf ? 100 : 200)" required @bind="Subject" disabled="@Busy" /></div>
+        }
+        <div><label for="message-body">Message</label><textarea id="message-body" class="form-control" rows="4" maxlength="@MaxLength" required @bind="Body" @bind:event="oninput" disabled="@Busy"></textarea><small>@Body.Length/@MaxLength characters</small></div>
         @if (Push)
         {
-            <span>@(Channel == "web-push" ? "Browser subscriptions" : "Registered devices"): @Queue.GetProperty("deviceCount").GetInt32().</span>
+            <p>Push notifications open the Notifications page.</p>
         }
-    </div>
-}
-@if (!string.IsNullOrEmpty(Error))
-{
-    <p role="alert" class="alert alert-danger">@Error</p>
-}
-@if (!string.IsNullOrEmpty(Success))
-{
-    <p role="status" class="alert alert-success">@Success</p>
-}
-<form class="playground-form" novalidate @onsubmit="Submit" @onsubmit:preventDefault>
-    @if (Email)
+        <div class="playground-actions">
+            <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(InApp ? "Create notification" : Busy ? "Queueing..." : "Queue message")</button>
+            <button class="btn btn-outline-secondary" type="button" disabled="@Busy" @onclick="Refresh"><ActionIcon Name="reload" /> @(InApp ? "Refresh messages" : "Refresh queue")</button>
+        </div>
+    </form>
+  </div>
+  <div class="notification-history">
+    <h2>Recent messages</h2>
+    @if (Loaded)
     {
-        <div><label for="message-from">From</label><input id="message-from" class="form-control" type="email" maxlength="254" required @bind="From" disabled="@Busy" /></div>
+        <div class="queue-history">
+            @foreach (var item in Queue.GetProperty("items").EnumerateArray())
+            {
+                <article @key="@(item.GetProperty("id").GetString())">
+                    <h3 class="h5">@Text(item, "title")</h3>
+                    @if (!ForSelf)
+                    {
+                        <p>To: @Text(item, "recipient")</p>
+                    }
+                    <p class="message-body">@Text(item, "body")</p>
+                    <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
+                </article>
+            }
+            @if (Queue.GetProperty("items").GetArrayLength() == 0)
+            {
+                <p>@(InApp ? "No notifications yet." : "No queued messages yet.")</p>
+            }
+        </div>
     }
-    @if (!ForSelf)
-    {
-        <div><label for="message-recipient">@(Email ? "To" : "Phone number")</label><input id="message-recipient" class="form-control" type="@(Email ? "email" : "tel")" maxlength="@(Email ? 254 : 16)" required @bind="Recipient" disabled="@Busy" /></div>
-    }
-    @if (Email || ForSelf)
-    {
-        <div><label for="message-subject">@(ForSelf ? "Title" : "Subject")</label><input id="message-subject" class="form-control" maxlength="@(ForSelf ? 100 : 200)" required @bind="Subject" disabled="@Busy" /></div>
-    }
-    <div><label for="message-body">Message</label><textarea id="message-body" class="form-control" rows="5" maxlength="@MaxLength" required @bind="Body" @bind:event="oninput" disabled="@Busy"></textarea><small>@Body.Length/@MaxLength characters</small></div>
-    @if (Push)
-    {
-        <p>Push notifications open the Notifications page.</p>
-    }
-    <div class="playground-actions">
-        <button class="btn btn-primary" type="submit" disabled="@(Busy || !Loaded)"><ActionIcon Name="bell" /> @(InApp ? "Create notification" : Busy ? "Queueing..." : "Queue message")</button>
-        <button class="btn btn-outline-secondary" type="button" disabled="@Busy" @onclick="Refresh"><ActionIcon Name="reload" /> @(InApp ? "Refresh messages" : "Refresh queue")</button>
-    </div>
-</form>
-<h2 class="mt-4">Recent messages</h2>
-@if (Loaded)
-{
-    <div class="queue-history">
-        @foreach (var item in Queue.GetProperty("items").EnumerateArray())
-        {
-            <article @key="@(item.GetProperty("id").GetString())">
-                <h3 class="h5">@Text(item, "title")</h3>
-                @if (!ForSelf)
-                {
-                    <p>To: @Text(item, "recipient")</p>
-                }
-                <p class="message-body">@Text(item, "body")</p>
-                <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
-            </article>
-        }
-        @if (Queue.GetProperty("items").GetArrayLength() == 0)
-        {
-            <p>@(InApp ? "No notifications yet." : "No queued messages yet.")</p>
-        }
-    </div>
-}
-
+  </div>
+</div>
 @code {
     [Parameter]
     public string Channel { get; set; } = "mobile-push";

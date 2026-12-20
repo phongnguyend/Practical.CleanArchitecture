@@ -23,6 +23,61 @@ public static class Ui
         return label;
     }
 
+    public static Grid ScreenHeader(string title, Button? back = null, Button? refresh = null)
+    {
+        var header = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
+            },
+        };
+        var heading = Text(title, true);
+        heading.VerticalOptions = LayoutOptions.Center;
+        heading.Margin = new Thickness(back == null ? 0 : 10, 0, refresh == null ? 0 : 10, 0);
+        header.Add(heading, 1);
+        foreach (var action in new[] { back, refresh })
+        {
+            if (action == null)
+            {
+                continue;
+            }
+
+            action.Text = string.Empty;
+            action.WidthRequest = 44;
+            action.MinimumHeightRequest = 44;
+            action.HeightRequest = 44;
+            action.Padding = 10;
+            action.VerticalOptions = LayoutOptions.Center;
+            header.Add(action, action == back ? 0 : 2);
+        }
+
+        return header;
+    }
+
+    public static Button FloatingCreateButton(string title, string icon, Func<Task> action)
+    {
+        var button = Button(title, icon, action);
+        button.HorizontalOptions = LayoutOptions.End;
+        button.VerticalOptions = LayoutOptions.End;
+        button.MinimumHeightRequest = 56;
+        button.Padding = new Thickness(20, 12);
+        button.CornerRadius = 20;
+        button.Margin = new Thickness(0, 0, 0, 4);
+        button.BackgroundColor = Color.FromArgb("#e0e7ff");
+        button.BorderColor = Color.FromArgb("#c7d2fe");
+        button.Shadow = new Shadow
+        {
+            Brush = Brush.Black,
+            Offset = new Point(0, 3),
+            Radius = 7,
+            Opacity = 0.22f
+        };
+        return button;
+    }
+
     public static Button Button(string title, string icon, Func<Task> action, bool danger = false)
     {
         var button = new Button

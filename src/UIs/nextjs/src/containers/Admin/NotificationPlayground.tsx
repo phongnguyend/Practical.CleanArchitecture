@@ -78,23 +78,29 @@ export default function NotificationPlayground({ channel }: { channel: "webpush"
     }
   }
   return <div>
-    <h1>{name}</h1><p>{inApp ? "Create an unread notification in your own inbox." : web ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
-    {info && !inApp && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {forSelf && <>{web ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
-    {error && <p role="alert" className="alert alert-danger">{error}</p>}
-    {success && <p role="status" className="alert alert-success">{success}</p>}
-    <form noValidate onSubmit={queue} className="d-grid gap-3" style={{ maxWidth: 720 }}>
-      {email && <div><label htmlFor="message-from" className="form-label">From</label><input id="message-from" type="email" className="form-control" maxLength={254} value={from} onChange={event => setFrom(event.target.value)} disabled={busy} required /></div>}
-      {!forSelf && <div><label htmlFor="message-recipient" className="form-label">{email ? "To" : "Phone number"}</label><input id="message-recipient" type={email ? "email" : "tel"} className="form-control" maxLength={email ? 254 : 16} value={recipient} onChange={event => setRecipient(event.target.value)} disabled={busy} required />{!email && <small>International format, for example +15551234567.</small>}</div>}
-      {(email || forSelf) && <div><label htmlFor="message-subject" className="form-label">{forSelf ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={forSelf ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
-      <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={5} maxLength={forSelf ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{forSelf ? 500 : email ? 10000 : 1600} characters</small></div>
-      {forSelf && !inApp && <p>Push notifications open the Notifications page.</p>}
-      <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{inApp ? "Create notification" : busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />{inApp ? "Refresh messages" : "Refresh queue"}</button></div>
-    </form>
-    <h2 className="mt-4">Recent messages</h2>
-    {info?.items.length === 0 && <p>{inApp ? "No notifications yet." : "No queued messages yet."}</p>}
-    <div className="d-grid gap-3">{info?.items.map(item => <article key={item.id} className="border rounded p-3">
-      <h3 className="h5">{item.title}</h3>{!forSelf && <p>To: {item.recipient}</p>}<p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.body}</p>
-      <p className="mb-0">{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`} / {new Date(item.createdAt).toLocaleString()}</p>
-    </article>)}</div>
+    <div className="notification-playground">
+      <div>
+        <h1>{name}</h1><p>{inApp ? "Create an unread notification in your own inbox." : web ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : `Queue a message for delivery by the existing ${name} worker.`}</p>
+        {info && !inApp && <div role="status" className="alert alert-info">Provider: <strong>{info.provider}</strong>. {forSelf && <>{web ? "Browser subscriptions" : "Registered devices"}: {info.deviceCount}. </>} {info.provider === "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}</div>}
+        {error && <p role="alert" className="alert alert-danger">{error}</p>}
+        {success && <p role="status" className="alert alert-success">{success}</p>}
+        <form noValidate onSubmit={queue} className="d-grid gap-3">
+          {email && <div><label htmlFor="message-from" className="form-label">From</label><input id="message-from" type="email" className="form-control" maxLength={254} value={from} onChange={event => setFrom(event.target.value)} disabled={busy} required /></div>}
+          {!forSelf && <div><label htmlFor="message-recipient" className="form-label">{email ? "To" : "Phone number"}</label><input id="message-recipient" type={email ? "email" : "tel"} className="form-control" maxLength={email ? 254 : 16} value={recipient} onChange={event => setRecipient(event.target.value)} disabled={busy} required />{!email && <small>International format, for example +15551234567.</small>}</div>}
+          {(email || forSelf) && <div><label htmlFor="message-subject" className="form-label">{forSelf ? "Title" : "Subject"}</label><input id="message-subject" className="form-control" maxLength={forSelf ? 100 : 200} value={subject} onChange={event => setSubject(event.target.value)} disabled={busy} required /></div>}
+          <div><label htmlFor="message-body" className="form-label">Message</label><textarea id="message-body" className="form-control" rows={4} maxLength={forSelf ? 500 : email ? 10000 : 1600} value={body} onChange={event => setBody(event.target.value)} disabled={busy} required /><small>{body.length}/{forSelf ? 500 : email ? 10000 : 1600} characters</small></div>
+          {forSelf && !inApp && <p>Push notifications open the Notifications page.</p>}
+          <div className="d-flex flex-wrap gap-2"><button type="submit" className="btn btn-primary" disabled={busy || !info}><ActionIcon action="notification" />{inApp ? "Create notification" : busy ? "Queueing..." : "Queue message"}</button><button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void refresh()}><ActionIcon action="refresh" />{inApp ? "Refresh messages" : "Refresh queue"}</button></div>
+        </form>
+      </div>
+      <div className="notification-history">
+        <h2>Recent messages</h2>
+        {info?.items.length === 0 && <p>{inApp ? "No notifications yet." : "No queued messages yet."}</p>}
+        <div className="d-grid gap-3">{info?.items.map(item => <article key={item.id}>
+          <h3 className="h5">{item.title}</h3>{!forSelf && <p>To: {item.recipient}</p>}<p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.body}</p>
+          <p className="mb-0">{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`} / {new Date(item.createdAt).toLocaleString()}</p>
+        </article>)}</div>
+      </div>
+    </div>
   </div>;
 }

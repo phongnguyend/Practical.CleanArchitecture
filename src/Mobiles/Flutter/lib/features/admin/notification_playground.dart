@@ -1,3 +1,5 @@
+import '../../shared/widgets/screen_header.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
@@ -13,8 +15,7 @@ class NotificationPlayground extends StatefulWidget {
   final String channel;
   final VoidCallback? onInboxChanged;
   @override
-  State<NotificationPlayground> createState() =>
-      _NotificationPlaygroundState();
+  State<NotificationPlayground> createState() => _NotificationPlaygroundState();
 }
 
 class _NotificationPlaygroundState extends State<NotificationPlayground> {
@@ -134,7 +135,12 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
-      Text(name, style: Theme.of(context).textTheme.titleLarge),
+      ScreenHeader(
+        name,
+        busy: busy,
+        refreshLabel: inApp ? 'Refresh messages' : 'Refresh queue',
+        onRefresh: () => run(refresh),
+      ),
       Text(
         inApp
             ? 'Create an unread notification in your own inbox.'
@@ -145,8 +151,13 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
             : 'Queue a message for delivery by the existing $name worker.',
       ),
       if (info != null && !inApp)
-        Text(
-          'Provider: ${info!["provider"]}. ${forSelf ? "${webPush ? 'Browser subscriptions' : 'Registered devices'}: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'Provider: ${info!["provider"]}. ${forSelf ? "${webPush ? 'Browser subscriptions' : 'Registered devices'}: ${info!["deviceCount"]}. " : ""}${info!["provider"] == "Fake" ? "Delivery is simulated; no message is sent." : "Queued messages may be delivered to the specified recipient."}',
+            ),
+          ),
         ),
       if (email)
         TextField(
@@ -193,17 +204,13 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
         icon: const Icon(Icons.send_outlined),
         label: Text(inApp ? 'Create notification' : 'Queue message'),
       ),
-      OutlinedButton.icon(
-        onPressed: busy ? null : () => run(refresh),
-        icon: const Icon(Icons.refresh),
-        label: Text(inApp ? 'Refresh messages' : 'Refresh queue'),
-      ),
       if (error.isNotEmpty)
         Text(
           error,
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       if (message.isNotEmpty) Text(message),
+      const Divider(),
       Text('Recent messages', style: Theme.of(context).textTheme.titleMedium),
       if (info != null && (info!['items'] as List).isEmpty)
         Text(inApp ? 'No notifications yet.' : 'No queued messages yet.'),
@@ -215,10 +222,11 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                Text(
-                  item['title'],
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                if ((item['title'] as String?)?.isNotEmpty == true)
+                  Text(
+                    item['title'],
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 if (!forSelf) Text('To: ${item["recipient"]}'),
                 Text(item['body']),
                 Text(

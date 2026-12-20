@@ -1,17 +1,23 @@
 <template>
-  <h1>{{ name }}</h1><p>{{ inApp ? "Create an unread notification in your own inbox." : channel === "webpush" ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : "Queue a message for delivery by the existing " + name + " worker." }}</p>
-  <div v-if="info && !inApp" role="status" class="alert alert-info">Provider: <strong>{{ info.provider }}</strong>. <template v-if="forSelf">{{ channel === "webpush" ? "Browser subscriptions" : "Registered devices" }}: {{ info.deviceCount }}. </template>{{ info.provider === 'Fake' ? 'Delivery is simulated; no message is sent.' : 'Queued messages may be delivered to the specified recipient.' }}</div>
-  <p v-if="error" role="alert" class="alert alert-danger">{{ error }}</p><p v-if="success" role="status" class="alert alert-success">{{ success }}</p>
-  <form novalidate @submit.prevent="queue" class="d-grid gap-3" style="max-width:720px">
-    <div v-if="email"><label for="message-from" class="form-label">From</label><input id="message-from" type="email" class="form-control" maxlength="254" v-model="from" :disabled="busy" required /></div>
-    <div v-if="!forSelf"><label for="message-recipient" class="form-label">{{ email ? 'To' : 'Phone number' }}</label><input id="message-recipient" :type="email ? 'email' : 'tel'" class="form-control" :maxlength="email ? 254 : 16" v-model="recipient" :disabled="busy" required /><small v-if="!email">International format, for example +15551234567.</small></div>
-    <div v-if="email || forSelf"><label for="message-subject" class="form-label">{{ forSelf ? 'Title' : 'Subject' }}</label><input id="message-subject" class="form-control" :maxlength="forSelf ? 100 : 200" v-model="subject" :disabled="busy" required /></div>
-    <div><label for="message-body" class="form-label">Message</label><textarea id="message-body" class="form-control" rows="5" :maxlength="forSelf ? 500 : email ? 10000 : 1600" v-model="body" :disabled="busy" required></textarea><small>{{ body.length }}/{{ forSelf ? 500 : email ? 10000 : 1600 }} characters</small></div>
-    <p v-if="forSelf && !inApp">Push notifications open the Notifications page.</p>
-    <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" :disabled="busy || !info"><ActionIcon action="notification" />{{ inApp ? 'Create notification' : busy ? 'Queueing...' : 'Queue message' }}</button><button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="refresh"><ActionIcon action="refresh" />{{ inApp ? 'Refresh messages' : 'Refresh queue' }}</button></div>
-  </form>
-  <h2 class="mt-4">Recent messages</h2><p v-if="info?.items.length === 0">{{ inApp ? 'No notifications yet.' : 'No queued messages yet.' }}</p>
-  <div class="d-grid gap-3"><article v-for="item in info?.items" :key="item.id" class="border rounded p-3"><h3 class="h5">{{ item.title }}</h3><p v-if="!forSelf">To: {{ item.recipient }}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0"><template v-if="inApp">{{ item.status }}</template><template v-else-if="forSelf">Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }}</template><template v-else>{{ item.status }} / Attempts: {{ item.attempts }}</template> / {{ new Date(item.createdAt).toLocaleString() }}</p></article></div>
+  <div class="notification-playground">
+    <div>
+      <h1>{{ name }}</h1><p>{{ inApp ? "Create an unread notification in your own inbox." : channel === "webpush" ? "Queue a notification for your own subscribed browsers." : forSelf ? "Queue a notification for your own registered devices." : "Queue a message for delivery by the existing " + name + " worker." }}</p>
+      <div v-if="info && !inApp" role="status" class="alert alert-info">Provider: <strong>{{ info.provider }}</strong>. <template v-if="forSelf">{{ channel === "webpush" ? "Browser subscriptions" : "Registered devices" }}: {{ info.deviceCount }}. </template>{{ info.provider === 'Fake' ? 'Delivery is simulated; no message is sent.' : 'Queued messages may be delivered to the specified recipient.' }}</div>
+      <p v-if="error" role="alert" class="alert alert-danger">{{ error }}</p><p v-if="success" role="status" class="alert alert-success">{{ success }}</p>
+      <form novalidate @submit.prevent="queue" class="d-grid gap-3">
+        <div v-if="email"><label for="message-from" class="form-label">From</label><input id="message-from" type="email" class="form-control" maxlength="254" v-model="from" :disabled="busy" required /></div>
+        <div v-if="!forSelf"><label for="message-recipient" class="form-label">{{ email ? 'To' : 'Phone number' }}</label><input id="message-recipient" :type="email ? 'email' : 'tel'" class="form-control" :maxlength="email ? 254 : 16" v-model="recipient" :disabled="busy" required /><small v-if="!email">International format, for example +15551234567.</small></div>
+        <div v-if="email || forSelf"><label for="message-subject" class="form-label">{{ forSelf ? 'Title' : 'Subject' }}</label><input id="message-subject" class="form-control" :maxlength="forSelf ? 100 : 200" v-model="subject" :disabled="busy" required /></div>
+        <div><label for="message-body" class="form-label">Message</label><textarea id="message-body" class="form-control" rows="4" :maxlength="forSelf ? 500 : email ? 10000 : 1600" v-model="body" :disabled="busy" required></textarea><small>{{ body.length }}/{{ forSelf ? 500 : email ? 10000 : 1600 }} characters</small></div>
+        <p v-if="forSelf && !inApp">Push notifications open the Notifications page.</p>
+        <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" :disabled="busy || !info"><ActionIcon action="notification" />{{ inApp ? 'Create notification' : busy ? 'Queueing...' : 'Queue message' }}</button><button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="refresh"><ActionIcon action="refresh" />{{ inApp ? 'Refresh messages' : 'Refresh queue' }}</button></div>
+      </form>
+    </div>
+    <div class="notification-history">
+      <h2>Recent messages</h2><p v-if="info?.items.length === 0">{{ inApp ? 'No notifications yet.' : 'No queued messages yet.' }}</p>
+      <div class="d-grid gap-3"><article v-for="item in info?.items" :key="item.id"><h3 class="h5">{{ item.title }}</h3><p v-if="!forSelf">To: {{ item.recipient }}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0"><template v-if="inApp">{{ item.status }}</template><template v-else-if="forSelf">Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }}</template><template v-else>{{ item.status }} / Attempts: {{ item.attempts }}</template> / {{ new Date(item.createdAt).toLocaleString() }}</p></article></div>
+    </div>
+  </div>
 </template>
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
