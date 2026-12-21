@@ -80,7 +80,25 @@ class Session(private val context: Context) {
     val signedIn
         get() = state.isAuthorized
 
-    suspend fun loginIntent(): Intent {
+    val hasRefreshToken: Boolean
+        get() = !state.refreshToken.isNullOrEmpty()
+
+    fun tokenTime(refresh: Boolean, claim: String): Long? {
+        val token = if (refresh) state.refreshToken else state.accessToken
+        val parts = token?.split('.')
+        if (parts?.size == 3) {
+            val seconds = runCatching {
+                val payload = android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE)
+                org.json.JSONObject(String(payload, Charsets.UTF_8)).getLong(claim)
+            }.getOrNull()
+            if (seconds != null && seconds in 0L..253402300799L) {
+                return seconds * 1000
+            }
+        }
+        return if (!refresh && claim == "exp") state.accessTokenExpirationTime else null
+    }
+
+    suspend fun loginIntent(reauthenticate: Boolean = false): Intent {
         biometric.clear()
         vault.save(null)
         state = AuthState()
@@ -105,6 +123,11 @@ class Session(private val context: Context) {
                     ResponseTypeValues.CODE,
                     Uri.parse("classifiedads.kotlin:/oauthredirect"),
                 )
+                .apply {
+                    if (reauthenticate) {
+                        setPrompt("login")
+                    }
+                }
                 .setScopes("openid", "profile", "offline_access", "ClassifiedAds.WebAPI")
                 .build()
         return service.getAuthorizationRequestIntent(request)

@@ -20,11 +20,13 @@ class AdminScreen extends StatefulWidget {
     super.key,
     required this.services,
     this.onInboxChanged,
+    this.onReauthenticate,
     this.refreshStatus = const RefreshStatus(),
   });
   final RefreshStatus refreshStatus;
   final AppServices services;
   final VoidCallback? onInboxChanged;
+  final VoidCallback? onReauthenticate;
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -73,6 +75,8 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
           'diagnostics' => DiagnosticsScreen(
             refresh: widget.refreshStatus,
+            services: widget.services,
+            onReauthenticate: widget.onReauthenticate,
             signalRStatus: () => widget.services.signalRStatus,
           ),
           'playgrounds' => PlaygroundsScreen(

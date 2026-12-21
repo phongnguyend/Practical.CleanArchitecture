@@ -26,7 +26,50 @@ class PlaygroundServices extends AppServices {
   }
 }
 
+class DiagnosticServices extends PlaygroundServices {
+  @override
+  bool get hasRefreshToken => true;
+
+  @override
+  DateTime? tokenTime(String key, String claim) {
+    if (key == 'refreshToken') {
+      return null;
+    }
+    final now = DateTime.now().toUtc();
+    return claim == 'iat'
+        ? now.subtract(const Duration(minutes: 5, seconds: 30))
+        : now.add(const Duration(hours: 2, minutes: 30));
+  }
+}
+
 void main() {
+  testWidgets('Diagnostics shows token dates and supports reauthentication', (
+    tester,
+  ) async {
+    var requested = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DiagnosticsScreen(
+              services: DiagnosticServices(),
+              onReauthenticate: () => requested = true,
+              refresh: const RefreshStatus(),
+              signalRStatus: () => 'Connected',
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('5 minutes ago'), findsOneWidget);
+    expect(find.text('in 2 hours'), findsOneWidget);
+    expect(find.text('Unavailable'), findsNWidgets(2));
+    await tester.ensureVisible(find.text('Reauthenticate'));
+    await tester.tap(find.text('Reauthenticate'));
+    expect(requested, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Diagnostics replaces the previous finish time while refreshing', (
     tester,
   ) async {

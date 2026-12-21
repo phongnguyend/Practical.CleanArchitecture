@@ -8,6 +8,12 @@ test('Admin Diagnostics shows the latest unread count refresh and updates in pla
   await diagnostics.click();
   await expect(page).toHaveURL(/\/admin\/diagnostics$/);
   await expect(diagnostics).toHaveAttribute('aria-current', 'page');
+  const authentication = page.getByRole('region', { name: 'Authentication', exact: true });
+  await expect(authentication.getByText('Access token issued at', { exact: true })).toBeVisible();
+  await expect(authentication.getByText('Access token expires at', { exact: true })).toBeVisible();
+  await expect(authentication.getByText(/^Refresh token( issued at)?$/)).toBeVisible();
+  await expect(authentication.getByRole('button', { name: 'Reauthenticate' })).toBeEnabled();
+  await expect(authentication.locator('dd').nth(1)).toHaveText(/^in \d+ (second|minute|hour|day)s?$/);
   const signalR = page.getByRole('region', { name: 'SignalR', exact: true });
   await expect(signalR.getByText('Connection status', { exact: true })).toBeVisible();
   await expect(signalR.getByRole('status')).toHaveText('Connected', { timeout: 20_000 });

@@ -1,3 +1,4 @@
+import { tokenTimes } from "./tokenTimes";
 import * as AuthSession from "expo-auth-session";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
@@ -9,6 +10,7 @@ type Session = {
   refreshToken?: string;
   idToken?: string;
   expiresAt: number;
+  providerExpiresAt?: number;
 };
 let session: Session | null = null;
 let refreshing: Promise<string> | undefined;
@@ -126,11 +128,13 @@ async function forgetBiometrics() {
 }
 async function save(token: AuthSession.TokenResponse) {
   const epoch = generation;
+  const now = Date.now();
   const next = {
     accessToken: token.accessToken,
     refreshToken: token.refreshToken || session?.refreshToken,
     idToken: token.idToken || session?.idToken,
-    expiresAt: Date.now() + (token.expiresIn || 300) * 1000,
+    expiresAt: now + (token.expiresIn || 300) * 1000,
+    providerExpiresAt: token.expiresIn == null ? undefined : now + token.expiresIn * 1000,
   };
   if (biometric) {
     await protectedOperation(() => SecureStore.setItemAsync(protectedKey, JSON.stringify(next), protectedOptions));
@@ -153,7 +157,7 @@ export async function restore() {
   session = stored ? JSON.parse(stored) : null;
   return !!session;
 }
-export async function login() {
+export async function login(reauthenticate = false) {
   await disablePush().catch(() => undefined);
   await forgetBiometrics();
   await SecureStore.deleteItemAsync(normalKey);
@@ -164,6 +168,7 @@ export async function login() {
     scopes: ["openid", "profile", "offline_access", "ClassifiedAds.WebAPI"],
     responseType: AuthSession.ResponseType.Code,
     usePKCE: true,
+    ...(reauthenticate ? { prompt: AuthSession.Prompt.Login } : {}),
   });
   const response = await request.promptAsync(discovery);
   if (response.type !== "success") {
@@ -228,4 +233,8 @@ export async function logout() {
       );
     }
   }
+}
+
+export function getTokenTimes() {
+  return tokenTimes(session?.accessToken, session?.refreshToken, session?.providerExpiresAt);
 }

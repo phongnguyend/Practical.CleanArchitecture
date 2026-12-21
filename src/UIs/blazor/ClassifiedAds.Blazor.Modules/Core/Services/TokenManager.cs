@@ -10,6 +10,8 @@ public interface ITokenManager
     Task<TokenModel> GetToken();
 
     Task RefreshToken();
+
+    void Reauthenticate(Microsoft.AspNetCore.Components.NavigationManager navigation);
 }
 
 public class TokenModel

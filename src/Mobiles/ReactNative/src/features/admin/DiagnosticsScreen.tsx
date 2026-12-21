@@ -1,7 +1,8 @@
 import { ScreenHeader } from "../../shared/ui/ScreenHeader";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { useStyles } from "../../shared/ui/ui";
+import { getTokenTimes } from "../../core/auth/session";
+import { Button, useStyles } from "../../shared/ui/ui";
 import { timeAgo, timestamp, useRefreshStatus } from "../notifications/refreshStatus";
 
 function StatusRow({ label, status }: { label: string; status: string }) {
@@ -21,9 +22,10 @@ function StatusRow({ label, status }: { label: string; status: string }) {
   );
 }
 
-export default function DiagnosticsScreen({ signalRStatus }: { signalRStatus: string }) {
+export default function DiagnosticsScreen({ signalRStatus, onReauthenticate }: { signalRStatus: string; onReauthenticate: () => void }) {
   const s = useStyles();
   const refresh = useRefreshStatus();
+  const tokens = getTokenTimes();
   const sectionHeading = [s.heading, { borderTopWidth: 1, borderColor: s.card.borderColor, paddingTop: 12 }];
   const [selected, setSelected] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -50,6 +52,25 @@ export default function DiagnosticsScreen({ signalRStatus }: { signalRStatus: st
       <Text style={s.muted}>Tap a time for UTC</Text>
       <Text style={sectionHeading}>SignalR</Text>
       <StatusRow label="Connection status" status={signalRStatus} />
+      <Text style={sectionHeading}>Authentication</Text>
+      {([
+        ["Access token issued at", tokens.access.issuedAt],
+        ["Access token expires at", tokens.access.expiresAt],
+        ...(tokens.refresh ? [
+          ["Refresh token issued at", tokens.refresh.issuedAt],
+          ["Refresh token expires at", tokens.refresh.expiresAt],
+        ] as const : []),
+      ] as const).map(([label, at]) => (
+        <View key={label}>
+          <Text style={s.text}>{label}</Text>
+          <Text style={[s.secondaryButtonText, { paddingVertical: 9 }]} accessibilityRole="button"
+            onPress={at == null ? undefined : () => setSelected(selected === label ? null : label)}>
+            {selected === label && at != null ? timestamp(at) : timeAgo(now, at, "Unavailable")}
+          </Text>
+        </View>
+      ))}
+      {!tokens.refresh && <Text style={s.text}>Refresh token: Not issued</Text>}
+      <Button title="Reauthenticate" icon="Sign in" variant="primary" onPress={onReauthenticate} />
     </>
   );
 }

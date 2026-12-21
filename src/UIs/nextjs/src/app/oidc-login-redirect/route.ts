@@ -74,6 +74,18 @@ export async function GET(request: NextRequest) {
       path: "/",
     });
 
+    if (tokens.expires_in > 0) {
+      cookieStore.set("access_expires_at", String(Date.now() + tokens.expires_in * 1000), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: tokens.expires_in,
+        path: "/",
+      });
+    } else {
+      cookieStore.delete("access_expires_at");
+    }
+
     // Encrypt and store refresh token if provided
     if (tokens.refresh_token) {
       const encryptedRefreshToken = await encrypt(tokens.refresh_token);
@@ -84,6 +96,8 @@ export async function GET(request: NextRequest) {
         maxAge: 60 * 60 * 24 * 30, // 30 days
         path: "/",
       });
+    } else {
+      cookieStore.delete("refresh_token");
     }
 
     // Clean up OAuth flow cookies

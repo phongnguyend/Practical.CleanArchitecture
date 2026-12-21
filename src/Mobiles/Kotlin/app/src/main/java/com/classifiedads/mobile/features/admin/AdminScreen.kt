@@ -20,7 +20,7 @@ import com.classifiedads.mobile.features.workspace.WorkspaceViewModel
 import com.classifiedads.mobile.shared.ui.HomeButton
 
 @Composable
-fun AdminScreen(model: WorkspaceViewModel) {
+fun AdminScreen(model: WorkspaceViewModel, reauthenticate: () -> Unit) {
     val scrollState = rememberScrollState()
     var page by remember { mutableStateOf("admin") }
     val (parent, backLabel) = when (page) {
@@ -57,7 +57,7 @@ fun AdminScreen(model: WorkspaceViewModel) {
                 "contacts" -> ContactsPlaygroundScreen()
                 "media" -> MediaPlaygroundScreen()
                 "location" -> LocationPlaygroundScreen()
-                "diagnostics" -> DiagnosticsScreen(model.refreshStatus, model.notificationStatus)
+                "diagnostics" -> DiagnosticsScreen(model, reauthenticate)
                 "playgrounds" -> PlaygroundsScreen { page = it }
                 "notification" -> NotificationPlaygroundsScreen { page = it }
                 "crashlytics" -> CrashlyticsPlaygroundScreen()

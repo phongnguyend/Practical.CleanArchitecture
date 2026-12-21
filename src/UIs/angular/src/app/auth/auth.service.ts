@@ -1,3 +1,4 @@
+import { tokenTimes } from "./tokenTimes";
 import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { UserManager, User, WebStorageStateStore } from "oidc-client-ts";
@@ -23,6 +24,13 @@ export class AuthService {
       userStore: new WebStorageStateStore({ store: window.localStorage }),
     };
     this._userManager = new UserManager(config);
+    this._userManager.events.addUserLoaded((user) => {
+      this._user = user;
+    });
+  }
+
+  getTokenTimes() {
+    return tokenTimes(this._user?.access_token, this._user?.refresh_token, this._user?.expires_at ? this._user.expires_at * 1000 : undefined);
   }
 
   loadUser() {
@@ -35,10 +43,10 @@ export class AuthService {
     return promise;
   }
 
-  login(returnUrl: string): Promise<void> {
+  login(returnUrl: string, reauthenticate = false): Promise<void> {
     console.log("Return Url:", returnUrl);
     localStorage.setItem("returnUrl", returnUrl);
-    return this._userManager.signinRedirect();
+    return this._userManager.signinRedirect(reauthenticate ? { prompt: "login" } : {});
   }
 
   async logout(): Promise<void> {

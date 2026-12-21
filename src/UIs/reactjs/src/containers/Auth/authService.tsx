@@ -1,3 +1,4 @@
+import { tokenTimes } from "./tokenTimes";
 import { User, UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 import env from "../../environments";
@@ -13,6 +14,9 @@ const config = {
 };
 
 const userManager = new UserManager(config);
+userManager.events.addUserLoaded((user) => {
+  _user = user;
+});
 
 let _user: User;
 
@@ -26,12 +30,12 @@ export const loadUser = () => {
   return promise;
 };
 
-export const login = (returnUrl?: string) => {
+export const login = (returnUrl?: string, reauthenticate = false) => {
   console.log("Return Url:", returnUrl);
   if (returnUrl) {
     localStorage.setItem("returnUrl", returnUrl);
   }
-  return userManager.signinRedirect();
+  return userManager.signinRedirect(reauthenticate ? { prompt: "login" } : {});
 };
 
 export const logout = async () => {
@@ -63,3 +67,7 @@ export const getCurrentUser = () => {
 export const isAuthenticated = () => {
   return isLoggedIn();
 };
+
+export function getTokenTimes() {
+  return tokenTimes(_user?.access_token, _user?.refresh_token, _user?.expires_at ? _user.expires_at * 1000 : undefined);
+}

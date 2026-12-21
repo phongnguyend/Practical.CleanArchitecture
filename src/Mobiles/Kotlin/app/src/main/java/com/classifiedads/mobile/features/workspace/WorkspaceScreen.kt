@@ -89,7 +89,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 model.signedIn = model.session.signedIn
             }
         }
-    fun signIn() {
+    fun signIn(reauthenticate: Boolean = false) {
         model.run {
             model.changingSession = true
             model.sessionExpired = false
@@ -102,7 +102,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                 } catch (_: Exception) {
                     // A rejected token must not block interactive sign-in.
                 }
-                login.launch(model.session.loginIntent())
+                login.launch(model.session.loginIntent(reauthenticate))
             } finally {
                 model.changingSession = false
             }
@@ -302,7 +302,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 }
                                 Button(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
                                     enabled = !model.busy,
-                                    onClick = ::signIn,
+                                    onClick = { signIn() },
                                 ) {
                                     ActionLabel("Sign in")
                                 }
@@ -312,7 +312,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                 val scrollState = rememberScrollState()
                                 if (model.section == "admin") {
                                     key(adminVisit) {
-                                        AdminScreen(model)
+                                        AdminScreen(model) { signIn(reauthenticate = true) }
                                     }
                                 } else {
                                     val layout = if (model.section in setOf("home", "auditlogentries", "notifications")) {
@@ -376,7 +376,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                     }
                 },
                 confirmButton = {
-                    Button(enabled = !model.busy, onClick = ::signIn) {
+                    Button(enabled = !model.busy, onClick = { signIn() }) {
                         ActionLabel("Sign in")
                     }
                 },

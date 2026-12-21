@@ -52,12 +52,18 @@ public sealed class DiagnosticsView : ContentView
         return row;
     }
 
-    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services, Button back)
+    public DiagnosticsView(NotificationRefreshStatus refresh, AppServices services, Button back, Action reauthenticate)
     {
         var status = Ui.Text("");
         var started = Ui.Text("");
         var finished = Ui.Text("");
         var signalR = Ui.Text("");
+        var accessIssued = Ui.Text("");
+        var accessExpires = Ui.Text("");
+        var refreshIssued = Ui.Text("");
+        var refreshExpires = Ui.Text("");
+        var refreshFields = Ui.Stack(Ui.Text("Refresh token issued at"), refreshIssued, Ui.Text("Refresh token expires at"), refreshExpires);
+        var missing = Ui.Text("Refresh token: Not issued");
         var hint = Ui.Text("Tap a time for UTC");
         hint.FontSize = 12;
         Content = Ui.Stack(
@@ -70,12 +76,18 @@ public sealed class DiagnosticsView : ContentView
             hint,
             Divider(),
             Ui.Text("SignalR", true),
-            StatusRow("Connection status", signalR));
+            StatusRow("Connection status", signalR),
+            Divider(),
+            Ui.Text("Authentication", true),
+            Ui.Text("Access token issued at"), accessIssued,
+            Ui.Text("Access token expires at"), accessExpires,
+            refreshFields, missing,
+            AdminView.MenuButton("Reauthenticate", "login", reauthenticate));
 
         var timer = Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(1);
         Label? selected = null;
-        foreach (var label in new[] { started, finished })
+        foreach (var label in new[] { started, finished, accessIssued, accessExpires, refreshIssued, refreshExpires })
         {
             label.FontFamily = "OpenSansSemibold";
             label.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#4338ca"), Color.FromArgb("#c4b5fd"));
@@ -94,6 +106,14 @@ public sealed class DiagnosticsView : ContentView
 
         void Update()
         {
+            var access = services.AccessDates;
+            var token = services.RefreshDates;
+            accessIssued.Text = Format(accessIssued, access.IssuedAt, "Unavailable");
+            accessExpires.Text = Format(accessExpires, access.ExpiresAt, "Unavailable");
+            refreshFields.IsVisible = token != null;
+            missing.IsVisible = token == null;
+            refreshIssued.Text = Format(refreshIssued, token?.IssuedAt, "Unavailable");
+            refreshExpires.Text = Format(refreshExpires, token?.ExpiresAt, "Unavailable");
             signalR.Text = services.SignalRStatus.ToString();
             status.Text = refresh.Status;
             started.Text = Format(started, refresh.StartedAt);

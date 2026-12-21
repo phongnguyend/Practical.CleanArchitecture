@@ -395,11 +395,13 @@ public abstract class AdminUiTests extends MobileUiTestSupport {
         awaitLabel("Connection status");
         scrollToText("Connected");
         awaitLabel("Connected");
-        if (find("Back to Admin") == null) {
-            int x = device.getDisplayWidth() / 2;
-            int height = device.getDisplayHeight();
-            device.swipe(x, height / 3, x, height * 3 / 4, 30);
-        }
+        scrollToText("Authentication");
+        scrollToText("Access token issued at");
+        scrollToText("Access token expires at");
+        scrollToText("Refresh token");
+        scrollToText("Reauthenticate");
+        assertTrue("Reauthentication must be available", button("Reauthenticate").isEnabled());
+        scrollToHeader("Back to Admin");
         click("Back to Admin");
         awaitLabel("Playgrounds");
     }

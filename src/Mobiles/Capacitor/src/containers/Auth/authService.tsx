@@ -1,3 +1,4 @@
+import { tokenTimes } from "./tokenTimes";
 import { confirmModal } from "../../components/Modal/modalRuntime";
 import { toast } from "../../components/Toast/toast";
 import { disablePush } from "../../core/push";
@@ -160,7 +161,7 @@ export async function reportUnauthorized(authorization: string) {
   }
 }
 
-export function login(returnUrl?: string): Promise<unknown> {
+export function login(returnUrl?: string, reauthenticate = false): Promise<unknown> {
   if (pendingLogin) {
     return pendingLogin;
   }
@@ -172,9 +173,9 @@ export function login(returnUrl?: string): Promise<unknown> {
       await refreshing?.catch(() => undefined);
       await forgetBiometricStorage();
       await userManager.removeUser();
-      return userManager.signinPopup();
+      return userManager.signinPopup(reauthenticate ? { prompt: "login" } : {});
     }
-    return userManager.signinRedirect();
+    return userManager.signinRedirect(reauthenticate ? { prompt: "login" } : {});
   })().finally(() => {
     pendingLogin = undefined;
   });
@@ -241,3 +242,7 @@ export const getCurrentUser = () => ({
   firstName: user?.profile.given_name,
   lastName: user?.profile.family_name,
 });
+
+export function getTokenTimes() {
+  return tokenTimes(user?.access_token, user?.refresh_token, user?.expires_at ? user.expires_at * 1000 : undefined);
+}

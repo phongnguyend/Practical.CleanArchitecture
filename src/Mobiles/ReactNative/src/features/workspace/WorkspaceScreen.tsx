@@ -231,7 +231,13 @@ function Workspace({
       router.setParams({ section: key, adminPage: undefined });
     }
   }
-  async function authenticate(out = false) {
+  function reauthenticate() {
+    setSessionState("signedOut");
+    setUnreadCount(0);
+    navigate("home");
+    void authenticate(false, true);
+  }
+  async function authenticate(out = false, reauthenticate = false) {
     setBusy(true);
     setError("");
     try {
@@ -240,7 +246,7 @@ function Workspace({
         navigate("home");
         await logout();
       } else {
-        await login();
+        await login(reauthenticate);
         setSessionState("signedIn");
       }
     } catch (e) {
@@ -275,7 +281,7 @@ function Workspace({
       case "auditlogentries":
         return <AuditLogsScreen />;
       case "admin":
-        return <AdminScreen onCalendar={() => router.setParams({ adminPage: "calendar" })} signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
+        return <AdminScreen onReauthenticate={reauthenticate} onCalendar={() => router.setParams({ adminPage: "calendar" })} signalRStatus={status} onInboxChanged={() => void refreshCount()} page={route.adminPage} onNavigate={(adminPage) => router.setParams({ adminPage })} />;
       case "notifications":
         return (
           <>

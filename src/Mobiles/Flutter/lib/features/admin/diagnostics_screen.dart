@@ -2,16 +2,21 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/app_services.dart';
 import '../../shared/widgets/screen_header.dart';
 import '../notifications/refresh_status.dart';
 
 class DiagnosticsScreen extends StatefulWidget {
   const DiagnosticsScreen({
     super.key,
+    this.services,
+    this.onReauthenticate,
     required this.refresh,
     required this.signalRStatus,
   });
 
+  final AppServices? services;
+  final VoidCallback? onReauthenticate;
   final RefreshStatus refresh;
   final String Function() signalRStatus;
 
@@ -39,14 +44,17 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   }
 
   String timeAgo(DateTime at) {
-    final elapsed = now.difference(at);
+    final elapsed = now.difference(at).abs();
     final (value, unit) = switch (elapsed.inSeconds) {
       < 60 => (elapsed.inSeconds.clamp(0, 59), 'second'),
       < 3600 => (elapsed.inMinutes, 'minute'),
       < 86400 => (elapsed.inHours, 'hour'),
       _ => (elapsed.inDays, 'day'),
     };
-    return '$value $unit${value == 1 ? '' : 's'} ago';
+    final duration = '$value $unit${value == 1 ? '' : 's'}';
+    return at.isAfter(now) && elapsed.inSeconds > 0
+        ? 'in $duration'
+        : '$duration ago';
   }
 
   Widget statusRow(String label, String status) {
@@ -118,6 +126,29 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         const Divider(),
         Text('SignalR', style: theme.titleMedium),
         statusRow('Connection status', widget.signalRStatus()),
+        const Divider(),
+        Text('Authentication', style: theme.titleMedium),
+        for (final token in [
+          'accessToken',
+          if (widget.services?.hasRefreshToken == true) 'refreshToken',
+        ])
+          for (final claim in ['iat', 'exp']) ...[
+            Text(
+              "${token == 'accessToken' ? 'Access' : 'Refresh'} token ${claim == 'iat' ? 'issued' : 'expires'} at",
+            ),
+            time(
+              '$token.$claim',
+              widget.services?.tokenTime(token, claim),
+              'Unavailable',
+            ),
+          ],
+        if (widget.services?.hasRefreshToken != true)
+          const Text('Refresh token: Not issued'),
+        FilledButton.icon(
+          onPressed: widget.onReauthenticate,
+          icon: const Icon(Icons.login),
+          label: const Text('Reauthenticate'),
+        ),
       ],
     );
   }
