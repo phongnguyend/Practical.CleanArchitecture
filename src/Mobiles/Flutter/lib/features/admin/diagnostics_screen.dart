@@ -59,6 +59,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
 
   Widget statusRow(String label, String status) {
     final (background, foreground) = switch (status) {
+      'Available' ||
       'Connected' ||
       'Refreshed' => (const Color(0xFFDCFCE7), const Color(0xFF166534)),
       'Failed' ||
@@ -110,6 +111,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
+    final hasRefreshToken = widget.services?.hasRefreshToken == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
@@ -118,9 +120,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         const Divider(),
         Text('Notification refresh', style: theme.titleMedium),
         statusRow('Last refresh status', widget.refresh.status),
-        Text('Last refresh started at', style: theme.bodyMedium),
+        Text('Last refresh started', style: theme.bodyMedium),
         time('start', widget.refresh.startedAt, 'Not yet'),
-        Text('Last refresh finished at', style: theme.bodyMedium),
+        Text('Last refresh finished', style: theme.bodyMedium),
         time('finish', widget.refresh.finishedAt, '-'),
         Text('Tap a time for UTC', style: theme.bodySmall),
         const Divider(),
@@ -128,22 +130,36 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         statusRow('Connection status', widget.signalRStatus()),
         const Divider(),
         Text('Authentication', style: theme.titleMedium),
-        for (final token in [
-          'accessToken',
-          if (widget.services?.hasRefreshToken == true) 'refreshToken',
-        ])
-          for (final claim in ['iat', 'exp']) ...[
-            Text(
-              "${token == 'accessToken' ? 'Access' : 'Refresh'} token ${claim == 'iat' ? 'issued' : 'expires'} at",
-            ),
-            time(
-              '$token.$claim',
-              widget.services?.tokenTime(token, claim),
-              'Unavailable',
-            ),
-          ],
-        if (widget.services?.hasRefreshToken != true)
-          const Text('Refresh token: Not issued'),
+        Text('Access token issued', style: theme.bodyMedium),
+        time(
+          'accessToken.iat',
+          widget.services?.tokenTime('accessToken', 'iat'),
+          'Unknown',
+        ),
+        Text('Access token expires', style: theme.bodyMedium),
+        time(
+          'accessToken.exp',
+          widget.services?.tokenTime('accessToken', 'exp'),
+          'Unknown',
+        ),
+        statusRow(
+          'Refresh token status',
+          hasRefreshToken ? 'Available' : 'Not issued',
+        ),
+        if (hasRefreshToken) ...[
+          Text('Refresh token issued', style: theme.bodyMedium),
+          time(
+            'refreshToken.iat',
+            widget.services?.tokenTime('refreshToken', 'iat'),
+            'Unknown',
+          ),
+          Text('Refresh token expires', style: theme.bodyMedium),
+          time(
+            'refreshToken.exp',
+            widget.services?.tokenTime('refreshToken', 'exp'),
+            'Unknown',
+          ),
+        ],
         FilledButton.icon(
           onPressed: widget.onReauthenticate,
           icon: const Icon(Icons.login),

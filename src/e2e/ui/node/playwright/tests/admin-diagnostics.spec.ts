@@ -9,9 +9,19 @@ test('Admin Diagnostics shows the latest unread count refresh and updates in pla
   await expect(page).toHaveURL(/\/admin\/diagnostics$/);
   await expect(diagnostics).toHaveAttribute('aria-current', 'page');
   const authentication = page.getByRole('region', { name: 'Authentication', exact: true });
-  await expect(authentication.getByText('Access token issued at', { exact: true })).toBeVisible();
-  await expect(authentication.getByText('Access token expires at', { exact: true })).toBeVisible();
-  await expect(authentication.getByText(/^Refresh token( issued at)?$/)).toBeVisible();
+  await expect(authentication.getByText('Access token issued', { exact: true })).toBeVisible();
+  await expect(authentication.getByText('Access token expires', { exact: true })).toBeVisible();
+  const refreshStatus = authentication.locator('dt:text-is("Refresh token status") + dd');
+  await expect(refreshStatus).toHaveText(/^(Available|Not issued|Not exposed)$/);
+  const hasRefreshToken = (await refreshStatus.innerText()) === 'Available';
+  for (const label of ['Refresh token issued', 'Refresh token expires']) {
+    const field = authentication.getByText(label, { exact: true });
+    if (hasRefreshToken) {
+      await expect(authentication.locator(`dt:text-is("${label}") + dd`)).toHaveText(/^(Unknown|(?:in )?\d+ (?:second|minute|hour|day)s?(?: ago)?)$/);
+    } else {
+      await expect(field).toHaveCount(0);
+    }
+  }
   await expect(authentication.getByRole('button', { name: 'Reauthenticate' })).toBeEnabled();
   await expect(authentication.locator('dd').nth(1)).toHaveText(/^in \d+ (second|minute|hour|day)s?$/);
   const signalR = page.getByRole('region', { name: 'SignalR', exact: true });
@@ -22,7 +32,7 @@ test('Admin Diagnostics shows the latest unread count refresh and updates in pla
     await expect(section).toHaveCSS('border-top-style', 'solid');
   }
   await expect(panel.locator('dt')).toHaveText([
-    'Last refresh status', 'Last refresh started at', 'Last refresh finished at',
+    'Last refresh status', 'Last refresh started', 'Last refresh finished',
   ]);
   const fields = panel.locator('dd');
   await expect(fields).toHaveCount(3);

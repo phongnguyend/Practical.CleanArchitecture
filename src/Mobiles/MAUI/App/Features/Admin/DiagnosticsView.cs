@@ -42,7 +42,7 @@ public sealed class DiagnosticsView : ContentView
 
             var (background, foreground) = value.Text switch
             {
-                "Refreshed" or "Connected" => ("#dcfce7", "#166534"),
+                "Refreshed" or "Connected" or "Available" => ("#dcfce7", "#166534"),
                 "Failed" or "Disconnected" => ("#ffe4e6", "#9f1239"),
                 _ => ("#fef3c7", "#92400e")
             };
@@ -62,8 +62,8 @@ public sealed class DiagnosticsView : ContentView
         var accessExpires = Ui.Text("");
         var refreshIssued = Ui.Text("");
         var refreshExpires = Ui.Text("");
-        var refreshFields = Ui.Stack(Ui.Text("Refresh token issued at"), refreshIssued, Ui.Text("Refresh token expires at"), refreshExpires);
-        var missing = Ui.Text("Refresh token: Not issued");
+        var refreshFields = Ui.Stack(Ui.Text("Refresh token issued"), refreshIssued, Ui.Text("Refresh token expires"), refreshExpires);
+        var refreshStatus = Ui.Text("");
         var hint = Ui.Text("Tap a time for UTC");
         hint.FontSize = 12;
         Content = Ui.Stack(
@@ -71,17 +71,18 @@ public sealed class DiagnosticsView : ContentView
             Divider(),
             Ui.Text("Notification refresh", true),
             StatusRow("Last refresh status", status),
-            Ui.Text("Last refresh started at"), started,
-            Ui.Text("Last refresh finished at"), finished,
+            Ui.Text("Last refresh started"), started,
+            Ui.Text("Last refresh finished"), finished,
             hint,
             Divider(),
             Ui.Text("SignalR", true),
             StatusRow("Connection status", signalR),
             Divider(),
             Ui.Text("Authentication", true),
-            Ui.Text("Access token issued at"), accessIssued,
-            Ui.Text("Access token expires at"), accessExpires,
-            refreshFields, missing,
+            Ui.Text("Access token issued"), accessIssued,
+            Ui.Text("Access token expires"), accessExpires,
+            StatusRow("Refresh token status", refreshStatus),
+            refreshFields,
             AdminView.MenuButton("Reauthenticate", "login", reauthenticate));
 
         var timer = Dispatcher.CreateTimer();
@@ -108,12 +109,12 @@ public sealed class DiagnosticsView : ContentView
         {
             var access = services.AccessDates;
             var token = services.RefreshDates;
-            accessIssued.Text = Format(accessIssued, access.IssuedAt, "Unavailable");
-            accessExpires.Text = Format(accessExpires, access.ExpiresAt, "Unavailable");
+            accessIssued.Text = Format(accessIssued, access.IssuedAt, "Unknown");
+            accessExpires.Text = Format(accessExpires, access.ExpiresAt, "Unknown");
             refreshFields.IsVisible = token != null;
-            missing.IsVisible = token == null;
-            refreshIssued.Text = Format(refreshIssued, token?.IssuedAt, "Unavailable");
-            refreshExpires.Text = Format(refreshExpires, token?.ExpiresAt, "Unavailable");
+            refreshStatus.Text = token != null ? "Available" : "Not issued";
+            refreshIssued.Text = Format(refreshIssued, token?.IssuedAt, "Unknown");
+            refreshExpires.Text = Format(refreshExpires, token?.ExpiresAt, "Unknown");
             signalR.Text = services.SignalRStatus.ToString();
             status.Text = refresh.Status;
             started.Text = Format(started, refresh.StartedAt);

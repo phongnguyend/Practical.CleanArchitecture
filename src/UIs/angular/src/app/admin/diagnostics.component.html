@@ -5,9 +5,9 @@
   <dl>
     <dt>Last refresh status</dt>
     <dd [attr.data-status]="refreshStatus.status" role="status">{{ refreshStatus.status }}</dd>
-    <dt>Last refresh started at</dt>
+    <dt>Last refresh started</dt>
     <dd [attr.title]="timestamp(refreshStatus.startedAt)">{{ timeAgo(now(), refreshStatus.startedAt, "Not yet") }}</dd>
-    <dt>Last refresh finished at</dt>
+    <dt>Last refresh finished</dt>
     <dd [attr.title]="timestamp(refreshStatus.finishedAt)">{{ timeAgo(now(), refreshStatus.finishedAt, "-") }}</dd>
   </dl>
 </section>
@@ -22,18 +22,17 @@
 <section aria-label="Authentication" class="diagnostic-section">
   <h2 class="h5">Authentication</h2>
   <dl>
-    <dt>Access token issued at</dt>
-    <dd [attr.title]="timestamp(tokens.access.issuedAt)">{{ timeAgo(now(), tokens.access.issuedAt, "Unavailable") }}</dd>
-    <dt>Access token expires at</dt>
-    <dd [attr.title]="timestamp(tokens.access.expiresAt)">{{ timeAgo(now(), tokens.access.expiresAt, "Unavailable") }}</dd>
+    <dt>Access token issued</dt>
+    <dd [attr.title]="timestamp(tokens.access.issuedAt)">{{ timeAgo(now(), tokens.access.issuedAt, "Unknown") }}</dd>
+    <dt>Access token expires</dt>
+    <dd [attr.title]="timestamp(tokens.access.expiresAt)">{{ timeAgo(now(), tokens.access.expiresAt, "Unknown") }}</dd>
+    <dt>Refresh token status</dt>
+    <dd>{{ tokens.refresh ? "Available" : "Not issued" }}</dd>
     @if (tokens.refresh) {
-      <dt>Refresh token issued at</dt>
-      <dd [attr.title]="timestamp(tokens.refresh.issuedAt)">{{ timeAgo(now(), tokens.refresh.issuedAt, "Unavailable") }}</dd>
-      <dt>Refresh token expires at</dt>
-      <dd [attr.title]="timestamp(tokens.refresh.expiresAt)">{{ timeAgo(now(), tokens.refresh.expiresAt, "Unavailable") }}</dd>
-    } @else {
-      <dt>Refresh token</dt>
-      <dd>Not issued</dd>
+      <dt>Refresh token issued</dt>
+      <dd [attr.title]="timestamp(tokens.refresh.issuedAt)">{{ timeAgo(now(), tokens.refresh.issuedAt, "Unknown") }}</dd>
+      <dt>Refresh token expires</dt>
+      <dd [attr.title]="timestamp(tokens.refresh.expiresAt)">{{ timeAgo(now(), tokens.refresh.expiresAt, "Unknown") }}</dd>
     }
   </dl>
   <button type="button" class="btn btn-primary" (click)="auth.login('/admin/diagnostics', true)">Reauthenticate</button>
