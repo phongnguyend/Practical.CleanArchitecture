@@ -263,7 +263,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> authenticate({bool out = false}) async {
+  Future<void> authenticate({bool out = false, bool reauthenticate = false}) async {
     setState(() {
       busy = true;
       error = '';
@@ -276,7 +276,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         refreshStatus = const RefreshStatus();
         section = 'home';
       } else {
-        await widget.services.login();
+        if (reauthenticate) {
+          section = 'home';
+          unreadCount = 0;
+          refreshStatus = const RefreshStatus();
+          await widget.services.stopNotifications();
+        }
+        await widget.services.login(reauthenticate: reauthenticate);
         await connect();
       }
     } catch (e) {
@@ -296,6 +302,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'auditlogentries' => AuditLogsScreen(services: widget.services),
     'admin' => AdminScreen(
       key: ValueKey(adminVisit),
+      onReauthenticate: busy ? null : () => authenticate(reauthenticate: true),
       refreshStatus: refreshStatus,
       services: widget.services,
       onInboxChanged: () => unawaited(refreshUnread()),

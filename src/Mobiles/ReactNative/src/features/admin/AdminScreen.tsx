@@ -11,8 +11,9 @@ import SentryPlaygroundScreen from "./SentryPlaygroundScreen";
 
 export type AdminPage = "admin" | "calendar" | "contacts" | "media" | "location" | "diagnostics" | "playgrounds" | "notification" | "mobilepush" | "webpush" | "inapp" | "email" | "sms" | "crashlytics" | "sentry";
 
-export default function AdminScreen({ onCalendar, page = "admin", signalRStatus = "Disconnected", onInboxChanged, onNavigate }: {
+export default function AdminScreen({ onReauthenticate, onCalendar, page = "admin", signalRStatus = "Disconnected", onInboxChanged, onNavigate }: {
   onCalendar: () => void;
+  onReauthenticate: () => void;
   page?: AdminPage;
   signalRStatus?: string;
   onInboxChanged?: () => void;
@@ -37,7 +38,7 @@ export default function AdminScreen({ onCalendar, page = "admin", signalRStatus 
           </>
         );
       case "diagnostics":
-        return <DiagnosticsScreen signalRStatus={signalRStatus} />;
+        return <DiagnosticsScreen onReauthenticate={onReauthenticate} signalRStatus={signalRStatus} />;
       case "location":
         return <LocationPlaygroundScreen />;
       case "media":

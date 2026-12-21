@@ -3,6 +3,8 @@
 @using ClassifiedAds.Blazor.Modules.Notifications
 @implements IDisposable
 @inject NotificationInboxState InboxState
+@inject ITokenManager Tokens
+@inject NavigationManager Navigation
 
 <AdminTabs>
     <h1 class="diagnostics-title">Diagnostics</h1>
@@ -24,24 +26,75 @@
             <dd data-status="@InboxState.SignalRStatus" role="status">@InboxState.SignalRStatus</dd>
         </dl>
     </section>
+    <section aria-label="Authentication" class="diagnostic-section">
+        <h2 class="h5">Authentication</h2>
+        <dl>
+            @foreach (var row in Rows())
+            {
+                <dt>@row.Label</dt>
+                <dd title="@NotificationRefreshStatus.Timestamp(row.At)">@NotificationRefreshStatus.TimeAgo(row.At, "Unavailable")</dd>
+            }
+            @if (_refreshToken == null)
+            {
+                <dt>Refresh token</dt>
+                <dd>@(Tokens.AttachTokenAutomatically ? "Not exposed" : "Not issued")</dd>
+            }
+        </dl>
+        <button type="button" class="btn btn-primary" @onclick="() => Tokens.Reauthenticate(Navigation)">Reauthenticate</button>
+    </section>
 </AdminTabs>
 
 @code {
     private NotificationRefreshStatus Refresh => InboxState.RefreshStatus;
 
     private System.Threading.Timer _timer;
+    private TokenDates _access = new(null, null);
+    private TokenDates _refreshToken;
+
+    private IEnumerable<(string Label, DateTime? At)> Rows()
+    {
+        yield return ("Access token issued at", _access.IssuedAt);
+        yield return ("Access token expires at", _access.ExpiresAt);
+        if (_refreshToken != null)
+        {
+            yield return ("Refresh token issued at", _refreshToken.IssuedAt);
+            yield return ("Refresh token expires at", _refreshToken.ExpiresAt);
+        }
+    }
+
+    protected override Task OnInitializedAsync() => UpdateTokenDates();
+
+    private async Task UpdateTokenDates()
+    {
+        var session = await Tokens.GetToken();
+        if (session != null)
+        {
+            _access = TokenDates.Read(session.AccessToken, session.ExpiresAt);
+            _refreshToken = string.IsNullOrEmpty(session.RefreshToken) ? null : TokenDates.Read(session.RefreshToken);
+        }
+    }
 
     protected override void OnInitialized()
     {
-        Refresh.Changed += OnChanged;
+        Refresh.Changed += OnRefreshChanged;
         _timer = new System.Threading.Timer(_ => OnChanged(), null, 1000, 1000);
     }
+
+    private void OnRefreshChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Refresh.Status == "Refreshed")
+        {
+            await UpdateTokenDates();
+        }
+
+        StateHasChanged();
+    });
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose()
     {
-        Refresh.Changed -= OnChanged;
+        Refresh.Changed -= OnRefreshChanged;
         _timer?.Dispose();
     }
 }

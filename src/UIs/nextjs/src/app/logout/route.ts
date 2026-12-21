@@ -14,6 +14,7 @@ export async function GET() {
 
   // Clear tokens
   cookieStore.delete("access_token");
+  cookieStore.delete("access_expires_at");
   cookieStore.delete("refresh_token");
 
   // Construct logout URL

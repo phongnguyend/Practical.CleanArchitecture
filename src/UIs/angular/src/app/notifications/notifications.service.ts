@@ -100,8 +100,9 @@ export function timeAgo(now: number, at?: number, fallback = "Not yet") {
   if (at == null) {
     return fallback;
   }
-  const seconds = Math.max(0, Math.floor((now - at) / 1000));
+  const seconds = Math.floor(Math.abs(now - at) / 1000);
   const unit = seconds < 60 ? "second" : seconds < 3600 ? "minute" : seconds < 86400 ? "hour" : "day";
   const value = Math.floor(seconds / { second: 1, minute: 60, hour: 3600, day: 86400 }[unit]);
-  return `${value} ${unit}${value === 1 ? "" : "s"} ago`;
+  const duration = `${value} ${unit}${value === 1 ? "" : "s"}`;
+  return at > now && seconds > 0 ? `in ${duration}` : `${duration} ago`;
 }

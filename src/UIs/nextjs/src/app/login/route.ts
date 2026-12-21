@@ -76,6 +76,10 @@ export async function GET(request: NextRequest) {
     code_challenge_method: "S256",
   });
 
+  if (searchParams.get("reauthenticate") === "true") {
+    params.set("prompt", "login");
+  }
+
   const authUrl = `${authority}/connect/authorize?${params.toString()}`;
 
   redirect(authUrl);

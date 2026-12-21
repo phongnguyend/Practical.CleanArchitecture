@@ -1,4 +1,5 @@
 ﻿using ClassifiedAds.Blazor.Modules.Core.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using System.Threading.Tasks;
 
@@ -11,6 +12,17 @@ public class TokenManager : ITokenManager
     public TokenManager(IAccessTokenProvider tokenProvider)
     {
         _tokenProvider = tokenProvider;
+    }
+
+    public void Reauthenticate(NavigationManager navigation)
+    {
+        var options = new InteractiveRequestOptions
+        {
+            Interaction = InteractionType.SignIn,
+            ReturnUrl = navigation.Uri,
+        };
+        options.TryAddAdditionalParameter("prompt", "login");
+        navigation.NavigateToLogin("authentication/login", options);
     }
 
     public bool AttachTokenAutomatically => true;

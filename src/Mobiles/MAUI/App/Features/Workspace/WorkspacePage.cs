@@ -386,7 +386,9 @@ public sealed class WorkspacePage : ContentPage
         AutomationProperties.SetExcludedWithChildren(_footer, open);
     }
 
-    private void PromptSignIn()
+    private void PromptSignIn() => StartSignIn(false);
+
+    private void StartSignIn(bool reauthenticate)
     {
         Dispatcher.Dispatch(async () =>
         {
@@ -398,11 +400,14 @@ public sealed class WorkspacePage : ContentPage
             _changingSession = true;
             try
             {
-                var prompt = new Dialog("Session expired", () => Task.FromResult(true), accept: "Sign in");
-                prompt.Body.Add(Ui.Text("Sign in again to continue."));
-                if (!await prompt.Show() || !services.SignedIn)
+                if (!reauthenticate)
                 {
-                    return;
+                    var prompt = new Dialog("Session expired", () => Task.FromResult(true), accept: "Sign in");
+                    prompt.Body.Add(Ui.Text("Sign in again to continue."));
+                    if (!await prompt.Show() || !services.SignedIn)
+                    {
+                        return;
+                    }
                 }
 
                 while (Navigation.ModalStack.LastOrDefault() is Dialog dialog)
@@ -416,7 +421,7 @@ public sealed class WorkspacePage : ContentPage
                 _refreshStatus.Reset();
                 authenticationError = "";
                 await services.StopNotifications();
-                await services.Login();
+                await services.Login(reauthenticate);
                 Build();
             }
             catch (Exception ex)
@@ -733,7 +738,7 @@ public sealed class WorkspacePage : ContentPage
         }
     }
 
-    private AdminView CreateAdmin() => new(services, () => RefreshUnread(), _refreshStatus);
+    private AdminView CreateAdmin() => new(services, () => RefreshUnread(), _refreshStatus, () => StartSignIn(true));
 
     private async Task Theme()
     {

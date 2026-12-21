@@ -211,6 +211,7 @@ class AppServices {
       'accessToken': access,
       'refreshToken': token.refreshToken ?? _session?['refreshToken'],
       'idToken': token.idToken ?? _session?['idToken'],
+      'providerExpiresAt': token.accessTokenExpirationDateTime?.toIso8601String(),
       'expiresAt':
           (token.accessTokenExpirationDateTime ??
                   DateTime.now().add(const Duration(minutes: 5)))
@@ -230,7 +231,30 @@ class AppServices {
     return access;
   }
 
-  Future<void> login() async {
+  DateTime? tokenTime(String key, String claim) {
+    final parts = (_session?[key] as String?)?.split('.');
+    if (parts?.length == 3) {
+      try {
+        final claims = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts![1]))));
+        final seconds = claims is Map ? claims[claim] : null;
+        if (seconds is int && seconds >= 0 && seconds <= 253402300799) {
+          return DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+        }
+      } on FormatException {
+        // An opaque token has no readable timestamp.
+      }
+    }
+    if (key == 'accessToken' && claim == 'exp') {
+      return DateTime.tryParse(
+        _session?['providerExpiresAt'] as String? ?? '',
+      )?.toUtc();
+    }
+    return null;
+  }
+
+  bool get hasRefreshToken => (_session?['refreshToken'] as String?)?.isNotEmpty ?? false;
+
+  Future<void> login({bool reauthenticate = false}) async {
     await beforeSessionChange?.call();
     await _forgetBiometrics();
     await _storage.delete(key: 'session');
@@ -239,6 +263,7 @@ class AppServices {
         AppConfig.clientId,
         AppConfig.redirect,
         issuer: AppConfig.authority,
+        promptValues: reauthenticate ? ['login'] : null,
         scopes: ['openid', 'profile', 'offline_access', 'ClassifiedAds.WebAPI'],
       ),
     );

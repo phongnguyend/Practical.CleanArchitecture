@@ -2,6 +2,7 @@
 using ClassifiedAds.BlazorServerSide.ConfigurationOptions;
 using Duende.IdentityModel.Client;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 using System;
 using System.Net.Http;
@@ -28,6 +29,11 @@ public class TokenManager : ITokenManager
         };
         _tokenProvider = tokenProvider;
         _protectedLocalStorage = protectedLocalStorage;
+    }
+
+    public void Reauthenticate(NavigationManager navigation)
+    {
+        navigation.NavigateTo("/login?reauthenticate=true&returnUrl=/admin/diagnostics", forceLoad: true);
     }
 
     public bool AttachTokenAutomatically => false;

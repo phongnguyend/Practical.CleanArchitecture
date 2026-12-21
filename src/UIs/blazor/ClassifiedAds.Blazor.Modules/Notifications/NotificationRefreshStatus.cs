@@ -23,7 +23,8 @@ public sealed class NotificationRefreshStatus
             return fallback;
         }
 
-        var elapsed = DateTime.UtcNow - at.Value;
+        var delta = DateTime.UtcNow - at.Value;
+        var elapsed = delta.Duration();
         var (value, unit) = elapsed.TotalSeconds switch
         {
             < 60 => (Math.Max(0, elapsed.Seconds), "second"),
@@ -31,7 +32,8 @@ public sealed class NotificationRefreshStatus
             < 86400 => (elapsed.Hours, "hour"),
             _ => (elapsed.Days, "day"),
         };
-        return $"{value} {unit}{(value == 1 ? "" : "s")} ago";
+        var duration = $"{value} {unit}{(value == 1 ? "" : "s")}";
+        return delta < TimeSpan.Zero ? $"in {duration}" : $"{duration} ago";
     }
 
     public void Start()

@@ -17,7 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import com.classifiedads.mobile.features.workspace.RefreshStatus
+import com.classifiedads.mobile.features.workspace.WorkspaceViewModel
+import androidx.compose.material3.Button
+import com.classifiedads.mobile.shared.ui.ActionLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,7 +27,8 @@ import java.util.TimeZone
 import kotlinx.coroutines.delay
 
 @Composable
-fun DiagnosticsScreen(refresh: RefreshStatus, signalRStatus: String) {
+fun DiagnosticsScreen(model: WorkspaceViewModel, reauthenticate: () -> Unit) {
+    val refresh = model.refreshStatus
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(1000)
@@ -41,7 +44,21 @@ fun DiagnosticsScreen(refresh: RefreshStatus, signalRStatus: String) {
     Text("Tap a time for UTC", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider()
     Text("SignalR", style = MaterialTheme.typography.titleMedium)
-    DiagnosticRow("Connection status", signalRStatus)
+    DiagnosticRow("Connection status", model.notificationStatus)
+    HorizontalDivider()
+    Text("Authentication", style = MaterialTheme.typography.titleMedium)
+    for (isRefresh in listOf(false, true)) {
+        if (isRefresh && !model.session.hasRefreshToken) {
+            Text("Refresh token: Not issued")
+            continue
+        }
+        val name = if (isRefresh) "Refresh" else "Access"
+        RefreshTime("$name token issued at", model.session.tokenTime(isRefresh, "iat"), now, "Unavailable")
+        RefreshTime("$name token expires at", model.session.tokenTime(isRefresh, "exp"), now, "Unavailable")
+    }
+    Button(onClick = reauthenticate, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) {
+        ActionLabel("Reauthenticate")
+    }
 }
 
 @Composable
@@ -73,14 +90,19 @@ private fun RefreshTime(label: String, at: Long?, now: Long, fallback: String) {
                     timeZone = TimeZone.getTimeZone("UTC")
                 }.format(Date(at))
             } else {
-                val seconds = (now - at).coerceAtLeast(0) / 1000
+                val seconds = kotlin.math.abs(now - at) / 1000
                 val (amount, unit) = when {
                     seconds < 60 -> seconds to "second"
                     seconds < 3600 -> seconds / 60 to "minute"
                     seconds < 86400 -> seconds / 3600 to "hour"
                     else -> seconds / 86400 to "day"
                 }
-                "$amount $unit${if (amount == 1L) "" else "s"} ago"
+                val duration = "$amount $unit${if (amount == 1L) "" else "s"}"
+                if (at > now && seconds > 0) {
+                    "in $duration"
+                } else {
+                    "$duration ago"
+                }
             }
             Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
         }

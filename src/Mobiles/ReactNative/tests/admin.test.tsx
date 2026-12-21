@@ -6,7 +6,8 @@ import AdminScreen, { type AdminPage } from "../src/features/admin/AdminScreen";
 import { crashForCrashlyticsTest, crashlyticsAvailable, recordCrashlyticsTest } from "../src/core/diagnostics/crashlytics";
 import { crashForSentryTest, recordSentryTest, sentryAvailable } from "../src/core/diagnostics/sentry";
 import { api } from "../src/core/network/api";
-import { recordRefresh, resetRefreshStatus } from "../src/features/notifications/refreshStatus";
+import { tokenTimes } from "../src/core/auth/tokenTimes";
+import { recordRefresh, resetRefreshStatus, timeAgo } from "../src/features/notifications/refreshStatus";
 import NotificationPlayground from "../src/features/admin/NotificationPlayground";
 
 jest.mock("../src/core/network/api", () => ({ api: jest.fn() }));
@@ -21,9 +22,23 @@ jest.mock("../src/core/diagnostics/sentry", () => ({
   crashForSentryTest: jest.fn(),
 }));
 
+test("Diagnostics formats issue and expiry times without inventing opaque token dates", () => {
+  const now = 1800000000000;
+  const payload = btoa(JSON.stringify({ iat: now / 1000 - 60, exp: now / 1000 + 7200 }));
+  const times = tokenTimes(`header.${payload}.signature`, "opaque");
+  expect(timeAgo(now, times.access.issuedAt)).toBe("1 minute ago");
+  expect(timeAgo(now, times.access.expiresAt)).toBe("in 2 hours");
+  expect(times.refresh?.issuedAt).toBeUndefined();
+  expect(times.refresh?.expiresAt).toBeUndefined();
+  expect(tokenTimes("opaque", undefined, now).access.expiresAt).toBe(now);
+  expect(tokenTimes("invalid.%.token").refresh).toBeNull();
+});
+
+const reauthenticate = jest.fn<() => void>();
+
 function AdminFlow() {
   const [page, setPage] = React.useState<AdminPage>("admin");
-  return <AdminScreen onCalendar={jest.fn<() => void>()} page={page} onNavigate={setPage} />;
+  return <AdminScreen onReauthenticate={reauthenticate} onCalendar={jest.fn<() => void>()} page={page} onNavigate={setPage} />;
 }
 
 async function press(name: string) {
@@ -34,6 +49,10 @@ test("Diagnostics shows only the latest refresh attempt", async () => {
   resetRefreshStatus();
   await render(<AdminFlow />);
   await press("Diagnostics");
+  expect(screen.getByText("Access token issued at")).toBeTruthy();
+  expect(screen.getByText("Access token expires at")).toBeTruthy();
+  await press("Reauthenticate");
+  expect(reauthenticate).toHaveBeenCalledTimes(1);
   expect(screen.getByText("SignalR")).toBeTruthy();
   expect(screen.getByText("Disconnected")).toBeTruthy();
   expect(screen.getByText("Waiting")).toBeTruthy();

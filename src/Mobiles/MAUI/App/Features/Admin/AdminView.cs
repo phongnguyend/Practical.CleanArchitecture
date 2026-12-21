@@ -8,10 +8,12 @@ public sealed class AdminView : ContentView
     private readonly AppServices _services;
     private readonly NotificationRefreshStatus _refreshStatus;
     private readonly Func<Task> _onInboxChanged;
+    private readonly Action _reauthenticate;
 
-    public AdminView(AppServices services, Func<Task> onInboxChanged, NotificationRefreshStatus refreshStatus)
+    public AdminView(AppServices services, Func<Task> onInboxChanged, NotificationRefreshStatus refreshStatus, Action reauthenticate)
     {
         _services = services;
+        _reauthenticate = reauthenticate;
         _refreshStatus = refreshStatus;
         _onInboxChanged = onInboxChanged;
         ShowAdmin();
@@ -22,7 +24,7 @@ public sealed class AdminView : ContentView
         var menu = Ui.Stack();
         menu.Add(Ui.Text("Admin", true));
         menu.Add(MenuButton("Playgrounds", "configuration", ShowPlaygrounds));
-        menu.Add(MenuButton("Diagnostics", "history", () => Show(new DiagnosticsView(_refreshStatus, _services, BackToAdmin()))));
+        menu.Add(MenuButton("Diagnostics", "history", () => Show(new DiagnosticsView(_refreshStatus, _services, BackToAdmin(), _reauthenticate))));
         Content = new ScrollView { Content = menu };
     }
 

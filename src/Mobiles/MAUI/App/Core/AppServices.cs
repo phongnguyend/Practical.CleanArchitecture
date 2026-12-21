@@ -181,13 +181,23 @@ public sealed class AppServices
         }
     }
 
-    public async Task Login()
+    public TokenDates AccessDates => TokenDates.Read(session?.AccessToken, session?.ExpiresAt);
+
+    public TokenDates? RefreshDates => string.IsNullOrEmpty(session?.RefreshToken) ? null : TokenDates.Read(session.RefreshToken);
+
+    public async Task Login(bool reauthenticate = false)
     {
         await DisablePushBeforeSessionChange();
         BiometricVault.Clear();
         SecureStorage.Remove(SessionKey);
         session = null;
-        var result = await auth.LoginAsync(new LoginRequest());
+        var request = new LoginRequest();
+        if (reauthenticate)
+        {
+            request.FrontChannelExtraParameters = new() { { "prompt", "login" } };
+        }
+
+        var result = await auth.LoginAsync(request);
         if (result.IsError)
         {
             throw new InvalidOperationException(result.ErrorDescription ?? result.Error);
