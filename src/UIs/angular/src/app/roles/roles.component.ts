@@ -1,7 +1,8 @@
+import { RolePermissionsComponent } from "./role-permissions.component";
 import { MembershipComponent } from "./membership.component";
 import { confirmModal } from "../shared/modal/modalRuntime";
 import { ModalRef, ModalModule, ModalService } from "../shared/modal/modal";
-import { Component, OnInit, TemplateRef, signal } from "@angular/core";
+import { Component, OnInit, TemplateRef, computed, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
@@ -13,6 +14,7 @@ import { ActionIconComponent } from "../shared/action-icon.component";
   standalone: true,
   imports: [
     MembershipComponent,
+    RolePermissionsComponent,
     CommonModule,
     FormsModule,
     RouterModule,
@@ -23,6 +25,9 @@ import { ActionIconComponent } from "../shared/action-icon.component";
 })
 export class RolesComponent implements OnInit {
   roles = signal<Role[]>([]);
+  roleSearch = signal("");
+  visibleRoles = computed(() => this.roles().filter(item =>
+    item.name.toLowerCase().includes(this.roleSearch().trim().toLowerCase())));
   role = signal<Role>({ id: "", name: "" });
   error = signal("");
   saving = false;

@@ -138,7 +138,10 @@ fun Membership(api: Api, roleId: String? = null, userId: String? = null) {
                     "name"
                 }))
                 if (roleId != null) {
-                    Text(item.optString("email"))
+                    val email = item.optString("email")
+                    if (email.isNotBlank() && email != item.optString("userName")) {
+                        Text(email)
+                    }
                     MembershipButton("Remove ${item.optString("userName")} from role", R.drawable.action_delete, !busy, true) {
                         removing = item
                     }

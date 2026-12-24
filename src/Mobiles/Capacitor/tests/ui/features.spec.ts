@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { PermissionKeys } from "../../src/permissionKeys";
 
 for (const route of ["home", "products", "files", "users", "roles", "configurationgroups", "auditlogs", "admin/playgrounds/notification/web-push", "notifications"]) {
   test(`${route} leaves a consistent gap below the header`, async ({ page }) => {
@@ -95,6 +96,11 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route("https://localhost:44312/**", async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/me/permissions")) {
+      const keys = Object.values(PermissionKeys);
+      await route.fulfill({ json: keys.map(key => ({ key })) });
+      return;
+    }
     if (url.pathname.endsWith("/notifications/playgrounds/webpush") || url.pathname.endsWith("/notifications/playgrounds/inapp")) {
       await route.fulfill({ json: { provider: "Fake", deviceCount: 0, items: [] } });
       return;
@@ -134,6 +140,15 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json: body });
   });
 });
+test("a restricted account cannot open users from the menu or a direct URL", async ({ page }) => {
+  await page.route("**/api/me/permissions", route => route.fulfill({ json: [{ key: PermissionKeys.GetProducts }] }));
+  await page.goto("/users");
+  await expect(page.getByText("You do not have permission to view this section.")).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByText("Products", { exact: true })).toBeVisible();
+  await expect(page.getByText("Users", { exact: true })).toHaveCount(0);
+});
+
 test("concurrent 401 responses show one session prompt and allow cancellation", async ({ page }) => {
   await page.route(/\/api\/(products|notifications\/unread-count)\b/i, route => route.fulfill({ status: 401 }));
   const products = page.waitForResponse(/\/api\/products\b/i);

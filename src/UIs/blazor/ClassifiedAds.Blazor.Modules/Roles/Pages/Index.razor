@@ -22,14 +22,30 @@
     }
     else if (Id.HasValue)
     {
-        <dl><dt>Name</dt><dd>@Selected.Name</dd><dt>Normalized Name</dt><dd>@Selected.NormalizedName</dd></dl>
-        <a class="btn btn-secondary" href="/roles"><ActionIcon Name="arrow-left" /> Back</a>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <dl class="d-flex flex-wrap gap-4 mb-0 me-auto text-break">
+            <div><dt>Name</dt><dd class="mb-0">@Selected.Name</dd></div>
+            <div><dt>Normalized Name</dt><dd class="mb-0">@Selected.NormalizedName</dd></div>
+          </dl>
+          <a class="btn btn-secondary" href="/roles"><ActionIcon Name="arrow-left" /> Back</a>
+        </div>
         <ClassifiedAds.Blazor.Modules.Roles.Components.Membership @key="Id.Value" RoleId="Id.Value" />
+        <ClassifiedAds.Blazor.Modules.Roles.Components.RolePermissions @key="Selected" RoleId="Id.Value" />
     }
     else
     {
+        var visibleRoles = Roles.Where(role => role.Name.Contains(_roleSearch.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <input type="search" class="form-control" style="max-width: 28rem" aria-label="Search roles"
+                   placeholder="Search roles by name" @bind="_roleSearch" @bind:event="oninput" />
+            <span class="text-nowrap" role="status">@visibleRoles.Count of @Roles.Count</span>
+        </div>
         <table class="table"><thead><tr><th>Name</th><th>Actions</th></tr></thead><tbody>
-            @foreach (var role in Roles)
+            @if (_roleSearch.Length > 0 && visibleRoles.Count == 0)
+            {
+                <tr><td colspan="2">No matching roles.</td></tr>
+            }
+            @foreach (var role in visibleRoles)
             {
                 <tr><td><a href="@($"/roles/{role.Id}")">@role.Name</a></td><td>
                     <button class="btn btn-primary" @onclick="() => Edit(role)"><ActionIcon Name="pencil" /> Edit</button>
@@ -66,6 +82,7 @@
     public Guid? Id { get; set; }
 
     private System.Collections.Generic.List<RoleModel> Roles = new();
+    private string _roleSearch = "";
     private RoleModel Selected = new();
     private bool Loading = true;
     private bool Editing;

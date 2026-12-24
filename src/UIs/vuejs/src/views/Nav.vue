@@ -28,7 +28,7 @@
           ><ActionIcon action="home" />Home</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/configurationgroups')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/configurationgroups') }"
@@ -36,7 +36,7 @@
           ><ActionIcon action="settings" />Configuration Groups</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/files')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/files') }"
@@ -44,7 +44,7 @@
           ><ActionIcon action="files" />Files</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/products')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/products') }"
@@ -52,7 +52,7 @@
           ><ActionIcon action="products" />Products</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/users')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/users') }"
@@ -60,7 +60,7 @@
           ><ActionIcon action="users" />Users</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/roles')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/roles') }"
@@ -68,7 +68,7 @@
           ><ActionIcon action="roles" />Roles</router-link
         >
       </li>
-      <li>
+      <li v-if="canOpen('/auditlogs')">
         <router-link
           class="nav-link"
           :class="{ active: isActive('/auditlogs') }"
@@ -89,14 +89,14 @@
 </template>
 
 <script setup lang="ts">
+defineProps<{ canOpen: (path: string) => boolean }>();
 defineOptions({ name: "AppNav" });
 import { ref, computed } from "vue";
-import { useStore } from "vuex";
+import store from "../store";
 import { useRoute } from "vue-router";
 import NotificationBell from "../components/NotificationBell.vue";
 import ThemeSwitcher from "../components/ThemeSwitcher.vue";
 
-const store = useStore();
 const route = useRoute();
 const pageTitle = ref("ClassifiedAds.Vue");
 

@@ -6,10 +6,18 @@
   <div class="card-body">
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
     @if (mode === 'list') {
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <input class="form-control" style="max-width: 28rem" type="search" aria-label="Search roles"
+          placeholder="Search roles by name" [value]="roleSearch()" (input)="roleSearch.set($any($event.target).value)" />
+        <span class="text-nowrap" role="status">{{ visibleRoles().length }} of {{ roles().length }}</span>
+      </div>
       <div class="table-responsive"><table class="table">
         <thead><tr><th>Name</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (item of roles(); track item.id) {
+          @if (roleSearch() && !visibleRoles().length) {
+            <tr><td colspan="2">No matching roles.</td></tr>
+          }
+          @for (item of visibleRoles(); track item.id) {
             <tr><td><a [routerLink]="['/roles', item.id]"><app-action-icon action="view" />{{ item.name }}</a></td>
               <td><div class="d-flex gap-2">
                 <button class="btn btn-primary" type="button" (click)="openEdit(edittemplate, item)"><app-action-icon action="edit" />Edit</button>
@@ -20,9 +28,15 @@
       </table></div>
     }
     @if (mode === 'view' && role().id) {
-      <dl><dt>Name</dt><dd>{{ role().name }}</dd><dt>Normalized Name</dt><dd>{{ role().normalizedName }}</dd></dl>
-      <button class="btn btn-primary" type="button" [disabled]="!role().id" (click)="openEdit(edittemplate, role())"><app-action-icon action="edit" />Edit</button>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+          <dl class="d-flex flex-wrap gap-4 mb-0 me-auto text-break">
+            <div><dt>Name</dt><dd class="mb-0">{{ role().name }}</dd></div>
+            <div><dt>Normalized Name</dt><dd class="mb-0">{{ role().normalizedName }}</dd></div>
+          </dl>
+          <button class="btn btn-primary" type="button" [disabled]="!role().id" (click)="openEdit(edittemplate, role())"><app-action-icon action="edit" />Edit</button>
+        </div>
       <app-membership [roleId]="role().id" />
+      <app-role-permissions [roleId]="role().id" />
     }
   </div>
   @if (mode !== 'list') { <div class="card-footer"><a class="btn btn-outline-secondary" routerLink="/roles"><app-action-icon action="back" />Back</a></div> }

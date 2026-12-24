@@ -20,17 +20,22 @@
         ><app-action-icon action="home" />Home
       </a>
     </li>
-    <li>
+    @if (auth.can(permissionKeys.GetConfigurationEntries)) {
+      <li>
       <a class="nav-link" routerLinkActive="active" [routerLink]="['/configurationgroups']"
         ><app-action-icon action="settings" />Configuration Groups
       </a>
     </li>
-    <li>
+    }
+    @if (auth.can(permissionKeys.GetFiles)) {
+      <li>
       <a class="nav-link" routerLinkActive="active" [routerLink]="['/files']">
         <app-action-icon action="files" />Files
       </a>
     </li>
-    <li>
+    }
+    @if (auth.can(permissionKeys.GetProducts)) {
+      <li>
       <a
         class="nav-link"
         routerLinkActive="active"
@@ -39,13 +44,19 @@
         <app-action-icon action="products" />Products
       </a>
     </li>
-    <li>
+    }
+    @if (auth.can(permissionKeys.GetUsers)) {
+      <li>
       <a class="nav-link" routerLinkActive="active" [routerLink]="['/users']">
         <app-action-icon action="users" />Users
       </a>
     </li>
-    <li><a class="nav-link" routerLinkActive="active" [routerLink]="['/roles']"><app-action-icon action="roles" />Roles</a></li>
-    <li>
+    }
+    @if (auth.can(permissionKeys.GetRoles)) {
+      <li><a class="nav-link" routerLinkActive="active" [routerLink]="['/roles']"><app-action-icon action="roles" />Roles</a></li>
+    }
+    @if (auth.can(permissionKeys.GetAuditLogs)) {
+      <li>
       <a
         class="nav-link"
         routerLinkActive="active"
@@ -54,6 +65,10 @@
         <app-action-icon action="audit" />Audit Logs
       </a>
     </li>
+    }
     <li><a class="nav-link" routerLinkActive="active" routerLink="/admin"><app-action-icon action="settings" />Admin</a></li>
   </ul>
+  @if (auth.permissionError()) {
+    <p role="alert">Unable to load permissions. Please reload to try again.</p>
+  }
 </nav>

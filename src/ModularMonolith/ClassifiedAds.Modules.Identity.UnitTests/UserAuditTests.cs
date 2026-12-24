@@ -1,10 +1,10 @@
-using ClassifiedAds.Contracts.AuditLog.DTOs;
 using ClassifiedAds.Application;
+using ClassifiedAds.Contracts.AuditLog.DTOs;
 using ClassifiedAds.Contracts.AuditLog.Services;
-using ClassifiedAds.Modules.Identity.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.Modules.Identity.Endpoints;
-using ClassifiedAds.Modules.Identity.Queries;
 using ClassifiedAds.Modules.Identity.Models;
+using ClassifiedAds.Modules.Identity.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -68,7 +68,7 @@ public class UserAuditTests
         UsersEndpoints.Map(app);
         var endpoint = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Single(route => route.RoutePattern.RawText == "api/users/{id:guid}/auditlogs");
-        Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == Permissions.GetUser);
+        Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == $"Permission:{Permissions.GetUser}");
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class UserAuditTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddAuthorization(options => options.AddPolicy(Permissions.GetUser, policy => policy.RequireAssertion(_ => true)));
+        builder.Services.AddAuthorization(options => options.AddPolicy($"Permission:{Permissions.GetUser}", policy => policy.RequireAssertion(_ => true)));
         builder.Services.AddSingleton<IAuditLogService>(new AuditService());
         builder.Services.AddScoped<Dispatcher>();
         builder.Services.AddScoped<IQueryHandler<GetUserAuditLogsQuery, List<UserAuditEntryModel>>, GetUserAuditLogsQueryHandler>();

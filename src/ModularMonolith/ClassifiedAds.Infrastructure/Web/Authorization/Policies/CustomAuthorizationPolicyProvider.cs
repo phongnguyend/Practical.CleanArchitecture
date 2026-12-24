@@ -8,6 +8,8 @@ namespace ClassifiedAds.Infrastructure.Web.Authorization.Policies;
 
 internal class CustomAuthorizationPolicyProvider : DefaultAuthorizationPolicyProvider
 {
+    internal const string PermissionPrefix = "Permission:";
+
     public CustomAuthorizationPolicyProvider(IOptions<AuthorizationOptions> options)
         : base(options)
     {
@@ -15,7 +17,7 @@ internal class CustomAuthorizationPolicyProvider : DefaultAuthorizationPolicyPro
 
     public override Task<AuthorizationPolicy> GetPolicyAsync(string policyName)
     {
-        if (policyName.StartsWith("Permission:", StringComparison.InvariantCultureIgnoreCase))
+        if (policyName.StartsWith(PermissionPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var policyBuilder = new AuthorizationPolicyBuilder();
 
@@ -23,7 +25,7 @@ internal class CustomAuthorizationPolicyProvider : DefaultAuthorizationPolicyPro
 
             policyBuilder.AddRequirements(new PermissionRequirement
             {
-                PermissionName = policyName
+                PermissionName = policyName[PermissionPrefix.Length..]
             });
 
             var policy = policyBuilder.Build();

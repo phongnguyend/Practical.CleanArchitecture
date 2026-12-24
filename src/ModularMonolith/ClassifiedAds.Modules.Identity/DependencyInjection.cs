@@ -157,6 +157,7 @@ public static class DependencyInjection
         });
 
         services.AddAuthorizationPolicies(Assembly.GetExecutingAssembly());
+        services.AddScoped<IPermissionStore, PermissionStore>();
     }
 
     public static void MigrateIdentityDb(this IApplicationBuilder app)

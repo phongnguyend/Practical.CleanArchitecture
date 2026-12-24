@@ -1,12 +1,11 @@
 ﻿using ClassifiedAds.Modules.Identity.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
 using System.Collections.Generic;
 
 namespace ClassifiedAds.Modules.Identity.DbConfigurations;
 
-public class UserConfiguration: IEntityTypeConfiguration<User>
+public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
@@ -26,7 +25,7 @@ public class UserConfiguration: IEntityTypeConfiguration<User>
         {
             new User
             {
-                Id = Guid.Parse("12837D3D-793F-EA11-BECB-5CEA1D05F660"),
+                Id = User.GlobalAdministratorId,
                 UserName = "phong@gmail.com",
                 NormalizedUserName = "PHONG@GMAIL.COM",
                 Email = "phong@gmail.com",

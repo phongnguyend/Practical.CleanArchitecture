@@ -5,10 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Protobuf Include="..\..\Contracts\Identity\Protos\user.proto" GrpcServices="Server" Link="Protos\user.proto" />
-  </ItemGroup>
-  
-  <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
   </ItemGroup>
   

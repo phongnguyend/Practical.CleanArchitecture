@@ -77,7 +77,71 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
         waitFor("Delete confirmation names the fixture", () ->
             contains("Delete " + name + "? This cannot be undone.") && find("Confirm") != null);
         click("Confirm");
+        waitFor("Deletion completes", () -> find("Confirm") == null && !recordVisible(name));
+        // Some clients reset their search after deleting a record.
+        openList(section, name);
         waitFor("Fixture removed", () -> contains("No records found"));
+    }
+
+    private void enterRoleName(String name) {
+        enterText(0, name);
+        // Opening the keyboard can replace the input connection during the first edit.
+        if (!name.equals(fields().get(0).getText())) {
+            enterText(0, name);
+        }
+        assertEquals("Role name before saving", name, fields().get(0).getText());
+    }
+
+    private void togglePermission(String label) {
+        scrollToControl(label);
+        // Android can expose both a label and its switch or checkbox as separate nodes.
+        if (find("Open menu") != null) {
+            scrollToPageAction(label);
+        }
+        Pattern control = Pattern.compile("android.widget.(CheckBox|Switch)");
+        UiObject2 option = device.findObject(By.pkg(packageName).clazz(control).text(label));
+        if (option == null) {
+            option = device.findObject(By.pkg(packageName).clazz(control).desc(label));
+        }
+        if (option != null) {
+            option.click();
+        } else {
+            click(label);
+        }
+    }
+
+    @Test
+    public void rolePermissionsCanBeGrantedAndRemoved() throws Exception {
+        Assume.assumeTrue("Enable with -IncludeCrud; creates a temporary role",
+            "true".equals(InstrumentationRegistry.getArguments().getString("includeCrud")));
+        String role = "UITest-permissions-" + UUID.randomUUID().toString().substring(0, 8);
+        navigate("Roles");
+        ready();
+        click("Add new");
+        awaitLabel("Save");
+        enterRoleName(role);
+        try {
+            click("Save");
+            waitFor("Role created", () -> find("Save") == null);
+            for (int count : new int[] { 1, 0 }) {
+                openList("Roles", role);
+                details(role);
+                scrollToControl("Manage permissions");
+                click("Manage permissions");
+                waitFor("Permission catalog loaded", () -> find("Reload permissions") != null);
+                togglePermission("Update product");
+                scrollToText(count + " selected");
+                scrollToText("Save permissions");
+                click("Save permissions");
+                scrollToText("Permissions saved.");
+                restart();
+            }
+        } catch (AssertionError error) {
+            capture("permission-editor");
+            throw error;
+        } finally {
+            removeFixture("Roles", role);
+        }
     }
 
     @Test public void roleMembershipCanBeAssignedViewedAndRemoved() throws Exception {
@@ -104,7 +168,7 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
             ready();
             click("Add new");
             awaitLabel("Save");
-            enterText(0, role);
+            enterRoleName(role);
             roleMayExist = true;
             click("Save");
             waitFor("Role created", () -> find("Save") == null);

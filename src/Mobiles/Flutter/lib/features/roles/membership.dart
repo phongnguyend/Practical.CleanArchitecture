@@ -196,7 +196,8 @@ class _MembershipState extends State<Membership> {
             children: [
               const Divider(),
               Text('${item['userName'] ?? item['name']}'),
-              if (item['email'] != null) Text('${item['email']}'),
+              if (item['email'] != null && item['email'] != item['userName'])
+                Text('${item['email']}'),
               if (widget.roleId != null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(

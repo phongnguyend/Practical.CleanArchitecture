@@ -37,7 +37,7 @@
       >
         <option value="">Select a user</option>
         <option v-for="user in candidates" :key="user.id" :value="user.id">
-          {{ user.userName }} ({{ user.email }})
+          {{ user.userName }}{{ user.email && user.email !== user.userName ? ' (' + user.email + ')' : '' }}
         </option>
       </select>
       <button
@@ -59,7 +59,7 @@
       >
         <span style="overflow-wrap: anywhere"
           >{{ item.userName || item.name
-          }}<small v-if="item.email" class="d-block">{{
+          }}<small v-if="item.email && item.email !== item.userName" class="d-block">{{
             item.email
           }}</small></span
         >

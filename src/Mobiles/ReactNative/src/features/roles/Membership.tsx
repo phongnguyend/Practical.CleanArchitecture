@@ -86,7 +86,7 @@ export function Membership({ roleId, userId }: { roleId?: string; userId?: strin
     {!busy && !error && items.length === 0 && <Text style={s.text}>{roleId ? "No users assigned." : "No roles assigned."}</Text>}
     {items.map(item => <View key={item.id} style={{ gap: 12, paddingTop: 12, borderTopWidth: 1, borderColor: s.card.borderColor }}>
       <Text style={s.text}>{item.userName || item.name}</Text>
-      {!!item.email && <Text style={s.text}>{item.email}</Text>}
+      {!!item.email && item.email !== item.userName && <Text style={s.text}>{item.email}</Text>}
       {roleId && <Button title="Remove" accessibilityLabel={`Remove ${item.userName} from role`} icon="Delete" danger disabled={busy} onPress={() => setRemoving(item)} />}
     </View>)}
     {removing && <Sheet title="Remove assigned role" close={() => {

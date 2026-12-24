@@ -1,5 +1,7 @@
 using ClassifiedAds.Application;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.CrossCuttingConcerns.Pdf;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Pdf;
 using ClassifiedAds.Services.Product.Queries;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
@@ -16,7 +18,7 @@ public class ExportProductsAsPdfRequest
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapGet("api/products/exportaspdf", HandleAsync)
-        .RequireAuthorization()
+        .RequirePermission(Permissions.GetProducts)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("ExportProductsAsPdf")
         .Produces(StatusCodes.Status200OK)

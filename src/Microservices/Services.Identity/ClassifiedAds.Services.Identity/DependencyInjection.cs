@@ -145,6 +145,7 @@ public static class DependencyInjection
             // option.CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2;
         });
 
+        services.AddScoped<IPermissionStore, PermissionStore>();
         services.AddAuthorizationPolicies(Assembly.GetExecutingAssembly());
     }
 

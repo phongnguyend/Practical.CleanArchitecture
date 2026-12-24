@@ -21,6 +21,9 @@ fun ActionLabel(label: String) {
         "Record non-fatal test event" -> R.drawable.action_roles
         "Trigger test crash" -> R.drawable.action_close
         "Mark as read" -> R.drawable.action_check
+        "Manage permissions" -> R.drawable.action_roles
+        "Reload permissions" -> R.drawable.action_refresh
+        "Save permissions" -> R.drawable.action_save
         "Assign user" -> R.drawable.action_add
         "Remove" -> R.drawable.action_delete
         "Close menu" -> R.drawable.action_close
@@ -107,7 +110,7 @@ fun ActionLabel(label: String) {
         "Back to Media" -> R.drawable.action_back
         "Share" -> R.drawable.action_upload
         "Preview" -> R.drawable.action_image
-        "Undo" -> R.drawable.action_back
+        "Undo", "Discard changes" -> R.drawable.action_back
         "Media" -> R.drawable.action_image
         "Take picture" -> R.drawable.action_photo
         "Record voice" -> R.drawable.action_voice

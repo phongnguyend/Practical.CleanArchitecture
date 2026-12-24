@@ -2,11 +2,13 @@ import { NavLink } from "react-router-dom";
 
 import { isAuthenticated, logout } from "../../containers/Auth/authService";
 import classes from "./Nav.module.css";
+import { useCanOpen } from "../../permissions";
 import ActionIcon from "../ActionIcon/ActionIcon";
 import NotificationBell from "../../containers/Notifications/NotificationBell";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
 
 const Nav = () => {
+  const canOpen = useCanOpen();
   const pageTitle = "ClassifiedAds.React";
   return (
     <nav
@@ -35,32 +37,32 @@ const Nav = () => {
             <ActionIcon action="home" /> Home
           </NavLink>
         </li>
-        <li>
+        {canOpen("/configurationgroups") && (<li>
           <NavLink className="nav-link" to="/configurationgroups">
             <ActionIcon action="settings" /> Configuration Groups
           </NavLink>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/files") && (<li>
           <NavLink className="nav-link" to="/files">
             <ActionIcon action="files" /> Files
           </NavLink>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/products") && (<li>
           <NavLink className="nav-link" to="/products">
             <ActionIcon action="products" /> Products
           </NavLink>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/users") && (<li>
           <NavLink className="nav-link" to="/users">
             <ActionIcon action="users" /> Users
           </NavLink>
-        </li>
-        <li><NavLink className="nav-link" to="/roles"><ActionIcon action="roles" /> Roles</NavLink></li>
-        <li>
+        </li>)}
+        {canOpen("/roles") && (<li><NavLink className="nav-link" to="/roles"><ActionIcon action="roles" /> Roles</NavLink></li>)}
+        {canOpen("/auditlogs") && (<li>
           <NavLink className="nav-link" to="/auditlogs">
             <ActionIcon action="audit" /> Audit Logs
           </NavLink>
-        </li>
+        </li>)}
 
       <li><NavLink className="nav-link" to="/admin"><ActionIcon action="settings" /> Admin</NavLink></li>
       </ul>

@@ -329,22 +329,8 @@ public sealed class WorkspacePage : ContentPage
         var section = await services.Push.Consume();
         if (section != null && services.SignedIn)
         {
-            await NavigatePush(section);
+            await ShowPushInbox();
         }
-    }
-
-    private Task NavigatePush(string section)
-    {
-        return section switch
-        {
-            "products" => Navigate(new ProductsView(services)),
-            "files" => Navigate(new FilesView(services)),
-            "users" => Navigate(new UsersView(services)),
-            "roles" => Navigate(new RolesView(services)),
-            "configurationgroups" => Navigate(new ConfigurationEntriesView(services)),
-            "auditlogentries" => Navigate(new AuditLogsView(services)),
-            _ => ShowPushInbox(),
-        };
     }
 
     private Task ShowPushInbox()
@@ -378,9 +364,57 @@ public sealed class WorkspacePage : ContentPage
         return base.OnBackButtonPressed();
     }
 
+    private static readonly Dictionary<string, string> RequiredPermissions = new()
+    {
+        ["Configuration Groups"] = PermissionKeys.GetConfigurationEntries,
+        ["Files"] = PermissionKeys.GetFiles,
+        ["Users"] = PermissionKeys.GetUsers,
+        ["Roles"] = PermissionKeys.GetRoles,
+        ["Products"] = PermissionKeys.GetProducts,
+        ["Audit logs"] = PermissionKeys.GetAuditLogs,
+    };
+
+    private int _menuRequest;
+
+    private async Task LoadMenuPermissions(int request)
+    {
+        HashSet<string> grants = new();
+        try
+        {
+            var result = await services.Api.Get<System.Text.Json.JsonElement[]>("me/permissions");
+            foreach (var grant in result)
+            {
+                if (grant.GetProperty("key").GetString() is string key)
+                {
+                    grants.Add(key);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            if (_menuRequest == request)
+            {
+                ShowToast("Unable to load permissions. Reopen the menu to retry.");
+            }
+        }
+
+        if (_menuRequest == request && services.SignedIn)
+        {
+            foreach (var (name, button) in navigationButtons)
+            {
+                button.IsVisible = !RequiredPermissions.TryGetValue(name, out var key) || grants.Contains(key);
+            }
+        }
+    }
+
     private void SetMenu(bool open)
     {
+        _menuRequest++;
         _drawer.IsVisible = open;
+        if (open)
+        {
+            _ = LoadMenuPermissions(_menuRequest);
+        }
         AutomationProperties.SetExcludedWithChildren(header, open);
         AutomationProperties.SetExcludedWithChildren(body, open);
         AutomationProperties.SetExcludedWithChildren(_footer, open);
@@ -529,6 +563,7 @@ public sealed class WorkspacePage : ContentPage
         navigation.Add(Ui.Button("Admin", "configuration", () => Navigate(CreateAdmin())));
         foreach (var button in navigation.Children.OfType<Button>())
         {
+            button.IsVisible = !RequiredPermissions.ContainsKey(button.Text);
             navigationButtons.Add(button.Text, button);
         }
         var close = Ui.Button("Close menu", "close", () =>

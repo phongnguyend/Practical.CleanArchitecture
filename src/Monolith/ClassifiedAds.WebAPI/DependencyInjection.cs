@@ -13,11 +13,12 @@ public static class DependencyInjection
         MobilePushEndpoints.Map(app);
         NotificationEndpoints.Map(app);
         WebPushEndpoints.Map(app);
-        ClassifiedAds.WebAPI.Endpoints.NotificationPlaygroundEndpoints.Map(app);
+        NotificationPlaygroundEndpoints.Map(app);
         AuditLogEntriesEndpoints.Map(app);
         ConfigurationEntriesEndpoints.Map(app);
         FilesEndpoints.Map(app);
         ProductsEndpoints.Map(app);
+        PermissionEndpoints.Map(app);
         RolesEndpoints.Map(app);
         UsersEndpoints.Map(app);
     }

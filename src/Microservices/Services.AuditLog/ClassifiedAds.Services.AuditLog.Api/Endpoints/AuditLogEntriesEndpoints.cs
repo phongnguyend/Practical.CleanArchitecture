@@ -1,6 +1,7 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Application.Common.DTOs;
-using ClassifiedAds.Services.AuditLog.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.AuditLog.DTOs;
 using ClassifiedAds.Services.AuditLog.Queries;
 using ClassifiedAds.Services.AuditLog.RateLimiterPolicies;
@@ -22,7 +23,7 @@ public class AuditLogEntriesEndpoints
             .WithTags("AuditLogEntries")
             .WithName("AuditLogEntries_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetAuditLogs)
+            .RequirePermission(Permissions.GetAuditLogs)
             .RequireRateLimiting(RateLimiterPolicyNames.GetAuditLogsPolicy)
             .Produces<IEnumerable<AuditLogEntryDTO>>(StatusCodes.Status200OK);
 
@@ -30,7 +31,7 @@ public class AuditLogEntriesEndpoints
             .WithTags("AuditLogEntries")
             .WithName("AuditLogEntries_GetPaged")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetAuditLogs)
+            .RequirePermission(Permissions.GetAuditLogs)
             .Produces<Paged<AuditLogEntryDTO>>(StatusCodes.Status200OK);
 
         builder.MapPost("api/auditlogentries", ReceiveAuditLogCreatedEvent)

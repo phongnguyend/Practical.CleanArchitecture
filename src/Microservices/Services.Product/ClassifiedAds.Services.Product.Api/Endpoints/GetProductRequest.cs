@@ -1,5 +1,6 @@
 using ClassifiedAds.Application;
-using ClassifiedAds.Services.Product.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Models;
 using ClassifiedAds.Services.Product.Queries;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
@@ -16,7 +17,7 @@ public class GetProductRequest
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapGet("api/products/{id}", HandleAsync)
-        .RequireAuthorization(Permissions.GetProduct)
+        .RequirePermission(Permissions.GetProduct)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("GetProduct")
         .Produces<ProductModel>(contentType: "application/json")

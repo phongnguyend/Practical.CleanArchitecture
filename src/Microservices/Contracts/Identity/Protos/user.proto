@@ -7,6 +7,7 @@ package user;
 service User {
   rpc GetUsers (GetUsersRequest) returns (GetUsersResponse);
   rpc GetUser (GetUserRequest) returns (GetUserResponse);
+  rpc GetUserPermissions (GetUserPermissionsRequest) returns (GetUserPermissionsResponse);
 }
 
 message GetUsersRequest {
@@ -29,4 +30,12 @@ message UserMessage {
   string id = 1;
   string userName = 2;
   string email = 3;
+}
+
+message GetUserPermissionsRequest {
+  string user_id = 1;
+}
+
+message GetUserPermissionsResponse {
+  repeated string permissions = 1;
 }

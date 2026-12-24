@@ -1,0 +1,92 @@
+@using ClassifiedAds.Blazor.Modules.Roles.Services
+@inject RoleService Roles
+
+<CascadingValue Value="this">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [CascadingParameter]
+    public Task<AuthenticationState> AuthenticationStateTask { get; set; }
+
+    private readonly HashSet<string> _permissions = new();
+    private Task<AuthenticationState> _loaded;
+
+    public bool Failed { get; private set; }
+
+    public bool Loading { get; private set; }
+
+    public bool SignedIn { get; private set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var state = AuthenticationStateTask;
+        if (state == _loaded)
+        {
+            return;
+        }
+
+        _loaded = state;
+        _permissions.Clear();
+        Failed = false;
+        Loading = true;
+        var auth = await state;
+        if (_loaded != state)
+        {
+            return;
+        }
+
+        SignedIn = auth.User.Identity?.IsAuthenticated == true;
+        if (SignedIn)
+        {
+            try
+            {
+                var grants = await Roles.GetMyPermissionsAsync();
+                if (_loaded == state)
+                {
+                    _permissions.UnionWith(grants.Select(grant => grant.Key));
+                }
+            }
+            catch (Exception)
+            {
+                if (_loaded == state)
+                {
+                    Failed = true;
+                }
+            }
+        }
+
+        if (_loaded == state)
+        {
+            Loading = false;
+        }
+    }
+
+    public bool CanOpen(string path)
+    {
+        var required = path.Trim('/').ToLowerInvariant().Split('/') switch
+        {
+            ["configurationgroups"] => PermissionKeys.GetConfigurationEntries,
+            ["files"] => PermissionKeys.GetFiles,
+            ["users"] => PermissionKeys.GetUsers,
+            ["roles"] => PermissionKeys.GetRoles,
+            ["products"] => PermissionKeys.GetProducts,
+            ["auditlogs"] => PermissionKeys.GetAuditLogs,
+            ["products", "add"] => PermissionKeys.AddProduct,
+            ["products", "edit", _] => PermissionKeys.UpdateProduct,
+            ["products", _] => PermissionKeys.GetProduct,
+            ["files", "upload"] => PermissionKeys.UploadFile,
+            ["files", "edit", _] => PermissionKeys.UpdateFile,
+            ["users", "add"] => PermissionKeys.AddUser,
+            ["users", "edit", _] => PermissionKeys.UpdateUser,
+            ["users", _] => PermissionKeys.GetUser,
+            ["roles", _] => PermissionKeys.GetRole,
+            _ => null,
+        };
+
+        return required == null || _permissions.Contains(required);
+    }
+}

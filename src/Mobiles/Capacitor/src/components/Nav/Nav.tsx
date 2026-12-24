@@ -6,6 +6,7 @@ import { mountModal } from "../Modal/modalRuntime";
 import NotificationBell from "../../containers/Notifications/NotificationBell";
 import { NavLink, useLocation } from "react-router-dom";
 import { isAuthenticated, logout } from "../../containers/Auth/authService";
+import { useCanOpen } from "../../permissions";
 import ActionIcon from "../ActionIcon/ActionIcon";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
 const destinations = [
@@ -19,6 +20,7 @@ const destinations = [
   ["/admin", "Admin", "settings"],
 ] as const;
 function Drawer({ close, signOut }: { close: () => void; signOut: () => void }) {
+  const canOpen = useCanOpen();
   const layer = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => mountModal(layer.current!, panel.current!, close), [close]);
@@ -30,7 +32,7 @@ function Drawer({ close, signOut }: { close: () => void; signOut: () => void }) 
           <button className="btn" aria-label="Close menu" onClick={close}>&times;</button>
         </div>
         <nav aria-label="Main navigation" className="mobile-navigation">
-          {destinations.map(([path, title, icon]) => (
+          {destinations.filter(([path]) => canOpen(path)).map(([path, title, icon]) => (
             <NavLink className="nav-link" key={path} to={path} onClick={close}>
               <ActionIcon action={icon} />
               {title}

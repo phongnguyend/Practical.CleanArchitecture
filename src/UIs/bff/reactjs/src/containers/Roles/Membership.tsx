@@ -128,7 +128,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           {candidates.map((user) => (
             <option key={user.id} value={user.id}>
               {user.userName}
-              {user.email ? ` (${user.email})` : ""}
+              {user.email && user.email !== user.userName ? ` (${user.email})` : ""}
             </option>
           ))}
         </select>
@@ -158,7 +158,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
           >
             <span style={{ overflowWrap: "anywhere" }}>
               {user.userName}
-              {user.email && <small className="d-block">{user.email}</small>}
+              {user.email && user.email !== user.userName && <small className="d-block">{user.email}</small>}
             </span>
             <button
               type="button"

@@ -7,6 +7,7 @@ public static class DependencyInjection
 {
     public static void MapApplicationEndpoints(this WebApplication app)
     {
+        PermissionEndpoints.Map(app);
         RolesEndpoints.Map(app);
         UsersEndpoints.Map(app);
     }

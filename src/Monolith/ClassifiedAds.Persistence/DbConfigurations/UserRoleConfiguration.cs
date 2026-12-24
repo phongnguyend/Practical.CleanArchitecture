@@ -1,6 +1,7 @@
 ﻿using ClassifiedAds.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System;
 
 namespace ClassifiedAds.Persistence.DbConfigurations;
 
@@ -10,5 +11,12 @@ public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
     {
         builder.ToTable("UserRoles");
         builder.Property(x => x.Id).HasDefaultValueSql("newsequentialid()");
+
+        builder.HasData(new UserRole
+        {
+            Id = Guid.Parse("f3f7b993-03c4-49fe-ba50-047e280dd170"),
+            RoleId = Role.GlobalAdministratorId,
+            UserId = User.GlobalAdministratorId,
+        });
     }
 }

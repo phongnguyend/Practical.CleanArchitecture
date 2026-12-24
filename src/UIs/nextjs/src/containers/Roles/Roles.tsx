@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button } from "react-bootstrap";
 import Modal from "../../components/Modal/Modal";
 import axios from "./axios";
+import { RolePermissions } from "./RolePermissions";
 import { RoleMembers } from "./Membership";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -23,6 +24,8 @@ export default function Roles({
   id?: string;
 }) {
   const [roles, setRoles] = useState<Role[]>([]);
+  const [roleSearch, setRoleSearch] = useState("");
+  const visibleRoles = roles.filter(item => item.name.toLowerCase().includes(roleSearch.trim().toLowerCase()));
   const [role, setRole] = useState<Role>({ id: "", name: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -161,6 +164,12 @@ export default function Roles({
         )}
         {mode === "list" && (
           <div className="table-responsive">
+            <div className="d-flex align-items-center gap-3 mb-3">
+              <input type="search" className="form-control" style={{ maxWidth: "28rem" }}
+                aria-label="Search roles" placeholder="Search roles by name" value={roleSearch}
+                onChange={event => setRoleSearch(event.target.value)} />
+              <span className="text-nowrap" role="status">{visibleRoles.length} of {roles.length}</span>
+            </div>
             <table className="table">
               <thead>
                 <tr>
@@ -169,7 +178,10 @@ export default function Roles({
                 </tr>
               </thead>
               <tbody>
-                {roles.map((item) => (
+                {roleSearch && visibleRoles.length === 0 && (
+                  <tr><td colSpan={2}>No matching roles.</td></tr>
+                )}
+                {visibleRoles.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <Link href={`/roles/${item.id}`}>
@@ -202,12 +214,10 @@ export default function Roles({
           </div>
         )}
         {mode === "view" && (
-          <>
-            <dl>
-              <dt>Name</dt>
-              <dd>{role.name}</dd>
-              <dt>Normalized Name</dt>
-              <dd>{role.normalizedName}</dd>
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <dl className="d-flex flex-wrap gap-4 mb-0 me-auto text-break">
+              <div><dt>Name</dt><dd className="mb-0">{role.name}</dd></div>
+              <div><dt>Normalized Name</dt><dd className="mb-0">{role.normalizedName}</dd></div>
             </dl>
             <button
               className="btn btn-primary"
@@ -218,10 +228,13 @@ export default function Roles({
               <ActionIcon action="edit" />
               Edit
             </button>
-          </>
+          </div>
         )}
         {mode === "view" && role.id && (
-          <RoleMembers key={role.id} roleId={role.id} />
+          <div key={role.id}>
+            <RoleMembers roleId={role.id} />
+            <RolePermissions roleId={role.id} />
+          </div>
         )}
       </div>
       {mode !== "list" && (

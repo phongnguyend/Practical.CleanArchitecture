@@ -1,6 +1,8 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Contracts.AuditLog.DTOs;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.Infrastructure.Storages;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
 using ClassifiedAds.Modules.Storage.Authorization;
 using ClassifiedAds.Modules.Storage.ConfigurationOptions;
@@ -35,14 +37,14 @@ public class FilesEndpoints
             .WithTags("Files")
             .WithName("Files_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetFiles)
+            .RequirePermission(Permissions.GetFiles)
             .Produces<IEnumerable<FileEntryModel>>(StatusCodes.Status200OK);
 
         builder.MapPost("api/files", Upload)
             .WithTags("Files")
             .WithName("Files_Upload")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UploadFile)
+            .RequirePermission(Permissions.UploadFile)
             .AddEndpointFilter<ModelValidationFilter<UploadFileModel>>()
             .ProducesValidationProblem()
             .DisableAntiforgery()
@@ -52,21 +54,21 @@ public class FilesEndpoints
             .WithTags("Files")
             .WithName("Files_GetById")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetFile)
+            .RequirePermission(Permissions.GetFile)
             .Produces<IEnumerable<FileEntryModel>>(StatusCodes.Status200OK);
 
         builder.MapGet("api/files/{id}/download", Download)
             .WithTags("Files")
             .WithName("Files_Download")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DownloadFile)
+            .RequirePermission(Permissions.DownloadFile)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapPut("api/files/{id}", Put)
             .WithTags("Files")
             .WithName("Files_Put")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UpdateFile)
+            .RequirePermission(Permissions.UpdateFile)
             .AddEndpointFilter<ModelValidationFilter<FileEntryModel>>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status200OK)
@@ -76,14 +78,14 @@ public class FilesEndpoints
             .WithTags("Files")
             .WithName("Files_Delete")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DeleteFile)
+            .RequirePermission(Permissions.DeleteFile)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapGet("api/files/{id}/auditlogs", GetAuditLogs)
             .WithTags("Files")
             .WithName("Files_GetAuditLogs")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetFileAuditLogs)
+            .RequirePermission(Permissions.GetFileAuditLogs)
             .Produces<IEnumerable<AuditLogEntryDTO>>(StatusCodes.Status200OK);
     }
 

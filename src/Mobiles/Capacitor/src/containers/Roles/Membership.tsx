@@ -91,7 +91,7 @@ export function RoleMembers({ roleId }: { roleId: string }) {
     {!busy && !error && members.length === 0 && <p>No users assigned.</p>}
     <ul className="list-group">
       {members.map(user => <li key={user.id} className="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <span style={{ overflowWrap: "anywhere" }}>{user.userName}{user.email && <small className="d-block">{user.email}</small>}</span>
+        <span style={{ overflowWrap: "anywhere" }}>{user.userName}{user.email && user.email !== user.userName && <small className="d-block">{user.email}</small>}</span>
         <button type="button" className="btn btn-outline-danger" disabled={busy} aria-label={`Remove ${user.userName} from role`} onClick={() => void change(user, false)}><ActionIcon action="delete" />Remove</button>
       </li>)}
     </ul>

@@ -1,5 +1,6 @@
 using ClassifiedAds.Application;
-using ClassifiedAds.Services.Product.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.DTOs;
 using ClassifiedAds.Services.Product.Models;
 using ClassifiedAds.Services.Product.Queries;
@@ -20,7 +21,7 @@ public class GetProductAuditLogsRequest
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapGet("api/products/{id}/auditlogs", HandleAsync)
-        .RequireAuthorization(Permissions.GetProductAuditLogs)
+        .RequirePermission(Permissions.GetProductAuditLogs)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("GetProductAuditLogs")
         .Produces<IEnumerable<AuditLogEntryDTO>>(contentType: "application/json")

@@ -1,0 +1,83 @@
+.role-permissions {
+  --line: var(--ui-border, var(--bs-border-color, #dce3ed));
+  --accent: var(--bs-primary, #2456d6);
+  --tint: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+}
+.role-permissions h2 { font-weight: 650; }
+.permission-actions, .permission-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+.permission-actions .btn { display: inline-flex; gap: .4rem; align-items: center; justify-content: center; }
+.permission-tools { margin: 1rem 0; }
+.permission-tools input { flex: 1 1 15rem; max-width: 32rem; min-width: 0; }
+.permission-count {
+  background: var(--tint);
+  padding: .25rem .65rem;
+  border-radius: 2rem;
+  font-size: .85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.permission-grid fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  padding: 0 .6rem .6rem;
+}
+.permission-grid legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0;
+  padding: .9rem .5rem;
+  border-bottom: 1px solid var(--line);
+}
+.permission-grid label {
+  display: flex;
+  clear: both;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.75rem;
+  padding: .4rem .5rem;
+  margin: 0;
+  border-radius: .5rem;
+  font-size: .93rem;
+  cursor: pointer;
+}
+.permission-grid label:has(:checked) { background: var(--tint); font-weight: 600; }
+.permission-grid label:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.permission-grid input[type=checkbox] {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.permission-grid label:focus-within { outline: 2px solid var(--accent); }
+.permission-grid label.fw-semibold { font-size: .85rem; margin: .3rem 0; }
+.permission-footer { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.role-permissions [role=status]:empty { display: none; }
+.role-permissions [role=status] { padding: .75rem; border-radius: .5rem; background: var(--tint); }
+@media (max-width: 575px) {
+  .permission-actions .btn, .permission-tools input { width: 100%; flex: 1 1 100%; }
+  .permission-actions .btn { min-height: 44px; }
+}

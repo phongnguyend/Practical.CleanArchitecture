@@ -7,12 +7,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Protobuf Include="..\..\Contracts\Identity\Protos\user.proto" GrpcServices="Client" Link="Protos\user.proto" />
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-		<PackageReference Include="Grpc.Tools" Version="2.86.0">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />

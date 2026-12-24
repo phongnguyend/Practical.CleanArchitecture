@@ -29,6 +29,9 @@ fun RoleScreen(api: Api) {
         details = { value ->
             RoleDetails(value)
             Membership(api, roleId = value.id)
+            key(value.id) {
+                RolePermissions(api, value.id)
+            }
         },
     )
 }

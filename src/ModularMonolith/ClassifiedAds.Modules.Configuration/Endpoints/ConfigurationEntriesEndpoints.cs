@@ -1,7 +1,8 @@
 using ClassifiedAds.Application;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.CrossCuttingConcerns.Excel;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
-using ClassifiedAds.Modules.Configuration.Authorization;
 using ClassifiedAds.Modules.Configuration.ConfigurationOptions;
 using ClassifiedAds.Modules.Configuration.Entities;
 using ClassifiedAds.Modules.Configuration.Excel;
@@ -33,14 +34,14 @@ public class ConfigurationEntriesEndpoints
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetConfigurationEntries)
+            .RequirePermission(Permissions.GetConfigurationEntries)
             .Produces<IEnumerable<ConfigurationEntryModel>>(StatusCodes.Status200OK);
 
         builder.MapGet("api/configurationgroups/{groupId:guid}/entries/{id}", GetById)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_GetById")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetConfigurationEntry)
+            .RequirePermission(Permissions.GetConfigurationEntry)
             .Produces<ConfigurationEntryModel>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
@@ -48,7 +49,7 @@ public class ConfigurationEntriesEndpoints
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Post")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.AddConfigurationEntry)
+            .RequirePermission(Permissions.AddConfigurationEntry)
             .AddEndpointFilter<ModelValidationFilter<ConfigurationEntryModel>>()
             .ProducesValidationProblem()
             .Produces<ConfigurationEntryModel>(StatusCodes.Status201Created);
@@ -57,7 +58,7 @@ public class ConfigurationEntriesEndpoints
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Put")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UpdateConfigurationEntry)
+            .RequirePermission(Permissions.UpdateConfigurationEntry)
             .AddEndpointFilter<ModelValidationFilter<ConfigurationEntryModel>>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status200OK)
@@ -67,20 +68,20 @@ public class ConfigurationEntriesEndpoints
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_Delete")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DeleteConfigurationEntry)
+            .RequirePermission(Permissions.DeleteConfigurationEntry)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
         builder.MapGet("api/configurationgroups/{groupId:guid}/entries/ExportAsExcel", ExportAsExcel)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_ExportAsExcel")
-            .RequireAuthorization()
+            .RequirePermission(Permissions.GetConfigurationEntries)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapPost("api/configurationgroups/{groupId:guid}/entries/ImportExcel", ImportExcel)
             .WithTags("ConfigurationEntries")
             .WithName("ConfigurationEntries_ImportExcel")
-            .RequireAuthorization()
+            .RequirePermission(Permissions.AddConfigurationEntry)
             .AddEndpointFilter<ModelValidationFilter<UploadFileModel>>()
             .ProducesValidationProblem()
             .DisableAntiforgery()
