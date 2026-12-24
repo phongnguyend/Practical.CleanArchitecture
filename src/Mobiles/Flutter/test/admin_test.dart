@@ -63,7 +63,9 @@ void main() {
     );
     expect(find.text('5 minutes ago'), findsOneWidget);
     expect(find.text('in 2 hours'), findsOneWidget);
-    expect(find.text('Unavailable'), findsNWidgets(2));
+    expect(find.text('Refresh token status'), findsOneWidget);
+    expect(find.text('Available'), findsOneWidget);
+    expect(find.text('Unknown'), findsNWidgets(2));
     await tester.ensureVisible(find.text('Reauthenticate'));
     await tester.tap(find.text('Reauthenticate'));
     expect(requested, isTrue);
@@ -91,6 +93,8 @@ void main() {
     final first = RefreshStatus.start().finish(success: true);
     await show(first);
     expect(find.text('Refreshed'), findsOneWidget);
+    expect(find.text('Not issued'), findsOneWidget);
+    expect(find.text('Refresh token issued'), findsNothing);
     expect(find.text('SignalR'), findsOneWidget);
     expect(find.text('Connected'), findsOneWidget);
     expect(find.textContaining(' ago'), findsNWidgets(2));

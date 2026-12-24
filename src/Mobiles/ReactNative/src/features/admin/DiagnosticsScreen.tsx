@@ -7,7 +7,7 @@ import { timeAgo, timestamp, useRefreshStatus } from "../notifications/refreshSt
 
 function StatusRow({ label, status }: { label: string; status: string }) {
   const s = useStyles();
-  const [backgroundColor, color] = ["Connected", "Refreshed"].includes(status)
+  const [backgroundColor, color] = ["Connected", "Refreshed", "Available"].includes(status)
     ? ["#dcfce7", "#166534"]
     : ["Failed", "Disconnected"].includes(status)
       ? ["#ffe4e6", "#9f1239"]
@@ -33,43 +33,39 @@ export default function DiagnosticsScreen({ signalRStatus, onReauthenticate }: {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+  function timeRow(label: string, at?: number, fallback = "Unknown") {
+    return (
+      <View>
+        <Text style={s.text}>{label}</Text>
+        {at == null ? <Text style={s.muted}>{fallback}</Text> : (
+          <Text style={[s.secondaryButtonText, { paddingVertical: 9 }]} accessibilityRole="button"
+            onPress={() => setSelected(selected === label ? null : label)}>
+            {selected === label ? timestamp(at) : timeAgo(now, at)}
+          </Text>
+        )}
+      </View>
+    );
+  }
   return (
     <>
       <ScreenHeader title="Diagnostics" />
       <Text style={sectionHeading}>Notification refresh</Text>
       <StatusRow label="Last refresh status" status={refresh.status} />
-      {([
-        ["Last refresh started at", refresh.startedAt, "Not yet"],
-        ["Last refresh finished at", refresh.finishedAt, "-"],
-      ] as const).map(([label, at, fallback]) => (
-        <View key={label}>
-          <Text style={s.text}>{label}</Text>
-          <Text style={[s.secondaryButtonText, { paddingVertical: 9 }]} accessibilityRole="button" onPress={at == null ? undefined : () => setSelected(selected === label ? null : label)}>
-            {selected === label && at != null ? timestamp(at) : timeAgo(now, at, fallback)}
-          </Text>
-        </View>
-      ))}
+      {timeRow("Last refresh started", refresh.startedAt, "Not yet")}
+      {timeRow("Last refresh finished", refresh.finishedAt, "-")}
       <Text style={s.muted}>Tap a time for UTC</Text>
       <Text style={sectionHeading}>SignalR</Text>
       <StatusRow label="Connection status" status={signalRStatus} />
       <Text style={sectionHeading}>Authentication</Text>
-      {([
-        ["Access token issued at", tokens.access.issuedAt],
-        ["Access token expires at", tokens.access.expiresAt],
-        ...(tokens.refresh ? [
-          ["Refresh token issued at", tokens.refresh.issuedAt],
-          ["Refresh token expires at", tokens.refresh.expiresAt],
-        ] as const : []),
-      ] as const).map(([label, at]) => (
-        <View key={label}>
-          <Text style={s.text}>{label}</Text>
-          <Text style={[s.secondaryButtonText, { paddingVertical: 9 }]} accessibilityRole="button"
-            onPress={at == null ? undefined : () => setSelected(selected === label ? null : label)}>
-            {selected === label && at != null ? timestamp(at) : timeAgo(now, at, "Unavailable")}
-          </Text>
-        </View>
-      ))}
-      {!tokens.refresh && <Text style={s.text}>Refresh token: Not issued</Text>}
+      {timeRow("Access token issued", tokens.access.issuedAt)}
+      {timeRow("Access token expires", tokens.access.expiresAt)}
+      <StatusRow label="Refresh token status" status={tokens.refresh ? "Available" : "Not issued"} />
+      {tokens.refresh && (
+        <>
+          {timeRow("Refresh token issued", tokens.refresh.issuedAt)}
+          {timeRow("Refresh token expires", tokens.refresh.expiresAt)}
+        </>
+      )}
       <Button title="Reauthenticate" icon="Sign in" variant="primary" onPress={onReauthenticate} />
     </>
   );

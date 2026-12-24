@@ -39,22 +39,22 @@ fun DiagnosticsScreen(model: WorkspaceViewModel, reauthenticate: () -> Unit) {
     HorizontalDivider()
     Text("Notification refresh", style = MaterialTheme.typography.titleMedium)
     DiagnosticRow("Last refresh status", refresh.status)
-    RefreshTime("Last refresh started at", refresh.startedAt, now, "Not yet")
-    RefreshTime("Last refresh finished at", refresh.finishedAt, now, "-")
+    RefreshTime("Last refresh started", refresh.startedAt, now, "Not yet")
+    RefreshTime("Last refresh finished", refresh.finishedAt, now, "-")
     Text("Tap a time for UTC", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider()
     Text("SignalR", style = MaterialTheme.typography.titleMedium)
     DiagnosticRow("Connection status", model.notificationStatus)
     HorizontalDivider()
     Text("Authentication", style = MaterialTheme.typography.titleMedium)
-    for (isRefresh in listOf(false, true)) {
-        if (isRefresh && !model.session.hasRefreshToken) {
-            Text("Refresh token: Not issued")
-            continue
-        }
-        val name = if (isRefresh) "Refresh" else "Access"
-        RefreshTime("$name token issued at", model.session.tokenTime(isRefresh, "iat"), now, "Unavailable")
-        RefreshTime("$name token expires at", model.session.tokenTime(isRefresh, "exp"), now, "Unavailable")
+    val session = model.session
+    RefreshTime("Access token issued", session.tokenTime(false, "iat"), now, "Unknown")
+    RefreshTime("Access token expires", session.tokenTime(false, "exp"), now, "Unknown")
+    val hasRefreshToken = session.hasRefreshToken
+    DiagnosticRow("Refresh token status", if (hasRefreshToken) "Available" else "Not issued")
+    if (hasRefreshToken) {
+        RefreshTime("Refresh token issued", session.tokenTime(true, "iat"), now, "Unknown")
+        RefreshTime("Refresh token expires", session.tokenTime(true, "exp"), now, "Unknown")
     }
     Button(onClick = reauthenticate, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) {
         ActionLabel("Reauthenticate")
@@ -64,7 +64,7 @@ fun DiagnosticsScreen(model: WorkspaceViewModel, reauthenticate: () -> Unit) {
 @Composable
 private fun DiagnosticRow(label: String, status: String) {
     val (background, foreground) = when (status) {
-        "Connected", "Refreshed" -> Color(0xFFDCFCE7) to Color(0xFF166534)
+        "Connected", "Refreshed", "Available" -> Color(0xFFDCFCE7) to Color(0xFF166534)
         "Failed", "Disconnected" -> Color(0xFFFFE4E6) to Color(0xFF9F1239)
         else -> Color(0xFFFEF3C7) to Color(0xFF92400E)
     }

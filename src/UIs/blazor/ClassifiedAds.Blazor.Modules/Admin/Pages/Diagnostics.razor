@@ -13,9 +13,9 @@
         <dl>
             <dt>Last refresh status</dt>
             <dd data-status="@Refresh.Status" role="status">@Refresh.Status</dd>
-            <dt>Last refresh started at</dt>
+            <dt>Last refresh started</dt>
             <dd title="@NotificationRefreshStatus.Timestamp(Refresh.StartedAt)">@(NotificationRefreshStatus.TimeAgo(Refresh.StartedAt))</dd>
-            <dt>Last refresh finished at</dt>
+            <dt>Last refresh finished</dt>
             <dd title="@NotificationRefreshStatus.Timestamp(Refresh.FinishedAt)">@(NotificationRefreshStatus.TimeAgo(Refresh.FinishedAt, "-"))</dd>
         </dl>
     </section>
@@ -29,15 +29,18 @@
     <section aria-label="Authentication" class="diagnostic-section">
         <h2 class="h5">Authentication</h2>
         <dl>
-            @foreach (var row in Rows())
+            <dt>Access token issued</dt>
+            <dd title="@NotificationRefreshStatus.Timestamp(_access.IssuedAt)">@NotificationRefreshStatus.TimeAgo(_access.IssuedAt, "Unknown")</dd>
+            <dt>Access token expires</dt>
+            <dd title="@NotificationRefreshStatus.Timestamp(_access.ExpiresAt)">@NotificationRefreshStatus.TimeAgo(_access.ExpiresAt, "Unknown")</dd>
+            <dt>Refresh token status</dt>
+            <dd>@(_refreshToken != null ? "Available" : Tokens.AttachTokenAutomatically ? "Not exposed" : "Not issued")</dd>
+            @if (_refreshToken != null)
             {
-                <dt>@row.Label</dt>
-                <dd title="@NotificationRefreshStatus.Timestamp(row.At)">@NotificationRefreshStatus.TimeAgo(row.At, "Unavailable")</dd>
-            }
-            @if (_refreshToken == null)
-            {
-                <dt>Refresh token</dt>
-                <dd>@(Tokens.AttachTokenAutomatically ? "Not exposed" : "Not issued")</dd>
+                <dt>Refresh token issued</dt>
+                <dd title="@NotificationRefreshStatus.Timestamp(_refreshToken.IssuedAt)">@NotificationRefreshStatus.TimeAgo(_refreshToken.IssuedAt, "Unknown")</dd>
+                <dt>Refresh token expires</dt>
+                <dd title="@NotificationRefreshStatus.Timestamp(_refreshToken.ExpiresAt)">@NotificationRefreshStatus.TimeAgo(_refreshToken.ExpiresAt, "Unknown")</dd>
             }
         </dl>
         <button type="button" class="btn btn-primary" @onclick="() => Tokens.Reauthenticate(Navigation)">Reauthenticate</button>
@@ -50,17 +53,6 @@
     private System.Threading.Timer _timer;
     private TokenDates _access = new(null, null);
     private TokenDates _refreshToken;
-
-    private IEnumerable<(string Label, DateTime? At)> Rows()
-    {
-        yield return ("Access token issued at", _access.IssuedAt);
-        yield return ("Access token expires at", _access.ExpiresAt);
-        if (_refreshToken != null)
-        {
-            yield return ("Refresh token issued at", _refreshToken.IssuedAt);
-            yield return ("Refresh token expires at", _refreshToken.ExpiresAt);
-        }
-    }
 
     protected override Task OnInitializedAsync() => UpdateTokenDates();
 

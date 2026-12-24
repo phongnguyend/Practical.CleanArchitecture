@@ -49,8 +49,11 @@ test("Diagnostics shows only the latest refresh attempt", async () => {
   resetRefreshStatus();
   await render(<AdminFlow />);
   await press("Diagnostics");
-  expect(screen.getByText("Access token issued at")).toBeTruthy();
-  expect(screen.getByText("Access token expires at")).toBeTruthy();
+  expect(screen.getByText("Access token issued")).toBeTruthy();
+  expect(screen.getByText("Access token expires")).toBeTruthy();
+  expect(screen.getByText("Refresh token status")).toBeTruthy();
+  expect(screen.getByText("Not issued")).toBeTruthy();
+  expect(screen.queryByText("Refresh token issued")).toBeNull();
   await press("Reauthenticate");
   expect(reauthenticate).toHaveBeenCalledTimes(1);
   expect(screen.getByText("SignalR")).toBeTruthy();
