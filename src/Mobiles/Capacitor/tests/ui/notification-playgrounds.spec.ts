@@ -79,9 +79,11 @@ for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as c
       expect(payload?.recipient).toBe(channel === "email" ? "recipient@example.com" : "+15551234567");
     }
     await page.getByRole("button", { name: inApp ? "Refresh messages" : "Refresh queue" }).click();
-    await expect(page.locator("article").filter({ hasText: "Message" })).toBeVisible();
+    const message = page.getByRole("main").getByRole("article").filter({ has: page.getByText("Message", { exact: true }) });
+    await expect(message).toBeVisible();
+    await expect(page.getByRole("article", { name: "Error", exact: true })).toHaveCount(0);
     if (inApp) {
-      await expect(page.locator("article")).toContainText("Unread");
+      await expect(message).toContainText("Unread");
       await expect(page.getByText(/Provider:|Attempts:|Registered devices/)).toHaveCount(0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -1,5 +1,5 @@
 import { toast } from "../../components/Toast/toast";
-import type { AxiosInstance } from "axios";
+import { isCancel, type AxiosInstance } from "axios";
 import { getAccessToken, reportUnauthorized } from "./authService";
 export default function addAuthInterceptors(client: AxiosInstance) {
   client.interceptors.request.use(async (config) => {
@@ -14,7 +14,7 @@ export default function addAuthInterceptors(client: AxiosInstance) {
     (error) => {
       if (error.response?.status === 401) {
         void reportUnauthorized(error.config.headers.Authorization);
-      } else {
+      } else if (!isCancel(error)) {
         toast.error("Request failed. Please try again.");
       }
       return Promise.reject(error);

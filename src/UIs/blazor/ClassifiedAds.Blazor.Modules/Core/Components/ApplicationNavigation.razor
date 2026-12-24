@@ -1,12 +1,17 @@
+@using ClassifiedAds.Blazor.Modules.Notifications
+
 <nav aria-label="Main navigation" class="application-nav">
     <div class="application-header">
         <a class="navbar-brand" href="/">@Title</a>
         <div class="application-utilities">@Authentication<AuthorizeView><Authorized><NotificationBell /></Authorized></AuthorizeView><ThemeSwitcher /></div>
     </div>
     <ul class="nav nav-tabs application-tabs">
-        @foreach (var item in Items.Where(item => Access.CanOpen(item.Path)))
+        @if (!Access.Loading)
         {
-            <li class="nav-item"><NavLink class="nav-link" href="@item.Path"><ActionIcon Name="@item.Icon" /> @item.Label</NavLink></li>
+            @foreach (var item in Items.Where(item => Access.CanOpen(item.Path)))
+            {
+                <li class="nav-item"><NavLink class="nav-link" href="@item.Path"><ActionIcon Name="@item.Icon" /> @item.Label</NavLink></li>
+            }
         }
     </ul>
 </nav>
