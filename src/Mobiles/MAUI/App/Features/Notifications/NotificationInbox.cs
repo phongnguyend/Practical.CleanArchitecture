@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace ClassifiedAds.Mobile.Features.Notifications;
 
-public sealed class PushInbox : ContentView
+public sealed class NotificationInbox : ContentView
 {
     private readonly AppServices services;
     private readonly Func<Task> changed;
@@ -11,7 +11,7 @@ public sealed class PushInbox : ContentView
     private int page = 1;
     private bool busy;
 
-    public PushInbox(AppServices services, Func<Task> changed)
+    public NotificationInbox(AppServices services, Func<Task> changed)
     {
         this.services = services;
         this.changed = changed;
@@ -63,28 +63,28 @@ public sealed class PushInbox : ContentView
             await changed();
             var items = result.GetProperty("items");
             content.Add(Ui.Text("Saved messages", true));
-            foreach (var item in items.EnumerateArray())
+            foreach (var day in MessageDate.GroupByDay(items))
             {
-                var id = item.GetProperty("id").GetString();
-                var card = Ui.Stack(Ui.Text(item.GetProperty("title").GetString() ?? "", true), Ui.Text(item.GetProperty("body").GetString() ?? ""));
-                card.Add(Ui.Text(item.GetProperty("createdAt").GetDateTime().ToLocalTime().ToString("g") + (item.GetProperty("readAt").ValueKind == JsonValueKind.Null ? " / Unread" : " / Read")));
-                var markRead = Ui.Button("Mark as read", "view", async () =>
+                content.Add(MessageDate.Header(day.Key, day.Count()));
+                foreach (var (item, created) in day)
                 {
-                    await services.Api.Write($"notifications/inbox/{id}/read", HttpMethod.Put);
-                    await Refresh();
-                });
-                var panel = Ui.Card(card);
-                if (item.GetProperty("readAt").ValueKind == JsonValueKind.Null)
-                {
-                    panel.Stroke = Ui.Primary;
-                }
-                else
-                {
-                    markRead.IsEnabled = false;
-                }
+                    var unread = item.GetProperty("readAt").ValueKind == JsonValueKind.Null;
+                    var card = Ui.Stack(Ui.Text(item.GetProperty("title").GetString() ?? "", true), Ui.Text(item.GetProperty("body").GetString() ?? ""));
+                    card.Add(Ui.Text(created.ToString("t") + (unread ? " / Unread" : " / Read")));
+                    var panel = Ui.Card(card);
+                    if (unread)
+                    {
+                        panel.SetAppThemeColor(VisualElement.BackgroundColorProperty, Color.FromArgb("#e9efff"), Color.FromArgb("#243759"));
+                        var id = item.GetProperty("id").GetString();
+                        card.Add(Ui.Button("Mark as read", "view", async () =>
+                        {
+                            await services.Api.Write($"notifications/inbox/{id}/read", HttpMethod.Put);
+                            await Refresh();
+                        }));
+                    }
 
-                card.Add(markRead);
-                content.Add(panel);
+                    content.Add(panel);
+                }
             }
 
             if (items.GetArrayLength() == 0)

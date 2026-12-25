@@ -329,11 +329,11 @@ public sealed class WorkspacePage : ContentPage
         var section = await services.Push.Consume();
         if (section != null && services.SignedIn)
         {
-            await ShowPushInbox();
+            await ShowNotificationInbox();
         }
     }
 
-    private Task ShowPushInbox()
+    private Task ShowNotificationInbox()
     {
         Notifications();
         return Task.CompletedTask;
@@ -761,7 +761,7 @@ public sealed class WorkspacePage : ContentPage
         SelectNavigation("Notifications");
         body.Content = new ScrollView
         {
-            Content = new PushInbox(services, () => RefreshUnread())
+            Content = new NotificationInbox(services, () => RefreshUnread())
         };
     }
 

@@ -49,8 +49,17 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         click("Mark as read");
         scrollToHeader("Refresh inbox");
         waitFor("Read status has been refreshed", () -> button("Refresh inbox").isEnabled());
-        scrollToText("Mark as read");
-        assertFalse("The inbox message is marked read", button("Mark as read").isEnabled());
+        scrollToText(title);
+        waitFor("The newest inbox message is marked read", () -> {
+            Pattern status = Pattern.compile("(?s).* / (Unread|Read).*");
+            UiObject2 first = java.util.stream.Stream.concat(
+                    device.findObjects(By.text(status).pkg(packageName)).stream(),
+                    device.findObjects(By.desc(status).pkg(packageName)).stream())
+                .min(Comparator.comparingInt(node -> node.getVisibleBounds().top)).orElse(null);
+            return first != null && contains(title)
+                && (String.valueOf(first.getText()).contains(" / Read")
+                    || String.valueOf(first.getContentDescription()).contains(" / Read"));
+        });
         assertFalse("Marking read does not navigate to another feature", contains("Recent messages"));
         capture("notification-inbox-read");
     }
@@ -190,6 +199,6 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         assertNull("The saved inbox has no local clear action", find("Clear notifications"));
         assertFalse("No second history underneath the inbox", contains("Live messages appear here"));
         assertFalse("Only the saved inbox reports an empty state", contains("No notifications yet"));
-        capture("push-inbox");
+        capture("notification-inbox");
     }
 }

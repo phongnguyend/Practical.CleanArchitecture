@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+test.use({ timezoneId: "Asia/Bangkok", locale: "en-US" });
+
 for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as const) {
   test(`${channel} playground validates, saves, and fits a narrow screen`, async ({ page }) => {
     const pageErrors: string[] = [];
@@ -23,7 +25,11 @@ for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as c
       if (path === endpoint) {
         if (route.request().method() === "POST") {
           payload = route.request().postDataJSON();
-          items.push({ id: "queued", title: payload!.title || payload!.subject || "SMS", body: payload!.body, recipient: payload!.recipient, status: inApp ? "Unread" : "Pending", attempts: 0, createdAt: "2026-01-01T12:00:00Z", pending: 0, completed: 0, failed: 0 });
+          items.push({ id: "queued", title: payload!.title || payload!.subject || "SMS", body: payload!.body, recipient: payload!.recipient, status: inApp ? "Unread" : "Pending", attempts: 0, createdAt: "2026-01-02T01:00:00+07:00", pending: 0, completed: 0, failed: 0 });
+          items.push(
+            { ...items[0], id: "same-day", body: "Just after midnight", createdAt: "2026-01-01T17:00:00" },
+            { ...items[0], id: "previous-day", body: "Before midnight", createdAt: "2026-01-01T16:59:59Z" },
+          );
           await route.fulfill({ status: inApp ? 200 : 202, json: { id: "queued" } });
           return;
         }
@@ -81,6 +87,11 @@ for (const channel of ["mobile-push", "web-push", "in-app", "email", "sms"] as c
     await page.getByRole("button", { name: inApp ? "Refresh messages" : "Refresh queue" }).click();
     const message = page.getByRole("main").getByRole("article").filter({ has: page.getByText("Message", { exact: true }) });
     await expect(message).toBeVisible();
+    await expect(page.locator("main .message-day")).toHaveText(["Jan 2, 2026", "Jan 1, 2026"]);
+    await expect(page.locator("main .message-count")).toHaveText(["2", "1"]);
+    await expect(page.locator("main .message-date, main article")).toHaveText([
+      /Jan 2, 2026/, /Message/, /Just after midnight/, /Jan 1, 2026/, /Before midnight/,
+    ]);
     await expect(page.getByRole("article", { name: "Error", exact: true })).toHaveCount(0);
     if (inApp) {
       await expect(message).toContainText("Unread");

@@ -1,3 +1,4 @@
+using ClassifiedAds.Mobile.Features.Notifications;
 using ClassifiedAds.Mobile.Shared;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -172,26 +173,36 @@ public sealed class NotificationPlayground : ContentView
             history.Add(Ui.Card(Ui.Text(InApp ? "No notifications yet." : "No queued messages yet.")));
         }
 
-        foreach (var item in items.EnumerateArray())
+        foreach (var day in MessageDate.GroupByDay(items))
         {
-            var details = Ui.Stack();
-            var title = item.GetProperty("title").GetString();
-            if (!string.IsNullOrWhiteSpace(title))
+            history.Add(MessageDate.Header(day.Key, day.Count()));
+            foreach (var (item, created) in day)
             {
-                details.Add(Ui.Text(title, true));
-            }
+                var details = Ui.Stack();
+                var title = item.GetProperty("title").GetString();
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    details.Add(Ui.Text(title, true));
+                }
 
-            if (!_forSelf)
-            {
-                details.Add(Ui.Text($"To: {item.GetProperty("recipient")}"));
-            }
+                if (!_forSelf)
+                {
+                    details.Add(Ui.Text($"To: {item.GetProperty("recipient")}"));
+                }
 
-            details.Add(Ui.Text(item.GetProperty("body").GetString() ?? ""));
-            var summary = InApp ? item.GetProperty("status").GetString() ?? ""
-                : _forSelf ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}"
-                : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}";
-            details.Add(Ui.Text(summary));
-            history.Add(Ui.Card(details));
+                details.Add(Ui.Text(item.GetProperty("body").GetString() ?? ""));
+                var summary = InApp ? item.GetProperty("status").GetString() ?? ""
+                    : _forSelf ? $"Pending: {item.GetProperty("pending")} / Completed: {item.GetProperty("completed")} / Failed: {item.GetProperty("failed")}"
+                    : $"{item.GetProperty("status")} / Attempts: {item.GetProperty("attempts")}";
+                details.Add(Ui.Text($"{summary} / {created:t}"));
+                var panel = Ui.Card(details);
+                if (InApp && item.GetProperty("status").GetString() == "Unread")
+                {
+                    panel.SetAppThemeColor(VisualElement.BackgroundColorProperty, Color.FromArgb("#e9efff"), Color.FromArgb("#243759"));
+                }
+
+                history.Add(panel);
+            }
         }
     }
 }

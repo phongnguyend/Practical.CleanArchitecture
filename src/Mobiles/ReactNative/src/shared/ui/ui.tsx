@@ -211,6 +211,7 @@ const makeStyles = (dark: boolean) =>
       justifyContent: "center",
     },
     selected: { backgroundColor: "#4f46e5" },
+    unreadMessage: { backgroundColor: dark ? "#243759" : "#e9efff" },
     card: {
       padding: 16,
       borderRadius: 18,

@@ -1,7 +1,10 @@
 @using ClassifiedAds.Blazor.Modules.Admin.Services
+@using ClassifiedAds.Blazor.Modules.Notifications
+@using System.Linq
 @using System.Text.Json
 @using System.Text.RegularExpressions
-@inject ClassifiedAds.Blazor.Modules.Notifications.NotificationInboxState InboxState
+@inject IJSRuntime JS
+@inject NotificationInboxState InboxState
 @inject NotificationPlaygroundService Service
 
 <div class="notification-playground">
@@ -54,19 +57,28 @@
     @if (Loaded)
     {
         <div class="queue-history">
-            @foreach (var item in Queue.GetProperty("items").EnumerateArray())
+            @foreach (var group in _items.GroupBy(item => item.Day))
             {
-                <article @key="@(item.GetProperty("id").GetString())">
-                    <h3 class="h5">@Text(item, "title")</h3>
-                    @if (!ForSelf)
-                    {
-                        <p>To: @Text(item, "recipient")</p>
-                    }
-                    <p class="message-body">@Text(item, "body")</p>
-                    <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @Text(item, "createdAt")</p>
-                </article>
+                <h3 class="message-date">
+                    <strong>@group.First().Label</strong>
+                    <span class="message-day">@group.Key</span>
+                    <span class="message-count" aria-label="@group.Count() messages on this page">@group.Count()</span>
+                </h3>
+                @foreach (var message in group)
+                {
+                    var item = message.Item;
+                    <article class="@(InApp && Text(item, "status") == "Unread" ? "is-unread" : null)" @key="@(item.GetProperty("id").GetString())">
+                        <h3 class="h5">@Text(item, "title")</h3>
+                        @if (!ForSelf)
+                        {
+                            <p>To: @Text(item, "recipient")</p>
+                        }
+                        <p class="message-body">@Text(item, "body")</p>
+                        <p>@(InApp ? Text(item, "status") : Push ? $"Pending: {Text(item, "pending")} / Completed: {Text(item, "completed")} / Failed: {Text(item, "failed")}" : $"{Text(item, "status")} / Attempts: {Text(item, "attempts")}") / @message.Time</p>
+                    </article>
+                }
             }
-            @if (Queue.GetProperty("items").GetArrayLength() == 0)
+            @if (_items.Length == 0)
             {
                 <p>@(InApp ? "No notifications yet." : "No queued messages yet.")</p>
             }
@@ -94,6 +106,7 @@
 
 
     private JsonElement Queue;
+    private DatedMessage[] _items = [];
     private bool Loaded;
     private bool Busy;
     private string From = "";
@@ -121,6 +134,7 @@
         try
         {
             Queue = await Service.LoadAsync(Channel);
+            _items = await DatedMessage.FormatAsync(JS, Queue.GetProperty("items"));
             Loaded = true;
             Error = "";
         }

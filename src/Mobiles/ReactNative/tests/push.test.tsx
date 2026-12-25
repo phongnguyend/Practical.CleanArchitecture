@@ -5,7 +5,7 @@ import { sessionUnlocked } from "../src/core/auth/session";
 import { Platform } from "react-native";
 import { beforeEach, expect, jest, test } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import PushInbox from "../src/features/notifications/PushInbox";
+import NotificationInbox from "../src/features/notifications/NotificationInbox";
 import { api } from "../src/core/network/api";
 import { enablePush, initializePush, pushTarget, syncPush, acknowledgePushOpen } from "../src/core/notifications/push";
 
@@ -37,7 +37,7 @@ test("notification routes reject malformed IDs and external destinations", () =>
 });
 
 test("inbox explains disabled configuration and keeps refresh available", async () => {
-  await render(<PushInbox onChanged={jest.fn()} />);
+  await render(<NotificationInbox onChanged={jest.fn()} />);
   await waitFor(() => expect(api).toHaveBeenCalledWith("notifications/inbox?page=1"));
   expect(screen.getByText("No saved notifications yet.")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Enable notifications" })).toBeDisabled();
@@ -48,7 +48,7 @@ test("inbox pagination loads pages and disables navigation at both ends", async 
   jest.mocked(api).mockImplementation(async (path) => path === "notifications/status"
     ? { enabled: false, allowTestMessages: false }
     : { items: [], total: 21 });
-  await render(<PushInbox onChanged={jest.fn()} />);
+  await render(<NotificationInbox onChanged={jest.fn()} />);
   await screen.findByText("Page 1 | 21 notifications");
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   await fireEvent.press(screen.getByRole("button", { name: "Next" }));

@@ -40,7 +40,7 @@ import RoleScreen from "../roles/RoleScreen";
 import UserScreen from "../users/UserScreen";
 import { recordRefresh, resetRefreshStatus } from "../notifications/refreshStatus";
 import AdminScreen, { type AdminPage } from "../admin/AdminScreen";
-import PushInbox from "../notifications/PushInbox";
+import NotificationInbox from "../notifications/NotificationInbox";
 import { initializePush, syncPush, consumePush } from "../../core/notifications/push";
 const unreadCountIntervalMs = 30_000;
 
@@ -318,7 +318,7 @@ function Workspace({
       case "notifications":
         return (
           <>
-            <PushInbox onChanged={() => void refreshCount()} />
+            <NotificationInbox onChanged={() => void refreshCount()} />
           </>
         );
       default:

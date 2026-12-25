@@ -3,6 +3,7 @@ import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
+import '../notifications/message_dates.dart';
 
 class NotificationPlayground extends StatefulWidget {
   const NotificationPlayground({
@@ -214,32 +215,45 @@ class _NotificationPlaygroundState extends State<NotificationPlayground> {
       Text('Recent messages', style: Theme.of(context).textTheme.titleMedium),
       if (info != null && (info!['items'] as List).isEmpty)
         Text(inApp ? 'No notifications yet.' : 'No queued messages yet.'),
-      for (final item in info?['items'] ?? [])
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                if ((item['title'] as String?)?.isNotEmpty == true)
+      for (final day in messagesByDate(
+        context,
+        info?['items'] ?? [],
+      ).entries) ...[
+        MessageDateHeader(day.key, day.value.length),
+        for (final item in day.value)
+          Card(
+            color: inApp
+                ? messageBackground(context, item['status'] == 'Unread')
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  if ((item['title'] as String?)?.isNotEmpty == true)
+                    Text(
+                      item['title'],
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  if (!forSelf) Text('To: ${item["recipient"]}'),
+                  Text(item['body']),
                   Text(
-                    item['title'],
-                    style: Theme.of(context).textTheme.titleMedium,
+                    item['localTime'],
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                if (!forSelf) Text('To: ${item["recipient"]}'),
-                Text(item['body']),
-                Text(
-                  inApp
-                      ? item['status']
-                      : forSelf
-                      ? 'Pending: ${item["pending"]} / Completed: ${item["completed"]} / Failed: ${item["failed"]}'
-                      : '${item["status"]} / Attempts: ${item["attempts"]}',
-                ),
-              ],
+                  Text(
+                    inApp
+                        ? item['status']
+                        : forSelf
+                        ? 'Pending: ${item["pending"]} / Completed: ${item["completed"]} / Failed: ${item["failed"]}'
+                        : '${item["status"]} / Attempts: ${item["attempts"]}',
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+      ],
     ],
   );
 }

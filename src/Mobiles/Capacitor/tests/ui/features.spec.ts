@@ -229,7 +229,12 @@ test("inbox read state updates the footer unread badge", async ({ page }) => {
     } else if (path.endsWith("/unread-count")) {
       await route.fulfill({ json: { unreadCount: readAt ? 0 : 1 } });
     } else if (path.endsWith("/inbox")) {
-      await route.fulfill({ json: { items: [{ id: "inbox-record", title: "Shared inbox message", body: "Independent of delivery records", createdAt: "2026-12-08T00:00:00Z", readAt }], total: 1, unreadCount: readAt ? 0 : 1 } });
+      const items = [
+        { id: "inbox-record", title: "Shared inbox message", body: "Independent of delivery records", createdAt: "2026-12-08T00:00:00Z", readAt },
+        { id: "second", title: "Same day", body: "Second message", createdAt: "2026-12-08T00:00:00Z", readAt: "2026-12-08T01:00:00Z" },
+        { id: "older", title: "Earlier day", body: "Old message", createdAt: "2026-12-07T00:00:00Z", readAt: "2026-12-08T01:00:00Z" },
+      ];
+      await route.fulfill({ json: { items, total: items.length, unreadCount: readAt ? 0 : 1 } });
     } else {
       await route.fulfill({ json: { enabled: false, allowTestMessages: false } });
     }
@@ -242,10 +247,25 @@ test("inbox read state updates the footer unread badge", async ({ page }) => {
   await expect(page.getByText(/^(Connected|Connecting|Reconnecting|Disconnected)$/)).toHaveCount(0);
   const message = page.getByRole("article").filter({ hasText: "Shared inbox message" });
   const markRead = message.getByRole("button", { name: "Mark as read", exact: true });
-  await expect(message.getByText("Unread", { exact: true })).toBeVisible();
+  await expect(message.getByText(/\d.* \/ Unread$/)).toBeVisible();
+  await expect(message.locator(".badge")).toHaveCount(0);
+  const other = page.getByRole("article").filter({ hasText: "Same day" });
+  await expect(other.getByRole("button", { name: "Mark as read" })).toHaveCount(0);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(mode => document.documentElement.setAttribute("data-bs-theme", mode), theme);
+    const readColor = await other.evaluate(node => getComputedStyle(node).backgroundColor);
+    await expect(message).not.toHaveCSS("background-color", readColor);
+    const border = await other.evaluate(node => getComputedStyle(node).borderColor);
+    await expect(message).toHaveCSS("border-color", border);
+  }
   await markRead.click();
-  await expect(message.getByText(/\bRead$/)).toBeVisible();
-  await expect(markRead).toBeDisabled();
+  await expect(message.getByText(/\d.* \/ Read$/)).toBeVisible();
+  await expect(markRead).toHaveCount(0);
+  await expect(message).toHaveCSS("background-color", await other.evaluate(node => getComputedStyle(node).backgroundColor));
+  await expect(page.locator("main .message-date")).toHaveCount(2);
+  await expect(page.locator("main .message-date, main article")).toHaveText([
+    /2026/, /Shared inbox message/, /Same day/, /2026/, /Earlier day/,
+  ]);
   await expect(bell.locator(".badge")).toHaveCount(0);
 });
 

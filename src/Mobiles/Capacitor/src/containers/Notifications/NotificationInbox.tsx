@@ -1,10 +1,11 @@
+import { messagesByDate } from "./messagesByDate";
 import ScreenHeader from "../../components/PageHeader/ScreenHeader";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { disablePush, enablePush, InboxMessage, pushApi, pushConfigured } from "../../core/push";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 import Pagination from "../../components/Pagination/Pagination";
 
-export default function PushInbox() {
+export default function NotificationInbox() {
   const [items, setItems] = useState<InboxMessage[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -49,14 +50,25 @@ export default function PushInbox() {
     {!!error && <p role="alert">{error}</p>}
     <h2 className="h6 fw-semibold border-top pt-3 mb-3">Saved messages</h2>
     {!items.length && <p>No saved notifications yet.</p>}
-    {items.map((item) => <article className={"card rounded-4 text-break p-3 mb-3" + (item.readAt ? "" : " border-primary")} key={item.id}>
-      <h3 className="h6 fw-semibold">{item.title}</h3><p style={{ whiteSpace: "pre-wrap" }}>{item.body}</p>
-      <p className="small text-body-secondary">{new Date(item.createdAt).toLocaleString()} {item.readAt ? "Read" : <span className="badge rounded-pill text-bg-primary">Unread</span>}</p>
-      <button className="btn btn-secondary" disabled={busy || !!item.readAt} onClick={() => void run(async () => {
-        await pushApi(`inbox/${item.id}/read`, "PUT");
-        await refresh();
-      })}><ActionIcon action="view" />Mark as read</button>
-    </article>)}
+    {messagesByDate(items).map(({ day, label, messages }) => (
+      <Fragment key={day}>
+        <h3 className="message-date">
+          {label && <strong>{label}</strong>}
+          <span className="message-day">{day}</span>
+          <span className="message-count" aria-label={messages.length + " messages on this page"}>{messages.length}</span>
+        </h3>
+        {messages.map((item) => <article className={"card rounded-4 text-break p-3 mb-3 message-card" + (item.readAt ? "" : " is-unread")} key={item.id}>
+          <h3 className="h6 fw-semibold">{item.title}</h3><p style={{ whiteSpace: "pre-wrap" }}>{item.body}</p>
+          <p className="small text-body-secondary">{item.localTime} / {item.readAt ? "Read" : "Unread"}</p>
+          {!item.readAt && (
+            <button className="btn btn-secondary" disabled={busy} onClick={() => void run(async () => {
+              await pushApi(`inbox/${item.id}/read`, "PUT");
+              await refresh();
+            })}><ActionIcon action="view" />Mark as read</button>
+          )}
+        </article>)}
+      </Fragment>
+    ))}
     <Pagination
       currentPage={page}
       totalItems={total}

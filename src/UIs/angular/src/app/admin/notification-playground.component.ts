@@ -1,4 +1,5 @@
-import { Component, Input, OnChanges, signal } from "@angular/core";
+import { messagesByDate } from "../notifications/messages-by-date";
+import { Component, computed, Input, OnChanges, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
@@ -29,6 +30,7 @@ export class NotificationPlaygroundComponent implements OnChanges {
   subject = "";
   body = "";
   info = signal<{ provider: string; deviceCount?: number; items: QueueItem[] } | null>(null);
+  readonly days = computed(() => messagesByDate(this.info()?.items));
   busy = signal(false);
   error = signal("");
   success = signal("");

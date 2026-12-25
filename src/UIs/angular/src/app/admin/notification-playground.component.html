@@ -24,8 +24,15 @@
     <h2>Recent messages</h2>
     @if (info()?.items?.length === 0) { <p>{{ inApp ? 'No notifications yet.' : 'No queued messages yet.' }}</p> }
     <div class="d-grid gap-3">
-      @for (item of info()?.items; track item.id) {
-        <article><h3 class="h5">{{ item.title }}</h3>@if (!forSelf) { <p>To: {{ item.recipient }}</p> }<p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0">@if (inApp) { {{ item.status }} } @else if (forSelf) { Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }} } @else { {{ item.status }} / Attempts: {{ item.attempts }} } / {{ item.createdAt | date:'medium' }}</p></article>
+      @for (group of days(); track group.day) {
+        <h3 class="message-date">
+          <strong>{{ group.label }}</strong>
+          <span class="message-day">{{ group.day }}</span>
+          <span class="message-count" aria-label="{{ group.messages.length }} messages on this page">{{ group.messages.length }}</span>
+        </h3>
+        @for (item of group.messages; track item.id) {
+          <article [class.is-unread]="inApp && item.status === 'Unread'"><h3 class="h5">{{ item.title }}</h3>@if (!forSelf) { <p>To: {{ item.recipient }}</p> }<p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0">@if (inApp) { {{ item.status }} } @else if (forSelf) { Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }} } @else { {{ item.status }} / Attempts: {{ item.attempts }} } / {{ item.localTime }}</p></article>
+        }
       }
     </div>
   </div>

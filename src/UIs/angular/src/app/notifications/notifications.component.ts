@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from "@angular/core";
+import { messagesByDate } from "./messages-by-date";
+import { Component, computed, OnInit, inject, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ActionIconComponent } from "../shared/action-icon.component";
 import { BrowserNotificationsComponent } from "./browser-notifications.component";
@@ -18,17 +19,24 @@ import { NotificationsService, Inbox } from "./notifications.service";
       <div class="inbox-summary"><h2>Saved messages</h2><p>{{inbox().unreadCount}} unread notifications</p></div>
       @if (error()) { <p role="alert" class="text-danger">{{error()}}</p> }
       @if (!busy() && !error() && !inbox().items.length) { <p class="inbox-empty">No saved notifications yet.</p> }
-      @for (item of inbox().items; track item.id) {
-        <article>
-          <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">{{item.title}}</h2>@if (!item.readAt) { <span class="badge bg-primary">Unread</span> }</div>
-          <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">{{item.body}}</p>
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <time class="text-body-secondary" [attr.datetime]="item.createdAt">{{item.createdAt | date:'medium'}}</time>
-            @if (item.readAt) { <span>Read</span> } @else {
-              <button class="btn btn-outline-primary" [disabled]="busy()" (click)="markRead(item.id)"><app-action-icon action="view" />Mark as read</button>
-            }
-          </div>
-        </article>
+      @for (group of days(); track group.day) {
+        <h3 class="message-date">
+          <strong>{{ group.label }}</strong>
+          <span class="message-day">{{ group.day }}</span>
+          <span class="message-count" aria-label="{{ group.messages.length }} messages on this page">{{ group.messages.length }}</span>
+        </h3>
+        @for (item of group.messages; track item.id) {
+          <article [class.is-unread]="!item.readAt">
+            <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">{{item.title}}</h2>@if (!item.readAt) { <span class="badge bg-primary">Unread</span> }</div>
+            <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">{{item.body}}</p>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <time class="text-body-secondary" [attr.datetime]="item.createdAt">{{item.localTime}}</time>
+              @if (item.readAt) { <span>Read</span> } @else {
+                <button class="btn btn-outline-primary" [disabled]="busy()" (click)="markRead(item.id)"><app-action-icon action="view" />Mark as read</button>
+              }
+            </div>
+          </article>
+        }
       }
       <div class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Notification pagination">
         <button class="btn btn-outline-secondary" [disabled]="busy() || page === 1" (click)="changePage(-1)">Previous</button>
@@ -41,6 +49,7 @@ import { NotificationsService, Inbox } from "./notifications.service";
 export class NotificationsComponent implements OnInit {
   private readonly service = inject(NotificationsService);
   readonly inbox = signal<Inbox>({ items: [], total: 0, unreadCount: 0 });
+  readonly days = computed(() => messagesByDate(this.inbox().items));
   readonly busy = signal(false);
   readonly error = signal("");
   page = 1;

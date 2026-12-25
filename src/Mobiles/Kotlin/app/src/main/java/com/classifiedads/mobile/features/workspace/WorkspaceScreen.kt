@@ -2,7 +2,7 @@ package com.classifiedads.mobile.features.workspace
 
 import com.classifiedads.mobile.core.auth.PermissionKeys
 import com.classifiedads.mobile.features.admin.AdminScreen
-import com.classifiedads.mobile.features.notifications.PushInbox
+import com.classifiedads.mobile.features.notifications.NotificationInbox
 
 import com.classifiedads.mobile.shared.ui.LocalFloatingActionsVisible
 import com.classifiedads.mobile.shared.ui.LocalScrollSpace
@@ -360,7 +360,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                             "configurationgroups" -> ConfigurationEntryScreen(model.api)
                                             "auditlogentries" -> AuditLogsScreen(model.api)
                                             "notifications" -> {
-                                                PushInbox(model)
+                                                NotificationInbox(model)
                                             }
                                             else -> {
                                                 HomeInfo()

@@ -1,10 +1,10 @@
-import PushInbox from "./PushInbox";
+import NotificationInbox from "./NotificationInbox";
 
 export default function Notifications() {
   return (
     <section className="card mobile-screen">
       <div className="card-body">
-        <PushInbox />
+        <NotificationInbox />
       </div>
     </section>
   );

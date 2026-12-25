@@ -1,5 +1,5 @@
 import '../../core/services/push_notifications.dart';
-import '../notifications/push_inbox.dart';
+import '../notifications/notification_inbox.dart';
 import '../notifications/refresh_status.dart';
 import '../admin/admin_screen.dart';
 
@@ -345,7 +345,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'notifications' => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PushInbox(
+        NotificationInbox(
           services: widget.services,
           push: push,
           onChanged: () => unawaited(refreshUnread()),

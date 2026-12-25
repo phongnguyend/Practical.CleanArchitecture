@@ -3,11 +3,12 @@ import '../../shared/widgets/screen_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/app_services.dart';
+import 'message_dates.dart';
 import '../../core/services/push_notifications.dart';
 import '../../shared/widgets/pagination.dart';
 
-class PushInbox extends StatefulWidget {
-  const PushInbox({
+class NotificationInbox extends StatefulWidget {
+  const NotificationInbox({
     super.key,
     required this.services,
     required this.push,
@@ -17,10 +18,10 @@ class PushInbox extends StatefulWidget {
   final PushNotifications push;
   final VoidCallback onChanged;
   @override
-  State<PushInbox> createState() => _PushInboxState();
+  State<NotificationInbox> createState() => _NotificationInboxState();
 }
 
-class _PushInboxState extends State<PushInbox> {
+class _NotificationInboxState extends State<NotificationInbox> {
   List<dynamic> items = [];
   int page = 1, total = 0;
   bool busy = false, testing = false;
@@ -117,50 +118,52 @@ class _PushInboxState extends State<PushInbox> {
       Text('Saved messages', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 12),
       if (items.isEmpty) const Text('No saved notifications yet.'),
-      for (final item in items)
-        Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: item['readAt'] == null
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outline,
+      for (final day in messagesByDate(context, items).entries) ...[
+        MessageDateHeader(day.key, day.value.length),
+        for (final item in day.value)
+          Card(
+            color: messageBackground(context, item['readAt'] == null),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    item['title'] as String,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(item['body'] as String),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${item['localTime']} / ${item['readAt'] == null ? 'Unread' : 'Read'}',
+                  ),
+                  if (item['readAt'] == null) ...[
+                    const SizedBox(height: 12),
+                    button(
+                      'Mark as read',
+                      Icons.open_in_new,
+                      () async {
+                        await widget.services.api(
+                          'notifications/inbox/${item['id']}/read',
+                          method: 'PUT',
+                          body: {},
+                        );
+                        await refresh();
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  item['title'] as String,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(item['body'] as String),
-                const SizedBox(height: 8),
-                Text(
-                  '${item['createdAt']} / ${item['readAt'] == null ? 'Unread' : 'Read'}',
-                ),
-                const SizedBox(height: 12),
-                button(
-                  'Mark as read',
-                  Icons.open_in_new,
-                  item['readAt'] != null
-                      ? null
-                      : () async {
-                          await widget.services.api(
-                            'notifications/inbox/${item['id']}/read',
-                            method: 'PUT',
-                            body: {},
-                          );
-                          await refresh();
-                        },
-                ),
-              ],
-            ),
-          ),
-        ),
+      ],
       Pagination(
         page: page,
         total: total,

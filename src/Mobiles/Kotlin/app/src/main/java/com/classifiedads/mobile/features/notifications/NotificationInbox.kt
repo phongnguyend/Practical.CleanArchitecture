@@ -17,7 +17,7 @@ import com.classifiedads.mobile.shared.ui.Pagination
 import org.json.JSONObject
 
 @Composable
-fun PushInbox(model: WorkspaceViewModel) {
+fun NotificationInbox(model: WorkspaceViewModel) {
     var items by remember { mutableStateOf(listOf<JSONObject>()) }
     var page by remember { mutableIntStateOf(1) }
     var total by remember { mutableIntStateOf(0) }
@@ -77,27 +77,34 @@ fun PushInbox(model: WorkspaceViewModel) {
         if (items.isEmpty()) {
             Text("No saved notifications yet.")
         }
-        for (item in items) {
+        DatedMessages(items) { item, time ->
             val unread = item.isNull("readAt")
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                colors = notificationCardColors(unread),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
                     Text(item.getString("body"))
                     Text(
-                        item.getString("createdAt") + if (unread) " / Unread" else " / Read",
+                        time + if (unread) " / Unread" else " / Read",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (unread) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !model.busy && item.isNull("readAt"), onClick = {
-                        model.run {
-                            model.api.json("notifications/inbox/${item.getString("id")}/read", "PUT", JSONObject())
-                            refresh()
+                    if (unread) {
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !model.busy,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current),
+                            onClick = {
+                                model.run {
+                                    model.api.json("notifications/inbox/${item.getString("id")}/read", "PUT", JSONObject())
+                                    refresh()
+                                }
+                            },
+                        ) {
+                            ActionLabel("Mark as read")
                         }
-                    }) {
-                        ActionLabel("Mark as read")
                     }
                 }
             }

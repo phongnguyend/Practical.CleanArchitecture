@@ -1,12 +1,14 @@
+import { MessageDateHeader } from "./MessageDateHeader";
+import { messagesByDate } from "./messagesByDate";
 import { ScreenHeader } from "../../shared/ui/ScreenHeader";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api } from "../../core/network/api";
 import { disablePush, enablePush, InboxMessage, pushConfigured } from "../../core/notifications/push";
 import { Button, useStyles } from "../../shared/ui/ui";
 import { Pagination } from "../../shared/ui/Pagination";
 
-export default function PushInbox({ onChanged }: { onChanged: () => void }) {
+export default function NotificationInbox({ onChanged }: { onChanged: () => void }) {
   const s = useStyles();
   const [items, setItems] = useState<InboxMessage[]>([]);
   const [error, setError] = useState("");
@@ -58,11 +60,21 @@ export default function PushInbox({ onChanged }: { onChanged: () => void }) {
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     <Text style={[s.heading, { borderTopWidth: 1, borderColor: "#94a3b855", paddingTop: 16 }]}>Saved messages</Text>
     {!items.length && <Text style={s.text}>No saved notifications yet.</Text>}
-    {items.map((item) => <View key={item.id} style={[s.card, !item.readAt && { borderWidth: 1, borderColor: "#818cf8" }]}>
-      <Text style={s.heading}>{item.title}</Text><Text style={s.text}>{item.body}</Text>
-      <Text style={s.muted}>{new Date(item.createdAt).toLocaleString()} · {item.readAt ? "Read" : "Unread"}</Text>
-      <Button title="Mark as read" icon="View" disabled={busy || !!item.readAt} onPress={() => void run(async () => { await api(`notifications/inbox/${item.id}/read`, "PUT"); await refresh(); })} />
-    </View>)}
+    {messagesByDate(items).map(({ day, label, messages }) => (
+      <Fragment key={day}>
+        <MessageDateHeader label={label} day={day} count={messages.length} />
+        {messages.map((item) => <View key={item.id} style={[s.card, !item.readAt && s.unreadMessage]}>
+          <Text style={s.heading}>{item.title}</Text><Text style={s.text}>{item.body}</Text>
+          <Text style={s.muted}>{item.localTime} / {item.readAt ? "Read" : "Unread"}</Text>
+          {!item.readAt && (
+            <Button title="Mark as read" icon="View" disabled={busy} onPress={() => void run(async () => {
+              await api(`notifications/inbox/${item.id}/read`, "PUT");
+              await refresh();
+            })} />
+          )}
+        </View>)}
+      </Fragment>
+    ))}
     <Pagination page={page} total={total} pageSize={20} busy={busy} itemLabel="notifications" onPage={setPage} />
   </>;
 }
