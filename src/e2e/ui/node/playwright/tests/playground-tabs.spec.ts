@@ -28,18 +28,20 @@ test('Composer and history adapt to the available width', async ({ app, page }) 
   await app.open('Admin');
   const channels = page.getByRole('navigation', { name: 'Playground channels' });
   await channels.getByRole('link', { name: 'In-App', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/playgrounds\/notification\/in-app$/);
+  await expect(page.getByRole('heading', { name: 'In-App', exact: true, level: 1 })).toBeVisible();
   const editor = page.locator('form:has(#message-body)');
   const recent = page.getByRole('heading', { name: 'Recent messages' });
   await expect(recent).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 850 });
   await expect.poll(async () => {
-    const bounds = await editor.boundingBox();
-    return bounds && (await recent.boundingBox())!.x > bounds.x + bounds.width;
+    const [bounds, history] = await Promise.all([editor.boundingBox(), recent.boundingBox()]);
+    return bounds !== null && history !== null && history.x > bounds.x + bounds.width;
   }).toBe(true);
   await page.setViewportSize({ width: 375, height: 812 });
   await expect.poll(async () => {
-    const bounds = await editor.boundingBox();
-    return bounds && (await recent.boundingBox())!.y > bounds.y + bounds.height;
+    const [bounds, history] = await Promise.all([editor.boundingBox(), recent.boundingBox()]);
+    return bounds !== null && history !== null && history.y > bounds.y + bounds.height;
   }).toBe(true);
   for (const link of await channels.getByRole('link').all()) {
     expect(await link.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(375);

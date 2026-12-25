@@ -155,7 +155,11 @@ public sealed class MembershipView : ContentView
                 card.Spacing = 12;
                 if (roleId != null)
                 {
-                    card.Add(Ui.Text(item.Email));
+                    if (!string.IsNullOrWhiteSpace(item.Email) && item.Email != item.UserName)
+                    {
+                        card.Add(Ui.Text(item.Email));
+                    }
+
                     var remove = Ui.Button("Remove", "delete", async () =>
                     {
                         if (await Dialog.Confirm($"Remove {item.UserName} from this role?"))

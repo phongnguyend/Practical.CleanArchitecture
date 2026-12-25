@@ -2,17 +2,22 @@ using ClassifiedAds.Application;
 using ClassifiedAds.Application.Roles.Commands;
 using ClassifiedAds.Application.Roles.Queries;
 using ClassifiedAds.Application.Users.Queries;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
-using ClassifiedAds.WebAPI.Authorization;
+using ClassifiedAds.Persistence;
 using ClassifiedAds.WebAPI.Models.Roles;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AddUserRoleCommand = ClassifiedAds.Application.Users.Commands.AddRoleCommand;
@@ -26,28 +31,31 @@ public class RolesEndpoints
     {
         builder.MapGet("api/roles/{id:guid}/users", GetUsers)
             .WithTags("Roles")
-            .RequireAuthorization(Permissions.GetRole, Permissions.GetUsers);
+            .RequirePermission(Permissions.GetRole)
+            .RequirePermission(Permissions.GetUsers);
 
         builder.MapPut("api/roles/{id:guid}/users/{userId:guid}", AssignUser)
             .WithTags("Roles")
-            .RequireAuthorization(Permissions.UpdateRole, Permissions.UpdateUser);
+            .RequirePermission(Permissions.UpdateRole)
+            .RequirePermission(Permissions.UpdateUser);
 
         builder.MapDelete("api/roles/{id:guid}/users/{userId:guid}", RemoveUser)
             .WithTags("Roles")
-            .RequireAuthorization(Permissions.UpdateRole, Permissions.UpdateUser);
+            .RequirePermission(Permissions.UpdateRole)
+            .RequirePermission(Permissions.UpdateUser);
 
         builder.MapGet("api/roles", Get)
             .WithTags("Roles")
             .WithName("Roles_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetRoles)
+            .RequirePermission(Permissions.GetRoles)
             .Produces<IEnumerable<Role>>(StatusCodes.Status200OK);
 
         builder.MapGet("api/roles/{id}", GetById)
             .WithTags("Roles")
             .WithName("Roles_GetById")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetRole)
+            .RequirePermission(Permissions.GetRole)
             .Produces<Role>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
@@ -55,7 +63,7 @@ public class RolesEndpoints
             .WithTags("Roles")
             .WithName("Roles_Post")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.AddRole)
+            .RequirePermission(Permissions.AddRole)
             .AddEndpointFilter<ModelValidationFilter<RoleModel>>()
             .ProducesValidationProblem()
             .Produces<Role>(StatusCodes.Status201Created);
@@ -64,7 +72,7 @@ public class RolesEndpoints
             .WithTags("Roles")
             .WithName("Roles_Put")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UpdateRole)
+            .RequirePermission(Permissions.UpdateRole)
             .AddEndpointFilter<ModelValidationFilter<RoleModel>>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status200OK)
@@ -74,7 +82,7 @@ public class RolesEndpoints
             .WithTags("Roles")
             .WithName("Roles_Delete")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DeleteRole)
+            .RequirePermission(Permissions.DeleteRole)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
     }
@@ -91,18 +99,34 @@ public class RolesEndpoints
             .Select(user => new { user.Id, user.UserName, user.Email }));
     }
 
-    private static Task<IResult> AssignUser(Guid id, Guid userId, Dispatcher dispatcher)
+    private static async Task<IResult> AssignUser(Guid id, Guid userId, Dispatcher dispatcher,
+        [FromServices] HybridCache cache,
+        HttpContext http, [FromServices] AdsDbContext db)
     {
-        return SetMembership(id, userId, true, dispatcher);
+        if (!await PermissionEndpoints.CanAssignRole(id, http.User, db, http.RequestAborted))
+        {
+            return Results.Forbid();
+        }
+
+        return await SetMembership(id, userId, true, dispatcher, cache, db);
     }
 
-    private static Task<IResult> RemoveUser(Guid id, Guid userId, Dispatcher dispatcher)
+    private static Task<IResult> RemoveUser(Guid id, Guid userId, Dispatcher dispatcher,
+        [FromServices] HybridCache cache, [FromServices] AdsDbContext db)
     {
-        return SetMembership(id, userId, false, dispatcher);
+        return SetMembership(id, userId, false, dispatcher, cache, db);
     }
 
-    private static async Task<IResult> SetMembership(Guid id, Guid userId, bool assigned, Dispatcher dispatcher)
+    private static async Task<IResult> SetMembership(Guid id, Guid userId, bool assigned, Dispatcher dispatcher, HybridCache cache, AdsDbContext db)
     {
+        await using var transaction = !assigned && id == Role.GlobalAdministratorId
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable)
+            : null;
+        if (transaction != null && await PermissionEndpoints.IsLastAdministrator(userId, db, default))
+        {
+            return Results.Conflict("Assign another Global Administrator before removing this member.");
+        }
+
         var role = await dispatcher.DispatchAsync(new GetRoleQuery { Id = id, AsNoTracking = true });
         var user = await dispatcher.DispatchAsync(new GetUserQuery { Id = userId, IncludeUserRoles = true });
         if (role == null || user == null)
@@ -127,6 +151,12 @@ public class RolesEndpoints
             }
         }
 
+        if (transaction != null)
+        {
+            await transaction.CommitAsync();
+        }
+
+        await cache.RemoveByTagAsync($"permissions/{userId}");
         return Results.NoContent();
     }
 
@@ -177,10 +207,16 @@ public class RolesEndpoints
     }
 
     private static async Task<IResult> Delete(Guid id,
-        [FromServices] Dispatcher dispatcher)
+        [FromServices] Dispatcher dispatcher, [FromServices] HybridCache cache)
     {
+        if (id == Role.GlobalAdministratorId)
+        {
+            return Results.Conflict("Global Administrator cannot be deleted.");
+        }
+
         var role = await dispatcher.DispatchAsync(new GetRoleQuery { Id = id });
         await dispatcher.DispatchAsync(new DeleteRoleCommand { Role = role });
+        await cache.RemoveByTagAsync("permissions");
 
         return Results.Ok();
     }

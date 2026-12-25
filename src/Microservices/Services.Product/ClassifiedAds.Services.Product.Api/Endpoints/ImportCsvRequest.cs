@@ -1,4 +1,6 @@
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.CrossCuttingConcerns.Csv;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Csv;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
 using Microsoft.AspNetCore.Builder;
@@ -19,7 +21,7 @@ public class ImportCsvRequestHandler
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapPost("api/products/importcsv", HandleAsync)
-        .RequireAuthorization()
+        .RequirePermission(Permissions.AddProduct)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("ImportCsv")
         .Produces<CreateProductResponse>(StatusCodes.Status200OK, contentType: "application/json")

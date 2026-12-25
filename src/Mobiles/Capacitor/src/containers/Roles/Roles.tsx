@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "react-bootstrap";
 import Modal from "../../components/Modal/Modal";
 import axios from "./axios";
+import { RolePermissions } from "./RolePermissions";
 import { RoleMembers } from "./Membership";
 import ActionIcon from "../../components/ActionIcon/ActionIcon";
 
@@ -180,12 +181,10 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
           </div>
         )}
         {mode === "view" && (
-          <>
-            <dl>
-              <dt>Name</dt>
-              <dd>{role.name}</dd>
-              <dt>Normalized Name</dt>
-              <dd>{role.normalizedName}</dd>
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <dl className="d-flex flex-wrap gap-4 mb-0 me-auto text-break">
+              <div><dt>Name</dt><dd className="mb-0">{role.name}</dd></div>
+              <div><dt>Normalized Name</dt><dd className="mb-0">{role.normalizedName}</dd></div>
             </dl>
             <button
               className="btn btn-primary"
@@ -196,9 +195,12 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
               <ActionIcon action="edit" />
               Edit
             </button>
-          </>
+          </div>
         )}
-      {mode === "view" && role.id && <RoleMembers key={role.id} roleId={role.id} />}
+      {mode === "view" && role.id && <div key={role.id}>
+            <RoleMembers roleId={role.id} />
+            <RolePermissions roleId={role.id} />
+          </div>}
       </div>
     {mode !== "list" && (
         <div className="card-footer">

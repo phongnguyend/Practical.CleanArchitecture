@@ -1,10 +1,12 @@
+import { MessageDateHeader } from "../notifications/MessageDateHeader";
+import { messagesByDate } from "../notifications/messagesByDate";
 import { ScreenHeader } from "../../shared/ui/ScreenHeader";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { api } from "../../core/network/api";
 import { Button, useStyles } from "../../shared/ui/ui";
 
-type Queue = { deviceCount?: number; provider: string; items: { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number }[] };
+type Queue = { deviceCount?: number; provider: string; items: { createdAt: string; pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; status: string; attempts: number }[] };
 export default function NotificationPlayground({ channel, onInboxChanged }: { onInboxChanged?: () => void; channel: "mobilepush" | "webpush" | "inapp" | "email" | "sms" }) {
   const s = useStyles();
   const webPush = channel === "webpush";
@@ -86,6 +88,17 @@ export default function NotificationPlayground({ channel, onInboxChanged }: { on
     {!!message && <Text accessibilityRole="alert" style={s.text}>{message}</Text>}
     <Text style={[s.heading, { borderTopWidth: 1, borderColor: "#94a3b855", paddingTop: 16 }]}>Recent messages</Text>
     {info?.items.length === 0 && <Text style={s.text}>{inApp ? "No notifications yet." : "No queued messages yet."}</Text>}
-    {info?.items.map(item => <View key={item.id} style={s.card}>{!!item.title && <Text style={s.heading}>{item.title}</Text>}{!forSelf && <Text style={s.text}>To: {item.recipient}</Text>}<Text style={s.text}>{item.body}</Text><Text style={s.muted}>{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`}</Text></View>)}
+    {messagesByDate(info?.items).map(({ day, label, messages }) => (
+      <Fragment key={day}>
+        <MessageDateHeader label={label} day={day} count={messages.length} />
+        {messages.map(item => <View key={item.id} style={[s.card, inApp && item.status === "Unread" && s.unreadMessage]}>
+          {!!item.title && <Text style={s.heading}>{item.title}</Text>}
+          {!forSelf && <Text style={s.text}>To: {item.recipient}</Text>}
+          <Text style={s.text}>{item.body}</Text>
+          <Text style={s.muted}>{item.localTime}</Text>
+          <Text style={s.muted}>{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`}</Text>
+        </View>)}
+      </Fragment>
+    ))}
   </View>;
 }

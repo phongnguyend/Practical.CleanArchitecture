@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using System.Text.Json
 @using System.Threading.Tasks
+@inject IJSRuntime JS
 @inject NotificationInboxService Service
 @inject NotificationInboxState InboxState
 
@@ -22,30 +23,39 @@
         {
             <p class="inbox-empty">No saved notifications yet.</p>
         }
-        @foreach (var item in _items)
+        @foreach (var group in _items.GroupBy(item => item.Day))
         {
-            var id = item.GetProperty("id").GetString();
-            var read = item.GetProperty("readAt").ValueKind != JsonValueKind.Null;
-            <article>
-                <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">@item.GetProperty("title").GetString()</h2>
-                    @if (!read)
-                    {
-                        <span class="badge bg-primary">Unread</span>
-                    }
-                </div>
-                <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">@item.GetProperty("body").GetString()</p>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <time class="text-body-secondary">@item.GetProperty("createdAt").GetDateTime().ToLocalTime().ToString("g")</time>
-                    @if (read)
-                    {
-                        <span>Read</span>
-                    }
-                    else
-                    {
-                        <button class="btn btn-outline-primary" disabled="@_busy" @onclick="() => MarkRead(id)"><ActionIcon Name="check" /> Mark as read</button>
-                    }
-                </div>
-            </article>
+            <h3 class="message-date">
+                <strong>@group.First().Label</strong>
+                <span class="message-day">@group.Key</span>
+                <span class="message-count" aria-label="@group.Count() messages on this page">@group.Count()</span>
+            </h3>
+            @foreach (var message in group)
+            {
+                var item = message.Item;
+                var id = item.GetProperty("id").GetString();
+                var read = item.GetProperty("readAt").ValueKind != JsonValueKind.Null;
+                <article class="@(read ? null : "is-unread")">
+                    <div class="d-flex align-items-center gap-2"><h2 class="h6 mb-0">@item.GetProperty("title").GetString()</h2>
+                        @if (!read)
+                        {
+                            <span class="badge bg-primary">Unread</span>
+                        }
+                    </div>
+                    <p class="my-2" style="white-space: pre-wrap; overflow-wrap: anywhere">@item.GetProperty("body").GetString()</p>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <time class="text-body-secondary">@message.Time</time>
+                        @if (read)
+                        {
+                            <span>Read</span>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline-primary" disabled="@_busy" @onclick="() => MarkRead(id)"><ActionIcon Name="check" /> Mark as read</button>
+                        }
+                    </div>
+                </article>
+            }
         }
         <div class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Notification pagination">
             <button class="btn btn-outline-secondary" disabled="@(_busy || _page == 1)" @onclick="() => ChangePage(-1)">Previous</button>
@@ -56,7 +66,7 @@
 </section>
 
 @code {
-    private JsonElement[] _items = Array.Empty<JsonElement>();
+    private DatedMessage[] _items = [];
     private int _page = 1;
     private int _total;
     private int _unreadCount;
@@ -77,7 +87,7 @@
         try
         {
             var result = await Service.LoadAsync(_page);
-            _items = result.GetProperty("items").EnumerateArray().ToArray();
+            _items = await DatedMessage.FormatAsync(JS, result.GetProperty("items"));
             _total = result.GetProperty("total").GetInt32();
             _unreadCount = result.GetProperty("unreadCount").GetInt32();
             _error = null;

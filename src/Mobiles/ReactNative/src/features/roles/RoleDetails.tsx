@@ -1,3 +1,4 @@
+import { RolePermissions } from "./RolePermissions";
 import { Membership } from "../roles/Membership";
 import { Detail } from "../../shared/ui/fields";
 import { Role } from "./model";
@@ -26,6 +27,7 @@ export function RoleDetails({
         changed={!!changed.normalizedName}
       />
       <Membership key={value.id} roleId={value.id} />
+      <RolePermissions key={`permissions-${value.id}`} roleId={value.id} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { WorkspaceLayout, useBarPadding, WorkspaceScroll, WorkspaceBar, useWorks
 import CalendarPlaygroundScreen from "../admin/CalendarPlaygroundScreen";
 import ContactsPlaygroundScreen from "../admin/ContactsPlaygroundScreen";
 import { api } from "../../core/network/api";
+import { PermissionKeys, type PermissionKey } from "../../core/auth/permissionKeys";
 import { onSessionExpired, sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -39,9 +40,18 @@ import RoleScreen from "../roles/RoleScreen";
 import UserScreen from "../users/UserScreen";
 import { recordRefresh, resetRefreshStatus } from "../notifications/refreshStatus";
 import AdminScreen, { type AdminPage } from "../admin/AdminScreen";
-import PushInbox from "../notifications/PushInbox";
+import NotificationInbox from "../notifications/NotificationInbox";
 import { initializePush, syncPush, consumePush } from "../../core/notifications/push";
 const unreadCountIntervalMs = 30_000;
+
+const requiredPermissions: Record<string, PermissionKey> = {
+  configurationgroups: PermissionKeys.GetConfigurationEntries,
+  files: PermissionKeys.GetFiles,
+  users: PermissionKeys.GetUsers,
+  roles: PermissionKeys.GetRoles,
+  products: PermissionKeys.GetProducts,
+  auditlogentries: PermissionKeys.GetAuditLogs,
+};
 
 const destinations = [
   ["home", "Home"],
@@ -114,6 +124,26 @@ function Workspace({
     setSessionState(current => current === "expired" ? "signedIn" : current);
   }
   const [menuOpen, setMenuOpen] = useState(false);
+  const [permissions, setPermissions] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    let active = true;
+    api("me/permissions").then((grants: { key: string }[]) => {
+      if (active) {
+        setPermissions(new Set(grants.map(grant => grant.key)));
+      }
+    }).catch(() => {
+      if (active) {
+        setPermissions(new Set());
+        setToast("Unable to load permissions. Reopen the menu to retry.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [signedIn, menuOpen]);
   const [unreadCount, setUnreadCount] = useState(0);
   const unread = useRef<{ active: boolean; request?: AbortController }>({ active: false });
   const refreshCount = useCallback(async (fromTimer = false) => {
@@ -267,6 +297,9 @@ function Workspace({
     }
   }
   function screen() {
+    if (requiredPermissions[section] && !permissions?.has(requiredPermissions[section])) {
+      return <Text style={s.text}>{permissions ? "You do not have permission to view this section." : "Checking permissions..."}</Text>;
+    }
     switch (section) {
       case "products":
         return <ProductScreen />;
@@ -285,7 +318,7 @@ function Workspace({
       case "notifications":
         return (
           <>
-            <PushInbox onChanged={() => void refreshCount()} />
+            <NotificationInbox onChanged={() => void refreshCount()} />
           </>
         );
       default:
@@ -334,7 +367,7 @@ function Workspace({
                       <Button title="Close menu" icon="Close" iconOnly onPress={() => setMenuOpen(false)} />
                     </View>
                     <ScrollView contentContainerStyle={{ padding: 12, gap: 6 }}>
-                      {destinations.map(([key, title]) => (
+                      {destinations.filter(([key]) => !requiredPermissions[key] || permissions?.has(requiredPermissions[key])).map(([key, title]) => (
                         <Pressable key={key} accessibilityRole="button" accessibilityLabel={title}
                           accessibilityState={{ selected: section === key }} onPress={() => navigate(key)}
                           style={[s.chip, section === key && s.selected, { borderRadius: 12, minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 12 }]}>

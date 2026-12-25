@@ -1,5 +1,6 @@
 using ClassifiedAds.Application;
-using ClassifiedAds.Services.Product.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Commands;
 using ClassifiedAds.Services.Product.Queries;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
@@ -17,7 +18,7 @@ public class DeleteProductRequest
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapDelete("api/products/{id:guid}", HandleAsync)
-        .RequireAuthorization(Permissions.DeleteProduct)
+        .RequirePermission(Permissions.DeleteProduct)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("DeleteProduct")
         .Produces(StatusCodes.Status200OK)

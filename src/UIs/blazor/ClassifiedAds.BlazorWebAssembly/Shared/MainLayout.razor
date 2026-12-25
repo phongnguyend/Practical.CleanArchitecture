@@ -2,6 +2,7 @@
 @using ClassifiedAds.Blazor.Modules.Core.Components
 <div class="ui-shell">
 <a class="skip-link" href="#main-content" @onclick="FocusContent" @onclick:preventDefault="true">Skip to content</a>
+<PermissionBoundary>
 <NavMenu />
 <AuthorizeView>
     <Authorized>
@@ -9,8 +10,9 @@
     </Authorized>
 </AuthorizeView>
 <main @ref="Content" id="main-content" tabindex="-1" class="application-content">
-    @Body
+    <ProtectedContent>@Body</ProtectedContent>
 </main>
+</PermissionBoundary>
 
 </div>
 

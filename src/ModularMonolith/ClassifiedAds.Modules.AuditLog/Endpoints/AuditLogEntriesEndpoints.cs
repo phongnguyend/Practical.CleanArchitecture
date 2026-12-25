@@ -1,7 +1,8 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Application.Common.DTOs;
 using ClassifiedAds.Contracts.AuditLog.DTOs;
-using ClassifiedAds.Modules.AuditLog.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Modules.AuditLog.Queries;
 using ClassifiedAds.Modules.AuditLog.RateLimiterPolicies;
 using Microsoft.AspNetCore.Builder;
@@ -21,7 +22,7 @@ public class AuditLogEntriesEndpoints
             .WithTags("AuditLogEntries")
             .WithName("AuditLogEntries_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetAuditLogs)
+            .RequirePermission(Permissions.GetAuditLogs)
             .RequireRateLimiting(RateLimiterPolicyNames.GetAuditLogsPolicy)
             .Produces<IEnumerable<AuditLogEntryDTO>>(StatusCodes.Status200OK);
 
@@ -29,7 +30,7 @@ public class AuditLogEntriesEndpoints
             .WithTags("AuditLogEntries")
             .WithName("AuditLogEntries_GetPaged")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetAuditLogs)
+            .RequirePermission(Permissions.GetAuditLogs)
             .Produces<Paged<AuditLogEntryDTO>>(StatusCodes.Status200OK);
     }
 

@@ -6,6 +6,7 @@ using ClassifiedAds.Modules.Configuration.Endpoints;
 using ClassifiedAds.Modules.Identity.Endpoints;
 using ClassifiedAds.Modules.Product.Endpoints;
 using ClassifiedAds.Modules.Storage.Endpoints;
+using ClassifiedAds.WebAPI.Endpoints;
 using Microsoft.AspNetCore.Builder;
 
 namespace ClassifiedAds.WebAPI;
@@ -17,9 +18,10 @@ public static class DependencyInjection
         MobilePushEndpoints.Map(app);
         NotificationEndpoints.Map(app);
         WebPushEndpoints.Map(app);
-        ClassifiedAds.WebAPI.Endpoints.NotificationPlaygroundEndpoints.Map(app);
+        NotificationPlaygroundEndpoints.Map(app);
         AuditLogEntriesEndpoints.Map(app);
         ConfigurationEntriesEndpoints.Map(app);
+        PermissionEndpoints.Map(app);
         RolesEndpoints.Map(app);
         UsersEndpoints.Map(app);
         ProductsEndpoints.Map(app);

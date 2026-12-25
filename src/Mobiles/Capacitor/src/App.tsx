@@ -10,6 +10,7 @@ import "./mobile.css";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import "./App.css";
+import { PermissionProvider, SectionGuard } from "./permissions";
 import Nav from "./components/Nav/Nav";
 import Notification from "./components/Notification/Notification";
 import Home from "./containers/Home/Home";
@@ -120,12 +121,13 @@ function App() {
   ].includes(location.pathname);
   return (
     <div className="mobile-shell">
+      <PermissionProvider signedIn={authenticated}>
       <Nav />
       <main ref={content}>
         {!authenticated && !authenticationRoute ? (
           <Home />
         ) : (
-          <Routes>
+          <SectionGuard><Routes>
             <Route path="/admin/*" element={<Admin />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/home" element={<Home />} />
@@ -151,9 +153,10 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/logout" element={<Logout />} />
             <Route path="*" element={<Navigate to="/home" />} />
-          </Routes>
+          </Routes></SectionGuard>
         )}
       </main>
+      </PermissionProvider>
       {authenticated && <Notification key="authenticated-notifications" />}
     </div>
   );

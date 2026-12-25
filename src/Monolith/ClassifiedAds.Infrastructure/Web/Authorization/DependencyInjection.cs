@@ -14,7 +14,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddAuthorizationPolicies(this IServiceCollection services, Assembly assembly)
     {
-        services.AddSingleton<IClaimsTransformation, CustomClaimsTransformation>();
+        services.AddScoped<IClaimsTransformation, CustomClaimsTransformation>();
 
         services.AddSingleton<IAuthorizationPolicyProvider, CustomAuthorizationPolicyProvider>();
 

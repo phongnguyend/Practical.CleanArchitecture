@@ -1,13 +1,15 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Contracts.Notification.DTOs;
 using ClassifiedAds.Contracts.Notification.Services;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.CrossCuttingConcerns.DateTimes;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
-using ClassifiedAds.Modules.Identity.Authorization;
 using ClassifiedAds.Modules.Identity.Commands.Users;
 using ClassifiedAds.Modules.Identity.ConfigurationOptions;
 using ClassifiedAds.Modules.Identity.Entities;
 using ClassifiedAds.Modules.Identity.Models;
+using ClassifiedAds.Modules.Identity.Persistence;
 using ClassifiedAds.Modules.Identity.Queries;
 using ClassifiedAds.Modules.Identity.Queries.Roles;
 using Microsoft.AspNetCore.Builder;
@@ -15,11 +17,15 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 
@@ -31,34 +37,35 @@ public class UsersEndpoints
     {
         builder.MapGet("api/users/{id:guid}/roles", GetRoles)
             .WithTags("Users")
-            .RequireAuthorization(Permissions.GetUser, Permissions.GetRoles);
+            .RequirePermission(Permissions.GetUser)
+            .RequirePermission(Permissions.GetRoles);
 
         builder.MapGet("api/users", Get)
             .WithTags("Users")
             .WithName("Users_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetUsers)
+            .RequirePermission(Permissions.GetUsers)
             .Produces<IEnumerable<User>>(StatusCodes.Status200OK);
 
         builder.MapGet("api/users/{id}", GetById)
             .WithTags("Users")
             .WithName("Users_GetById")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetUser)
+            .RequirePermission(Permissions.GetUser)
             .Produces<User>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
         builder.MapGet("api/users/{id:guid}/auditlogs", GetAuditLogs)
             .WithTags("Users")
             .WithName("Users_GetAuditLogs")
-            .RequireAuthorization(Permissions.GetUser)
+            .RequirePermission(Permissions.GetUser)
             .Produces<IEnumerable<UserAuditEntryModel>>(StatusCodes.Status200OK);
 
         builder.MapPost("api/users", Post)
             .WithTags("Users")
             .WithName("Users_Post")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.AddUser)
+            .RequirePermission(Permissions.AddUser)
             .AddEndpointFilter<ModelValidationFilter<UserModel>>()
             .ProducesValidationProblem()
             .Produces<User>(StatusCodes.Status201Created);
@@ -67,7 +74,7 @@ public class UsersEndpoints
             .WithTags("Users")
             .WithName("Users_Put")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UpdateUser)
+            .RequirePermission(Permissions.UpdateUser)
             .AddEndpointFilter<ModelValidationFilter<UserModel>>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status200OK)
@@ -77,7 +84,7 @@ public class UsersEndpoints
             .WithTags("Users")
             .WithName("Users_SetPassword")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.SetPassword)
+            .RequirePermission(Permissions.SetPassword)
             .AddEndpointFilter<ModelValidationFilter<SetPasswordModel>>()
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status200OK)
@@ -87,7 +94,7 @@ public class UsersEndpoints
             .WithTags("Users")
             .WithName("Users_Delete")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DeleteUser)
+            .RequirePermission(Permissions.DeleteUser)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
@@ -95,18 +102,18 @@ public class UsersEndpoints
             .WithTags("Users")
             .WithName("Users_SendResetPasswordEmail")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.SendResetPasswordEmail)
+            .RequirePermission(Permissions.SendResetPasswordEmail)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapPost("api/users/{id}/emailaddressconfirmation", SendConfirmationEmailAddressEmail)
             .WithTags("Users")
             .WithName("Users_SendConfirmationEmailAddressEmail")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.SendConfirmationEmailAddressEmail)
+            .RequirePermission(Permissions.SendConfirmationEmailAddressEmail)
             .Produces(StatusCodes.Status200OK);
     }
 
-    private static async Task<IResult> GetRoles(Guid id, Dispatcher dispatcher)
+    private static async Task<IResult> GetRoles(Guid id, [FromServices] Dispatcher dispatcher)
     {
         var user = await dispatcher.DispatchAsync(new GetUserQuery { Id = id, IncludeRoles = true, AsNoTracking = true });
         if (user == null)
@@ -164,8 +171,17 @@ public class UsersEndpoints
 
     private static async Task<IResult> Put(Guid id, [FromBody] UserModel model,
         [FromServices] Dispatcher dispatcher,
-        [FromServices] UserManager<User> userManager)
+        [FromServices] UserManager<User> userManager,
+        [FromServices] IdentityDbContext db, CancellationToken ct)
     {
+        await using var transaction = model.LockoutEnabled && model.LockoutEnd > DateTimeOffset.UtcNow
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct)
+            : null;
+        if (transaction != null && await PermissionEndpoints.IsLastAdministrator(id, db, ct))
+        {
+            return Results.Conflict("Assign another Global Administrator before locking this account.");
+        }
+
         User user = await dispatcher.DispatchAsync(new GetUserQuery { Id = id });
 
         user.UserName = model.UserName;
@@ -181,6 +197,10 @@ public class UsersEndpoints
         user.AccessFailedCount = model.AccessFailedCount;
 
         _ = await userManager.UpdateAsync(user);
+        if (transaction != null)
+        {
+            await transaction.CommitAsync(ct);
+        }
 
         model = user.ToModel();
         return Results.Ok(model);
@@ -204,10 +224,19 @@ public class UsersEndpoints
     }
 
     private static async Task<IResult> Delete(Guid id,
-        [FromServices] Dispatcher dispatcher)
+        [FromServices] Dispatcher dispatcher, [FromServices] HybridCache cache,
+        [FromServices] IdentityDbContext db, CancellationToken ct)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        if (await PermissionEndpoints.IsLastAdministrator(id, db, ct))
+        {
+            return Results.Conflict("Assign another Global Administrator before deleting this account.");
+        }
+
         var user = await dispatcher.DispatchAsync(new GetUserQuery { Id = id });
         await dispatcher.DispatchAsync(new DeleteUserCommand { User = user });
+        await transaction.CommitAsync(ct);
+        await cache.RemoveByTagAsync($"permissions/{id}");
 
         return Results.Ok();
     }

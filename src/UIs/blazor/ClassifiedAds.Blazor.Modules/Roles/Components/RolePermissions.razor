@@ -1,0 +1,139 @@
+@using ClassifiedAds.Blazor.Modules.Roles.Services
+@inject RoleService Service
+
+<section class="role-permissions" aria-label="Role permissions">
+    <div class="permission-actions">
+        <h2 class="h5 mb-0 me-auto">Permissions</h2>
+        <button type="button" class="btn btn-outline-secondary" disabled="@(_busy || Dirty)" @onclick="Load">
+            <ActionIcon Name="shield" /> @(_data == null ? "Manage permissions" : "Reload permissions")
+        </button>
+    </div>
+    @if (_data != null)
+    {
+        <div class="permission-tools">
+            <input type="search" class="form-control" aria-label="Filter permissions" placeholder="Find a group or permission"
+                   @bind="_query" @bind:event="oninput" />
+        </div>
+        @if (!_data.Groups.Any(group => group.Permissions.Any(item => Matches(group, item))))
+        {
+            <p>No matching permissions.</p>
+        }
+        <div class="permission-grid">
+            @foreach (var group in _data.Groups)
+            {
+                var visible = group.Permissions.Where(item => Matches(group, item)).ToArray();
+                if (visible.Length == 0)
+                {
+                    continue;
+                }
+                <fieldset @key="group.Name" disabled="@_busy">
+                    <legend>@group.Name<span aria-hidden="true" class="permission-count">@group.Permissions.Count(item => _selected.Contains(item.Key)) / @group.Permissions.Length</span></legend>
+                    <label class="fw-semibold">
+                        <input type="checkbox" checked="@visible.All(p => _selected.Contains(p.Key))"
+                               @onchange="e => Toggle(visible, e.Value is true)" /> @(visible.Length == group.Permissions.Length ? "Select all" : "Select matches")
+                    </label>
+                    @foreach (var item in visible)
+                    {
+                        <label @key="item.Key">
+                            <input type="checkbox" checked="@_selected.Contains(item.Key)"
+                                   @onchange="e => Toggle([item], e.Value is true)" /> @item.Label
+                        </label>
+                    }
+                </fieldset>
+            }
+        </div>
+        <div class="permission-actions permission-footer">
+            <span class="permission-count">@_selected.Count selected</span>
+            <span class="me-auto">@(Dirty ? "Unsaved changes" : "No pending changes")</span>
+            @if (Dirty)
+            {
+                <button type="button" class="btn btn-outline-secondary" disabled="@_busy" @onclick="Discard">
+                    <ActionIcon Name="x" /> Discard changes
+                </button>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(_busy || !Dirty)" @onclick="Save">
+                <ActionIcon Name="save" /> Save permissions
+            </button>
+        </div>
+    }
+    <p role="status" class="mb-0 mt-2">@(_busy ? "Please wait..." : _message)</p>
+</section>
+
+@code {
+    [Parameter]
+    public Guid RoleId { get; set; }
+
+    private RoleGrants _data;
+    private HashSet<string> _selected = [];
+    private bool _busy;
+    private string _message;
+
+    private string _query = "";
+
+    private bool Dirty => _data != null && !_selected.SetEquals(_data.Permissions);
+
+    private bool Matches(PermissionGroup group, PermissionItem item) =>
+        $"{group.Name} {item.Label}".Contains(_query.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void Discard()
+    {
+        _selected = _data.Permissions.ToHashSet();
+        _message = "";
+    }
+
+    private void Toggle(PermissionItem[] items, bool enabled)
+    {
+        foreach (var item in items)
+        {
+            if (enabled)
+            {
+                _selected.Add(item.Key);
+            }
+            else
+            {
+                _selected.Remove(item.Key);
+            }
+        }
+
+        _message = "";
+    }
+
+    private async Task Load()
+    {
+        _busy = true;
+        try
+        {
+            _data = await Service.GetPermissionsAsync(RoleId);
+            _selected = _data.Permissions.ToHashSet();
+            _message = "";
+        }
+        catch (Exception)
+        {
+            _message = "Unable to load permissions. Check your access and try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        try
+        {
+            var permissions = _selected.ToArray();
+            await Service.SavePermissionsAsync(RoleId, permissions, _data.Permissions);
+            _data = _data with { Permissions = permissions };
+            _message = "Permissions saved.";
+        }
+        catch (Exception)
+        {
+            _message = "Unable to save permissions. Reload permissions and try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

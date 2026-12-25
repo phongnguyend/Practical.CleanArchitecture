@@ -76,6 +76,7 @@ services.AddExceptionHandler<GlobalExceptionHandler>();
 
 services.AddEndpointsApiExplorer();
 services.AddAuthorization();
+services.AddScoped<IPermissionStore, PermissionStore>();
 
 services.AddClassifiedAdsSignalR(appSettings);
 

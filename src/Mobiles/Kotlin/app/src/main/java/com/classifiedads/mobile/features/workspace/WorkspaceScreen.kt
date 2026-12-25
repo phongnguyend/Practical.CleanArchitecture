@@ -1,7 +1,8 @@
 package com.classifiedads.mobile.features.workspace
 
+import com.classifiedads.mobile.core.auth.PermissionKeys
 import com.classifiedads.mobile.features.admin.AdminScreen
-import com.classifiedads.mobile.features.notifications.PushInbox
+import com.classifiedads.mobile.features.notifications.NotificationInbox
 
 import com.classifiedads.mobile.shared.ui.LocalFloatingActionsVisible
 import com.classifiedads.mobile.shared.ui.LocalScrollSpace
@@ -17,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.*
@@ -50,6 +53,15 @@ import com.classifiedads.mobile.shared.ui.HomeInfo
 import com.classifiedads.mobile.shared.ui.AppTheme
 import com.classifiedads.mobile.shared.ui.HomeButton
 import kotlinx.coroutines.launch
+
+private val requiredPermissions = mapOf(
+    "configurationgroups" to PermissionKeys.GET_CONFIGURATION_ENTRIES,
+    "files" to PermissionKeys.GET_FILES,
+    "users" to PermissionKeys.GET_USERS,
+    "roles" to PermissionKeys.GET_ROLES,
+    "products" to PermissionKeys.GET_PRODUCTS,
+    "auditlogentries" to PermissionKeys.GET_AUDIT_LOGS,
+)
 
 val destinations =
     listOf(
@@ -140,6 +152,20 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
     AppTheme(darkTheme) {
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        var grants by remember(model.signedIn) { mutableStateOf(emptySet<String>()) }
+        LaunchedEffect(model.signedIn, drawer.targetValue) {
+            if (model.signedIn && (drawer.targetValue == DrawerValue.Open || grants.isEmpty())) {
+                try {
+                    val data = model.api.json("me/permissions") as JSONArray
+                    grants = (0 until data.length()).map { data.getJSONObject(it).getString("key") }.toSet()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    grants = emptySet()
+                    model.error = "Unable to load permissions. Reopen the menu to retry."
+                }
+            }
+        }
         LaunchedEffect(model.signedIn, model.section) {
             if (drawer.targetValue == DrawerValue.Open) {
                 drawer.close()
@@ -159,7 +185,9 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                         }
                         HorizontalDivider()
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp)) {
-                            destinations.forEach { (key, title) ->
+                            destinations.filter { (key, _) ->
+                                requiredPermissions[key]?.let { it in grants } ?: true
+                            }.forEach { (key, title) ->
                                 NavigationDrawerItem(
                                     label = { ActionLabel(title) },
                                     selected = model.section == key,
@@ -332,7 +360,7 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
                                             "configurationgroups" -> ConfigurationEntryScreen(model.api)
                                             "auditlogentries" -> AuditLogsScreen(model.api)
                                             "notifications" -> {
-                                                PushInbox(model)
+                                                NotificationInbox(model)
                                             }
                                             else -> {
                                                 HomeInfo()

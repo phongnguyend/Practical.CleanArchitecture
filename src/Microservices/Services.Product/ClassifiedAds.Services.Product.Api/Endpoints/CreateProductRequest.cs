@@ -1,5 +1,6 @@
 using ClassifiedAds.Application;
-using ClassifiedAds.Services.Product.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Commands;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
 using FluentValidation;
@@ -46,7 +47,7 @@ public class CreateProductRequestHandler
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapPost("api/products", HandleAsync)
-        .RequireAuthorization(Permissions.AddProduct)
+        .RequirePermission(Permissions.AddProduct)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("CreateProduct")
         .Produces<CreateProductResponse>(StatusCodes.Status201Created, contentType: "application/json")

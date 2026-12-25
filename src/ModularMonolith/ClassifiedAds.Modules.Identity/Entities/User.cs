@@ -6,6 +6,8 @@ namespace ClassifiedAds.Modules.Identity.Entities;
 
 public class User : Entity<Guid>, IAggregateRoot
 {
+    public static readonly Guid GlobalAdministratorId = Guid.Parse("12837D3D-793F-EA11-BECB-5CEA1D05F660");
+
     public string UserName { get; set; }
 
     public string NormalizedUserName { get; set; }

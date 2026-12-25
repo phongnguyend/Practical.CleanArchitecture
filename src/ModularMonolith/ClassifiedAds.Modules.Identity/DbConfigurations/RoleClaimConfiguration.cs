@@ -1,6 +1,11 @@
-﻿using ClassifiedAds.Modules.Identity.Entities;
+﻿using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Modules.Identity.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ClassifiedAds.Modules.Identity.DbConfigurations;
 
@@ -10,5 +15,16 @@ public class RoleClaimConfiguration : IEntityTypeConfiguration<RoleClaim>
     {
         builder.ToTable("RoleClaims");
         builder.Property(x => x.Id).HasDefaultValueSql("newsequentialid()");
+
+        // Preserve the original seed IDs independently of authorization policy names.
+        const string seedNamespace = "GlobalAdministrator:Permission";
+        builder.HasData(Permissions.Keys.Order().Select(key => new
+        {
+            Id = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"{seedNamespace}:{key}")).AsSpan(0, 16)),
+            RoleId = Role.GlobalAdministratorId,
+            Type = Permissions.ClaimType,
+            Value = key,
+            CreatedDateTime = DateTimeOffset.MinValue,
+        }));
     }
 }

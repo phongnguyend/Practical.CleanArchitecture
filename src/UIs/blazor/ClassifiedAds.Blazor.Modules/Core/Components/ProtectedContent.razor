@@ -1,0 +1,26 @@
+@inject NavigationManager Navigation
+
+@if (Access.Failed)
+{
+    <p role="alert">Unable to load permissions. Please reload to try again.</p>
+}
+@if (Access.CanOpen(Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0]) || (!Access.Loading && !Access.SignedIn))
+{
+    @ChildContent
+}
+else if (Access.Loading)
+{
+    <p role="status">Checking permissions...</p>
+}
+else if (!Access.Failed)
+{
+    <p role="alert">You do not have permission to view this section.</p>
+}
+
+@code {
+    [CascadingParameter]
+    public PermissionBoundary Access { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+}

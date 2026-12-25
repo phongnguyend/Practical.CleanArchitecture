@@ -3,6 +3,7 @@
 import Link from "next/link";
 import classes from "./Nav.module.css";
 import { usePathname } from "next/navigation";
+import { useCanOpen } from "../../permissions";
 import ActionIcon from "../ActionIcon/ActionIcon";
 import NotificationBell from "../../containers/Notifications/NotificationBell";
 import ThemeSwitcher from "../ThemeSwitcher/ThemeSwitcher";
@@ -12,6 +13,7 @@ interface NavProps {
 }
 
 const Nav = ({ isAuthenticated }: NavProps) => {
+  const canOpen = useCanOpen();
   const pageTitle = "ClassifiedAds.NextJs";
 
   const pathname = usePathname();
@@ -68,7 +70,7 @@ const Nav = ({ isAuthenticated }: NavProps) => {
             <ActionIcon action="home" /> Home
           </Link>
         </li>
-        <li>
+        {canOpen("/configurationgroups") && (<li>
           <Link
             className={
               isActive("/configurationgroups") ? "nav-link active" : "nav-link"
@@ -77,47 +79,47 @@ const Nav = ({ isAuthenticated }: NavProps) => {
           >
             <ActionIcon action="settings" /> Configuration Groups
           </Link>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/files") && (<li>
           <Link
             className={isActive("/files") ? "nav-link active" : "nav-link"}
             href="/files"
           >
             <ActionIcon action="files" /> Files
           </Link>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/products") && (<li>
           <Link
             className={isActive("/products") ? "nav-link active" : "nav-link"}
             href="/products"
           >
             <ActionIcon action="products" /> Products
           </Link>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/users") && (<li>
           <Link
             className={isActive("/users") ? "nav-link active" : "nav-link"}
             href="/users"
           >
             <ActionIcon action="users" /> Users
           </Link>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/roles") && (<li>
           <Link
             className={isActive("/roles") ? "nav-link active" : "nav-link"}
             href="/roles"
           >
             <ActionIcon action="roles" /> Roles
           </Link>
-        </li>
-        <li>
+        </li>)}
+        {canOpen("/auditlogs") && (<li>
           <Link
             className={isActive("/auditlogs") ? "nav-link active" : "nav-link"}
             href="/auditlogs"
           >
             <ActionIcon action="audit" /> Audit Logs
           </Link>
-        </li>
+        </li>)}
 
         <li>
           <Link

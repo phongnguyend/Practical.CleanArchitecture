@@ -1,6 +1,7 @@
 using ClassifiedAds.Application;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.Domain.Entities;
-using ClassifiedAds.WebAPI.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -19,11 +20,11 @@ public static class ConfigurationGroupsEndpoints
 
     public static void Map(IEndpointRouteBuilder builder)
     {
-        builder.MapGet("api/configurationgroups", Get).RequireAuthorization(Permissions.GetConfigurationEntries);
-        builder.MapGet("api/configurationgroups/{id:guid}", GetById).RequireAuthorization(Permissions.GetConfigurationEntry);
-        builder.MapPost("api/configurationgroups", Create).RequireAuthorization(Permissions.AddConfigurationEntry);
-        builder.MapPut("api/configurationgroups/{id:guid}", Update).RequireAuthorization(Permissions.UpdateConfigurationEntry);
-        builder.MapDelete("api/configurationgroups/{id:guid}", Delete).RequireAuthorization(Permissions.DeleteConfigurationEntry);
+        builder.MapGet("api/configurationgroups", Get).RequirePermission(Permissions.GetConfigurationEntries);
+        builder.MapGet("api/configurationgroups/{id:guid}", GetById).RequirePermission(Permissions.GetConfigurationEntry);
+        builder.MapPost("api/configurationgroups", Create).RequirePermission(Permissions.AddConfigurationEntry);
+        builder.MapPut("api/configurationgroups/{id:guid}", Update).RequirePermission(Permissions.UpdateConfigurationEntry);
+        builder.MapDelete("api/configurationgroups/{id:guid}", Delete).RequirePermission(Permissions.DeleteConfigurationEntry);
     }
 
     internal static async Task<IResult> ValidateGroup(Guid groupId, Dispatcher dispatcher)

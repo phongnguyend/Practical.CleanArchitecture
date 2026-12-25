@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/record_page.dart';
 import 'model.dart';
+import 'role_permissions.dart';
 import 'repository.dart';
 import 'form.dart';
 import 'details.dart';
@@ -40,6 +41,7 @@ class _RoleScreenState extends State<RoleScreen> {
     details: (value) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       RoleDetails(value),
       Membership(key: ValueKey(value.id), services: widget.services, roleId: value.id),
+      RolePermissions(key: ValueKey('permissions-${value.id}'), services: widget.services, roleId: value.id),
     ]),
     summary: (value) => RoleSummary(value),
   );

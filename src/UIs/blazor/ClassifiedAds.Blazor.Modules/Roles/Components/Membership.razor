@@ -30,7 +30,7 @@
                 <option value="">Select a user</option>
                 @foreach (var user in Candidates)
                 {
-                    <option value="@user.Id">@user.UserName (@user.Email)</option>
+                    <option value="@user.Id">@user.UserName@(ShowEmail(user.UserName, user.Email) ? $" ({user.Email})" : "")</option>
                 }
             </select>
             <button class="btn btn-primary" disabled="@(Busy || !Guid.TryParse(Selected, out _))" @onclick="Assign"><ActionIcon Name="plus" /> Assign user</button>
@@ -43,7 +43,12 @@
             @foreach (var user in Members)
             {
                 <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3">
-                    <span style="overflow-wrap:anywhere">@user.UserName<small class="d-block">@user.Email</small></span>
+                    <span style="overflow-wrap:anywhere">@user.UserName
+                        @if (ShowEmail(user.UserName, user.Email))
+                        {
+                            <small class="d-block">@user.Email</small>
+                        }
+                    </span>
                     <button class="btn btn-outline-danger" disabled="@Busy" aria-label="@($"Remove {user.UserName} from role")" @onclick="() => Removing = user"><ActionIcon Name="trash" /> Remove</button>
                 </li>
             }
@@ -70,6 +75,10 @@
     </DialogFooter>
 </Dialog>
 @code {
+    private static bool ShowEmail(string userName, string email) =>
+        !string.IsNullOrWhiteSpace(email) && !string.Equals(userName, email, StringComparison.OrdinalIgnoreCase);
+
+
     [Parameter]
     public Guid? RoleId { get; set; }
 

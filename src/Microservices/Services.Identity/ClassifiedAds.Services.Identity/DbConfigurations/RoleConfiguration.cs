@@ -18,5 +18,12 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.HasMany(x => x.UserRoles)
             .WithOne(x => x.Role)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasData(new Role
+        {
+            Id = Role.GlobalAdministratorId,
+            Name = "Global Administrator",
+            NormalizedName = "GLOBAL ADMINISTRATOR",
+        });
     }
 }

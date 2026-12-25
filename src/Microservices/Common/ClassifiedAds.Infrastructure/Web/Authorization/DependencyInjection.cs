@@ -1,8 +1,10 @@
 using ClassifiedAds.Infrastructure.Web.Authorization.Policies;
 using ClassifiedAds.Infrastructure.Web.Authorization.Requirements;
 using ClassifiedAds.Infrastructure.Web.ClaimsTransformations;
+using Grpc.Net.Client;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
@@ -16,7 +18,7 @@ public static class DependencyInjection
     {
         if (!services.Any(s => s.ServiceType == typeof(IClaimsTransformation) && s.ImplementationType == typeof(CustomClaimsTransformation)))
         {
-            services.AddSingleton<IClaimsTransformation, CustomClaimsTransformation>();
+            services.AddScoped<IClaimsTransformation, CustomClaimsTransformation>();
         }
 
         if (!services.Any(s => s.ServiceType == typeof(IAuthorizationPolicyProvider) && s.ImplementationType == typeof(CustomAuthorizationPolicyProvider)))
@@ -27,6 +29,14 @@ public static class DependencyInjection
         services.Configure<AuthorizationOptions>(options =>
         {
         });
+
+        if (!services.Any(s => s.ServiceType == typeof(IPermissionStore)))
+        {
+            services.AddHttpContextAccessor();
+            services.AddKeyedSingleton<GrpcChannel>(nameof(GrpcPermissionStore), (provider, _) =>
+                GrpcChannel.ForAddress(provider.GetRequiredService<IConfiguration>()["Services:Identity:Grpc"]));
+            services.AddScoped<IPermissionStore, GrpcPermissionStore>();
+        }
 
         if (!services.Any(s => s.ServiceType == typeof(IAuthorizationHandler) && s.ImplementationType == typeof(PermissionRequirementHandler)))
         {

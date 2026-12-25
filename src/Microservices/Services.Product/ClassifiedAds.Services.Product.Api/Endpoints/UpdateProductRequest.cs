@@ -1,5 +1,6 @@
 using ClassifiedAds.Application;
-using ClassifiedAds.Services.Product.Authorization;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Services.Product.Commands;
 using ClassifiedAds.Services.Product.Queries;
 using ClassifiedAds.Services.Product.RateLimiterPolicies;
@@ -47,7 +48,7 @@ public class UpdateProductRequestHandler
     public static void Map(IEndpointRouteBuilder builder)
     {
         builder.MapPut("api/products/{id}", HandleAsync)
-        .RequireAuthorization(Permissions.UpdateProduct)
+        .RequirePermission(Permissions.UpdateProduct)
         .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
         .WithName("UpdateProduct")
         .Produces<UpdateProductResponse>(StatusCodes.Status200OK, contentType: "application/json")

@@ -21,6 +21,8 @@
     <PackageReference Include="CryptographyHelper" Version="5.0.0" />
     <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="Dapper.StrongName" Version="2.1.100" />
+    <Protobuf Include="..\..\Contracts\Identity\Protos\user.proto" GrpcServices="Both" Link="Protos\user.proto" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
     <PackageReference Include="Google.Protobuf" Version="3.36.2" />
     <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />

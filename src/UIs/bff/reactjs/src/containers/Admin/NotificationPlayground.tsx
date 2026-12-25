@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { messagesByDate } from "../Notifications/messagesByDate";
+import { Fragment, useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
@@ -263,20 +264,29 @@ export default function NotificationPlayground({
           <h2>Recent messages</h2>
           {info?.items.length === 0 && <p>{inApp ? "No notifications yet." : "No queued messages yet."}</p>}
           <div className="d-grid gap-3">
-            {info?.items.map((item) => (
-              <article key={item.id}>
-                <h3 className="h5">{item.title}</h3>
-                {!forSelf && <p>To: {item.recipient}</p>}
-                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                  {item.body}
-                </p>
-                <p className="mb-0">
-                  {inApp ? item.status : forSelf
-                    ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}`
-                    : `${item.status} / Attempts: ${item.attempts}`}{" "}
-                  / {new Date(item.createdAt).toLocaleString()}
-                </p>
-              </article>
+            {messagesByDate(info?.items).map(({ day, label, messages }) => (
+              <Fragment key={day}>
+                <h3 className="message-date">
+                  {label && <strong>{label}</strong>}
+                  <span className="message-day">{day}</span>
+                  <span className="message-count" aria-label={messages.length + " messages on this page"}>{messages.length}</span>
+                </h3>
+                {messages.map((item) => (
+                  <article key={item.id} className={inApp && item.status === "Unread" ? "is-unread" : undefined}>
+                    <h3 className="h5">{item.title}</h3>
+                    {!forSelf && <p>To: {item.recipient}</p>}
+                    <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {item.body}
+                    </p>
+                    <p className="mb-0">
+                      {inApp ? item.status : forSelf
+                        ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}`
+                        : `${item.status} / Attempts: ${item.attempts}`}{" "}
+                      / {item.localTime}
+                    </p>
+                  </article>
+                ))}
+              </Fragment>
             ))}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import '../../core/services/push_notifications.dart';
-import '../notifications/push_inbox.dart';
+import '../notifications/notification_inbox.dart';
 import '../notifications/refresh_status.dart';
 import '../admin/admin_screen.dart';
 
@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/widgets/action_label.dart';
 import '../../shared/widgets/floating_create_button.dart';
 
+import '../../core/permission_keys.dart';
 import '../../core/services/app_services.dart';
 import '../../shared/widgets/record_widgets.dart';
 import '../../shared/widgets/record_page.dart';
@@ -20,6 +21,15 @@ import '../users/screen.dart';
 import '../roles/screen.dart';
 import '../configurationgroups/screen.dart';
 import '../auditlogs/screen.dart';
+
+const requiredPermissions = {
+  'configurationgroups': PermissionKeys.getConfigurationEntries,
+  'files': PermissionKeys.getFiles,
+  'users': PermissionKeys.getUsers,
+  'roles': PermissionKeys.getRoles,
+  'products': PermissionKeys.getProducts,
+  'auditlogentries': PermissionKeys.getAuditLogs,
+};
 
 const destinations = {
   'home': 'Home',
@@ -160,7 +170,30 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     if (mounted) setState(() => ready = true);
   }
 
+  Set<String> _permissions = {};
+  int _permissionRequest = 0;
+
+  Future<void> _loadPermissions() async {
+    final request = ++_permissionRequest;
+    try {
+      final grants = await widget.services.api('me/permissions') as List;
+      if (mounted && widget.services.signedIn && request == _permissionRequest) {
+        setState(() {
+          _permissions = grants.map((grant) => grant['key'] as String).toSet();
+        });
+      }
+    } catch (_) {
+      if (mounted && request == _permissionRequest) {
+        setState(() => _permissions = {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to load permissions. Reopen the menu to retry.')),
+        );
+      }
+    }
+  }
+
   Future<void> connect() async {
+    unawaited(_loadPermissions());
     unawaited(refreshUnread());
     await push.sync().catchError((Object _) {});
     await openPush();
@@ -271,6 +304,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     try {
       if (out) {
         await widget.services.stopNotifications();
+        _permissionRequest++;
+        _permissions.clear();
         await widget.services.logout();
         unreadCount = 0;
         refreshStatus = const RefreshStatus();
@@ -310,7 +345,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     'notifications' => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PushInbox(
+        NotificationInbox(
           services: widget.services,
           push: push,
           onChanged: () => unawaited(refreshUnread()),
@@ -451,6 +486,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: scaffoldKey,
+    onDrawerChanged: (open) {
+      if (open) {
+        unawaited(_loadPermissions());
+      }
+    },
     drawer: widget.services.signedIn
         ? Drawer(
             child: SafeArea(
@@ -480,7 +520,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       child: ListView(
                         padding: EdgeInsets.zero,
                         children: [
-                          for (final entry in destinations.entries)
+                          for (final entry in destinations.entries.where((entry) {
+                              final key = requiredPermissions[entry.key];
+                              return key == null || _permissions.contains(key);
+                            }))
                             ListTile(
                               selected: section == entry.key,
                               selectedTileColor: Theme.of(context)

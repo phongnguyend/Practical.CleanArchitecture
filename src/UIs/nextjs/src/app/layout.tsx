@@ -46,8 +46,7 @@ export default function RootLayout({
         <ToastContainer />
         <div className="container ui-shell">
           <a className="skip-link" href="#main-content">Skip to content</a>
-          <NavServer />
-          <main id="main-content" tabIndex={-1}>{children}</main>
+          <NavServer>{children}</NavServer>
         </div>
       </body>
     </html>

@@ -1,6 +1,12 @@
+using ClassifiedAds.Application;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
+using ClassifiedAds.Infrastructure.Notification;
+using ClassifiedAds.Infrastructure.Notification.MobilePush;
+using ClassifiedAds.Infrastructure.Notification.WebPush;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
-using ClassifiedAds.WebAPI.Authorization;
+using ClassifiedAds.Persistence;
 using ClassifiedAds.WebAPI;
+using ClassifiedAds.WebAPI.Hubs;
 using ClassifiedAds.WebAPI.Models.Files;
 using ClassifiedAds.WebAPI.RateLimiterPolicies;
 using Microsoft.AspNetCore.Antiforgery;
@@ -26,19 +32,20 @@ public class ApiEndpointTests
         var endpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToArray();
 
-        Assert.Equal(42, endpoints.Length);
-        Assert.Equal(endpoints.Length, endpoints.Select(endpoint =>
-            endpoint.Metadata.GetMetadata<IEndpointNameMetadata>().EndpointName).Distinct().Count());
+        Assert.Equal(78, endpoints.Length);
+        var names = endpoints.Select(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName)
+            .OfType<string>().ToArray();
+        Assert.Equal(names.Length, names.Distinct().Count());
         Assert.All(endpoints, endpoint => Assert.NotEmpty(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()));
 
-        var products = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>().EndpointName == "Products_Get");
-        Assert.Equal(Permissions.GetProducts, products.Metadata.GetMetadata<IAuthorizeData>().Policy);
+        var products = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "Products_Get");
+        Assert.Equal($"Permission:{Permissions.GetProducts}", products.Metadata.GetMetadata<IAuthorizeData>().Policy);
         Assert.Equal(RateLimiterPolicyNames.DefaultPolicy, products.Metadata.GetMetadata<EnableRateLimitingAttribute>().PolicyName);
 
-        var auditLogs = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>().EndpointName == "AuditLogEntries_Get");
+        var auditLogs = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "AuditLogEntries_Get");
         Assert.Equal(RateLimiterPolicyNames.GetAuditLogsPolicy, auditLogs.Metadata.GetMetadata<EnableRateLimitingAttribute>().PolicyName);
 
-        var upload = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>().EndpointName == "Files_Upload");
+        var upload = endpoints.Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "Files_Upload");
         Assert.False(upload.Metadata.GetMetadata<IAntiforgeryMetadata>().RequiresValidation);
     }
 
@@ -47,7 +54,7 @@ public class ApiEndpointTests
     {
         await using var app = CreateApp();
         var endpoint = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
-            .Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>().EndpointName == "Products_GetById");
+            .Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "Products_GetById");
         var context = new DefaultHttpContext { RequestServices = app.Services };
         context.Request.RouteValues["id"] = "not-a-guid";
 
@@ -76,6 +83,13 @@ public class ApiEndpointTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<Dispatcher>();
+        builder.Services.AddDbContext<AdsDbContext>();
+        builder.Services.AddNotificationMessages<AdsDbContext>();
+        builder.Services.AddMobilePushNotifications<AdsDbContext>(builder.Configuration.GetSection("Notification:MobilePush"));
+        builder.Services.AddWebPushNotifications<AdsDbContext>(builder.Configuration.GetSection("Notification:WebPush"));
+        builder.Services.AddSignalR();
+        builder.Services.AddScoped<NotificationHubService>();
         var app = builder.Build();
         app.MapApplicationEndpoints();
         return app;

@@ -54,7 +54,7 @@ interface MembershipItem { id: string; name?: string; userName?: string; email?:
           <label for="role-user-select">User to assign</label>
           <select id="role-user-select" class="form-select" [(ngModel)]="selected" [disabled]="busy()">
             <option value="">Select a user</option>
-            @for (user of candidates; track user.id) { <option [value]="user.id">{{ user.userName }} ({{ user.email }})</option> }
+            @for (user of candidates; track user.id) { <option [value]="user.id">{{ user.userName }}{{ user.email && user.email !== user.userName ? ' (' + user.email + ')' : '' }}</option> }
           </select>
           <button class="btn btn-primary" [disabled]="busy() || !selected" (click)="assign()"><app-action-icon action="add" />Assign user</button>
         </div>
@@ -63,7 +63,9 @@ interface MembershipItem { id: string; name?: string; userName?: string; email?:
       <ul class="list-group">
         @for (item of items(); track item.id) {
           <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <span style="overflow-wrap: anywhere">{{ item.userName || item.name }}<small class="d-block">{{ item.email }}</small></span>
+            <span style="overflow-wrap: anywhere">{{ item.userName || item.name }}@if (item.email && item.email !== item.userName) {
+              <small class="d-block">{{ item.email }}</small>
+            }</span>
             @if (roleId) { <button class="btn btn-outline-danger" [disabled]="busy()" [attr.aria-label]="'Remove ' + item.userName + ' from role'" (click)="change(item, false)"><app-action-icon action="delete" />Remove</button> }
           </li>
         }

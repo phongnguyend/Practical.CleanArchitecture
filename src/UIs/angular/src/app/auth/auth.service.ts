@@ -1,5 +1,6 @@
+import type { PermissionKey } from "./permissionKeys";
 import { tokenTimes } from "./tokenTimes";
-import { Injectable } from "@angular/core";
+import { Injectable, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { UserManager, User, WebStorageStateStore } from "oidc-client-ts";
 
@@ -12,6 +13,34 @@ import { environment } from "../../environments/environment";
 export class AuthService {
   private _userManager: UserManager;
   private _user: User;
+  private readonly permissions = signal(new Set<string>());
+  readonly permissionsLoaded = signal(false);
+  readonly permissionError = signal(false);
+
+  can(key: PermissionKey) {
+    return this.permissions().has(key);
+  }
+
+  private setUser(user: User) {
+    this._user = user;
+    this.permissions.set(new Set<string>());
+    this.permissionError.set(false);
+    this.permissionsLoaded.set(false);
+    this.httpClient.get<{ key: string }[]>(environment.ResourceServer.Endpoint + "me/permissions").subscribe({
+      next: grants => {
+        if (this._user === user) {
+          this.permissions.set(new Set(grants.map(grant => grant.key)));
+          this.permissionsLoaded.set(true);
+        }
+      },
+      error: () => {
+        if (this._user === user) {
+          this.permissionError.set(true);
+          this.permissionsLoaded.set(true);
+        }
+      },
+    });
+  }
 
   constructor(private httpClient: HttpClient) {
     const config = {
@@ -25,7 +54,7 @@ export class AuthService {
     };
     this._userManager = new UserManager(config);
     this._userManager.events.addUserLoaded((user) => {
-      this._user = user;
+      this.setUser(user);
     });
   }
 
@@ -37,7 +66,7 @@ export class AuthService {
     const promise = this._userManager.getUser();
     promise.then((user) => {
       if (user && !user.expired) {
-        this._user = user;
+        this.setUser(user);
       }
     });
     return promise;

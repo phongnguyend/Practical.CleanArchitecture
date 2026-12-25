@@ -431,12 +431,12 @@ section[aria-label="Browser notifications"] p {
 
 .notification-inbox article {
   margin-bottom: .75rem;
-  border-left-width: 4px;
+  background-color: var(--ui-surface);
 }
 
-.notification-inbox article:has(.badge) {
-  border-left-color: var(--ui-accent);
-  background: color-mix(in srgb, var(--ui-accent-soft) 36%, var(--ui-surface));
+.notification-inbox article.is-unread,
+.notification-history article.is-unread {
+  background-color: var(--ui-accent-soft);
 }
 
 .notification-inbox article time {
@@ -654,4 +654,48 @@ location-map [data-map-stage] a[data-open] {
   color: white;
   padding: 0 10px;
   line-height: 1.1;
+}
+
+/* Give each day a clear boundary without adding another card. */
+h3.message-date {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: .85rem 0 .65rem;
+  color: var(--ui-muted, var(--bs-secondary-color));
+  font-size: .85rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.message-date strong {
+  color: var(--ui-accent, var(--bs-primary-text-emphasis));
+  background: var(--ui-accent-soft, var(--bs-primary-bg-subtle));
+  padding: .25rem .625rem;
+  border-radius: .55rem;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.message-date::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ui-border, var(--bs-border-color));
+}
+.message-date .message-count {
+  order: 1;
+  min-width: 1.65rem;
+  padding: .2rem .45rem;
+  border-radius: 1rem;
+  text-align: center;
+  background: var(--ui-soft, var(--bs-tertiary-bg));
+  color: var(--ui-text, var(--bs-body-color));
+  font-size: .75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.d-grid > .message-date {
+  margin-bottom: 0;
+}
+.message-date:first-child {
+  margin-top: 0;
 }

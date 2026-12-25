@@ -7,7 +7,9 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { PermissionKeys } from "../src/core/auth/permissionKeys";
 import { onSessionExpired } from "../src/core/auth/session";
+import { api as networkApi } from "../src/core/network/api";
 import { api, login, logout, notifications, upload } from "../src/core/services";
 import App from "../src/features/workspace/WorkspaceScreen";
 
@@ -27,7 +29,7 @@ jest.mock("../src/core/notifications/push", () => ({
 }));
 
 jest.mock("../src/core/network/api", () => ({
-  api: jest.fn(async () => ({ items: [], total: 0, allowTestMessages: false })),
+  api: jest.fn(),
 }));
 
 jest.mock("../src/core/auth/session", () => ({
@@ -89,6 +91,12 @@ const file = {
 };
 beforeEach(() => {
   mockSection = "products";
+  jest.mocked(networkApi).mockImplementation(async (path) => {
+    if (path === "me/permissions") {
+      return Object.values(PermissionKeys).map((key) => ({ key }));
+    }
+    return { items: [], total: 0, allowTestMessages: false };
+  });
   jest.mocked(api).mockImplementation(async (path, method) => {
     if (method && method !== "GET") return null;
     if (path.endsWith("/auditlogs"))
@@ -135,6 +143,13 @@ beforeEach(() => {
     if (path.startsWith("files/")) return file;
     return path.startsWith("users/") ? user : product;
   });
+});
+
+test("Products stay protected when no permissions are granted", async () => {
+  jest.mocked(networkApi).mockResolvedValue([]);
+  await render(<App />);
+  await screen.findByText("You do not have permission to view this section.");
+  expect(screen.queryByText(product.name)).toBeNull();
 });
 
 test("Session expiry can be dismissed or resolved with direct sign-in", async () => {

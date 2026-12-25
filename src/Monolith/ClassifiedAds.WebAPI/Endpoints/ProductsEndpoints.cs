@@ -4,13 +4,14 @@ using ClassifiedAds.Application.AuditLogEntries.Queries;
 using ClassifiedAds.Application.Products.Commands;
 using ClassifiedAds.Application.Products.DTOs;
 using ClassifiedAds.Application.Products.Queries;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.CrossCuttingConcerns.Csv;
 using ClassifiedAds.CrossCuttingConcerns.Pdf;
 using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.Domain.Repositories;
 using ClassifiedAds.Infrastructure.AI;
+using ClassifiedAds.Infrastructure.Web.Authorization;
 using ClassifiedAds.Infrastructure.Web.MinimalApis;
-using ClassifiedAds.WebAPI.Authorization;
 using ClassifiedAds.WebAPI.Models.Products;
 using ClassifiedAds.WebAPI.RateLimiterPolicies;
 using Microsoft.AspNetCore.Builder;
@@ -38,7 +39,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_Get")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetProducts)
+            .RequirePermission(Permissions.GetProducts)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces<IEnumerable<Product>>(StatusCodes.Status200OK);
 
@@ -46,7 +47,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_VectorSearch")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetProducts)
+            .RequirePermission(Permissions.GetProducts)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces<IEnumerable<ProductModel>>(StatusCodes.Status200OK);
 
@@ -54,7 +55,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_GetById")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetProduct)
+            .RequirePermission(Permissions.GetProduct)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces<ProductModel>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
@@ -63,7 +64,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_Post")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.AddProduct)
+            .RequirePermission(Permissions.AddProduct)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .AddEndpointFilter<ModelValidationFilter<ProductModel>>()
             .ProducesValidationProblem()
@@ -73,7 +74,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_Put")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.UpdateProduct)
+            .RequirePermission(Permissions.UpdateProduct)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .AddEndpointFilter<ModelValidationFilter<ProductModel>>()
             .ProducesValidationProblem()
@@ -84,7 +85,7 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_Delete")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.DeleteProduct)
+            .RequirePermission(Permissions.DeleteProduct)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
@@ -93,28 +94,28 @@ public class ProductsEndpoints
             .WithTags("Products")
             .WithName("Products_GetAuditLogs")
             .RequireAuthorization()
-            .RequireAuthorization(Permissions.GetProductAuditLogs)
+            .RequirePermission(Permissions.GetProductAuditLogs)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces<IEnumerable<AuditLogEntryDTO>>(StatusCodes.Status200OK);
 
         builder.MapGet("api/products/exportaspdf", ExportAsPdf)
             .WithTags("Products")
             .WithName("Products_ExportAsPdf")
-            .RequireAuthorization()
+            .RequirePermission(Permissions.GetProducts)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapGet("api/products/exportascsv", ExportAsCsv)
             .WithTags("Products")
             .WithName("Products_ExportAsCsv")
-            .RequireAuthorization()
+            .RequirePermission(Permissions.GetProducts)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .Produces(StatusCodes.Status200OK);
 
         builder.MapPost("api/products/importcsv", ImportCsv)
             .WithTags("Products")
             .WithName("Products_ImportCsv")
-            .RequireAuthorization()
+            .RequirePermission(Permissions.AddProduct)
             .RequireRateLimiting(RateLimiterPolicyNames.DefaultPolicy)
             .AddEndpointFilter<ModelValidationFilter<UploadFileModel>>()
             .ProducesValidationProblem()

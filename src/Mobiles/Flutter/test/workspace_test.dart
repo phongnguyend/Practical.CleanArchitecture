@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:classified_ads_mobile/shared/models/record.dart';
+import 'package:classified_ads_mobile/core/permission_keys.dart';
 import 'package:classified_ads_mobile/core/services/app_services.dart';
 import 'package:classified_ads_mobile/app/app.dart';
 import 'package:classified_ads_mobile/features/products/model.dart';
@@ -37,7 +38,11 @@ class WorkspaceServices extends SignedOutServices {
     String method = 'GET',
     Json? body,
     Future<void>? abortTrigger,
-  }) async => path == 'notifications/unread-count'
+  }) async => path == 'me/permissions'
+      ? [
+          {'key': PermissionKeys.getProducts},
+        ]
+      : path == 'notifications/unread-count'
       ? {'unreadCount': unreadCount}
       : path.startsWith('notifications/')
       ? {'items': [], 'total': 0, 'allowTestMessages': false}
@@ -311,6 +316,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Open menu'));
     await tester.pumpAndSettle();
     expect(find.text('Products'), findsOneWidget);
+    expect(find.text('Users'), findsNothing);
     expect(find.text('Sign out'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Close menu'));
     await tester.pumpAndSettle();

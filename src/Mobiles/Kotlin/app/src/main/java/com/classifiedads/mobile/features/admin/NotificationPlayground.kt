@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.classifiedads.mobile.features.notifications.DatedMessages
+import com.classifiedads.mobile.features.notifications.notificationCardColors
 import com.classifiedads.mobile.features.workspace.WorkspaceViewModel
 import com.classifiedads.mobile.shared.ui.ActionLabel
 import org.json.JSONObject
@@ -97,9 +99,17 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
         if (items?.length() == 0) {
             Text(if (inApp) "No notifications yet." else "No queued messages yet.")
         }
-        for (index in 0 until (items?.length() ?: 0)) {
-            val item = items!!.getJSONObject(index)
-            Card(modifier = Modifier.fillMaxWidth()) {
+        val messages = (0 until (items?.length() ?: 0)).map { items!!.getJSONObject(it) }
+        DatedMessages(messages) { item, time ->
+            val unread = inApp && item.optString("status") == "Unread"
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = if (inApp) {
+                    notificationCardColors(unread)
+                } else {
+                    CardDefaults.cardColors()
+                },
+            ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (item.optString("title").isNotBlank()) {
                         Text(item.getString("title"), style = MaterialTheme.typography.titleMedium)
@@ -108,6 +118,7 @@ fun NotificationPlayground(model: WorkspaceViewModel, channel: String) {
                         Text("To: ${item.getString("recipient")}")
                     }
                     Text(item.getString("body"))
+                    Text(time, style = MaterialTheme.typography.bodySmall)
                     Text(if (inApp) item.getString("status") else if (forSelf) "Pending: ${item.getInt("pending")} / Completed: ${item.getInt("completed")} / Failed: ${item.getInt("failed")}" else "${item.getString("status")} / Attempts: ${item.getInt("attempts")}")
                 }
             }

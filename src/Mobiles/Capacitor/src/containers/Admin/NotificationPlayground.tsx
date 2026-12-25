@@ -1,5 +1,6 @@
+import { messagesByDate } from "../Notifications/messagesByDate";
 import ScreenHeader from "../../components/PageHeader/ScreenHeader";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import axios from "axios";
 import env from "../../environments";
 import addAuthInterceptors from "../Auth/authInterceptors";
@@ -96,9 +97,20 @@ export default function NotificationPlayground({ channel }: { channel: "mobilepu
     {error && <p role="alert" className="alert alert-danger">{error}</p>}
     <h2 className="h5 fw-semibold border-top pt-3 mt-4 mb-3">Recent messages</h2>
     {info?.items.length === 0 && <p>{inApp ? "No notifications yet." : "No queued messages yet."}</p>}
-    <div className="d-grid gap-3">{info?.items.map(item => <article key={item.id} className="border rounded-4 bg-body text-break p-3">
-      {item.title && <h3 className="h6 fw-semibold">{item.title}</h3>}{!forSelf && <p>To: {item.recipient}</p>}<p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.body}</p>
-      <p className="small text-body-secondary mb-0">{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`} / {new Date(item.createdAt).toLocaleString()}</p>
-    </article>)}</div>
+    <div className="d-grid gap-3">
+      {messagesByDate(info?.items).map(({ day, label, messages }) => (
+        <Fragment key={day}>
+          <h3 className="message-date">
+            {label && <strong>{label}</strong>}
+            <span className="message-day">{day}</span>
+            <span className="message-count" aria-label={messages.length + " messages on this page"}>{messages.length}</span>
+          </h3>
+          {messages.map(item => <article key={item.id} className={"border rounded-4 text-break p-3 message-card" + (inApp && item.status === "Unread" ? " is-unread" : "")}>
+            {item.title && <h3 className="h6 fw-semibold">{item.title}</h3>}{!forSelf && <p>To: {item.recipient}</p>}<p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.body}</p>
+            <p className="small text-body-secondary mb-0">{inApp ? item.status : forSelf ? `Pending: ${item.pending} / Completed: ${item.completed} / Failed: ${item.failed}` : `${item.status} / Attempts: ${item.attempts}`} / {item.localTime}</p>
+          </article>)}
+        </Fragment>
+      ))}
+    </div>
   </div>;
 }

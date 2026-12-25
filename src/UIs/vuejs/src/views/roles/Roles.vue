@@ -22,6 +22,11 @@
         {{ error }}
       </div>
       <div v-if="mode === 'list'" class="table-responsive">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <input v-model="roleSearch" class="form-control" style="max-width: 28rem" type="search"
+            aria-label="Search roles" placeholder="Search roles by name" />
+          <span class="text-nowrap" role="status">{{ visibleRoles.length }} of {{ roles.length }}</span>
+        </div>
         <table class="table">
           <thead>
             <tr>
@@ -30,7 +35,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in roles" :key="item.id">
+            <tr v-if="roleSearch && !visibleRoles.length"><td colspan="2">No matching roles.</td></tr>
+            <tr v-for="item in visibleRoles" :key="item.id">
               <td>
                 <router-link :to="'/roles/' + item.id"
                   ><ActionIcon action="view" />{{ item.name }}</router-link
@@ -57,21 +63,22 @@
         </table>
       </div>
       <div v-if="mode === 'view'">
-        <dl>
-          <dt>Name</dt>
-          <dd>{{ role.name }}</dd>
-          <dt>Normalized Name</dt>
-          <dd>{{ role.normalizedName }}</dd>
-        </dl>
-        <button
-          class="btn btn-primary"
-          type="button"
-          :disabled="!role.id"
-          @click="openEdit(role)"
-        >
-          <ActionIcon action="edit" />Edit
-        </button>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <dl class="d-flex flex-wrap gap-4 mb-0 me-auto text-break">
+            <div><dt>Name</dt><dd class="mb-0">{{ role.name }}</dd></div>
+            <div><dt>Normalized Name</dt><dd class="mb-0">{{ role.normalizedName }}</dd></div>
+          </dl>
+          <button
+            class="btn btn-primary"
+            type="button"
+            :disabled="!role.id"
+            @click="openEdit(role)"
+          >
+            <ActionIcon action="edit" />Edit
+          </button>
+        </div>
         <Membership v-if="role.id" :key="role.id" :role-id="role.id" />
+        <RolePermissions v-if="role.id" :key="'permissions-' + role.id" :role-id="role.id" />
       </div>
     </div>
     <div v-if="mode !== 'list'" class="card-footer">
@@ -147,6 +154,7 @@ import AppModal from "../../components/Modal/Modal.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import axios from "./axios";
+import RolePermissions from "./RolePermissions.vue";
 import Membership from "./Membership.vue";
 
 interface Role {
@@ -158,6 +166,9 @@ const route = useRoute();
 const id = computed(() => route.params.id as string | undefined);
 const mode = computed(() => (route.path === "/roles" ? "list" : "view"));
 const roles = ref<Role[]>([]);
+const roleSearch = ref("");
+const visibleRoles = computed(() => roles.value.filter(item =>
+  item.name.toLowerCase().includes(roleSearch.value.trim().toLowerCase())));
 const role = ref<Role>({ id: "", name: "" });
 const error = ref("");
 const saving = ref(false);

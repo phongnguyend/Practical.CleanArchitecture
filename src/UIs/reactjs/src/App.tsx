@@ -10,6 +10,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import "./App.css";
 import "./workspace.css";
+import { isAuthenticated } from "./containers/Auth/authService";
+import { PermissionProvider, SectionGuard } from "./permissions";
 import Nav from "./components/Nav/Nav";
 import Notification from "./components/Notification/Notification";
 import Home from "./containers/Home/Home";
@@ -33,9 +35,10 @@ function App() {
   return (
     <div className="container ui-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
+      <PermissionProvider signedIn={!!isAuthenticated()}>
       <Nav />
       <main id="main-content" tabIndex={-1}>
-      <Routes>
+      <SectionGuard><Routes>
         <Route path="/notifications/open/:deliveryId" element={<OpenNotification />} />
         <Route path="/notifications" element={<Notifications />} />
             <Route path="/admin" element={<Admin />}>
@@ -75,8 +78,9 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/logout" element={<Logout />} />
         <Route path="*" element={<Navigate to="/home" />} />
-      </Routes>
+      </Routes></SectionGuard>
       </main>
+      </PermissionProvider>
       <Notification />
     </div>
   );

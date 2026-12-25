@@ -15,11 +15,21 @@
     </div>
     <div class="notification-history">
       <h2>Recent messages</h2><p v-if="info?.items.length === 0">{{ inApp ? 'No notifications yet.' : 'No queued messages yet.' }}</p>
-      <div class="d-grid gap-3"><article v-for="item in info?.items" :key="item.id"><h3 class="h5">{{ item.title }}</h3><p v-if="!forSelf">To: {{ item.recipient }}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0"><template v-if="inApp">{{ item.status }}</template><template v-else-if="forSelf">Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }}</template><template v-else>{{ item.status }} / Attempts: {{ item.attempts }}</template> / {{ new Date(item.createdAt).toLocaleString() }}</p></article></div>
+      <div class="d-grid gap-3">
+        <template v-for="group in days" :key="group.day">
+          <h3 class="message-date">
+            <strong>{{ group.label }}</strong>
+            <span class="message-day">{{ group.day }}</span>
+            <span class="message-count" :aria-label="group.messages.length + ' messages on this page'">{{ group.messages.length }}</span>
+          </h3>
+          <article v-for="item in group.messages" :key="item.id" :class="{ 'is-unread': inApp && item.status === 'Unread' }"><h3 class="h5">{{ item.title }}</h3><p v-if="!forSelf">To: {{ item.recipient }}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.body }}</p><p class="mb-0"><template v-if="inApp">{{ item.status }}</template><template v-else-if="forSelf">Pending: {{ item.pending }} / Completed: {{ item.completed }} / Failed: {{ item.failed }}</template><template v-else>{{ item.status }} / Attempts: {{ item.attempts }}</template> / {{ item.localTime }}</p></article>
+        </template>
+      </div>
     </div>
   </div>
 </template>
 <script setup lang="ts">
+import { messagesByDate } from '../../messagesByDate'
 import { computed, ref, watch } from 'vue'
 import axios from 'axios'
 import env from '../../../environments'
@@ -36,6 +46,7 @@ addAuthInterceptors(client)
 type Item = { pending?: number; completed?: number; failed?: number; id: string; title: string; body: string; recipient: string; createdAt: string; status: string; attempts: number }
 const from = ref(''), recipient = ref(''), subject = ref(''), body = ref(''), error = ref(''), success = ref(''), busy = ref(false)
 const info = ref<{ provider: string; deviceCount?: number; items: Item[] }>()
+const days = computed(() => messagesByDate(info.value?.items))
 async function refresh() {
   try {
     info.value = (await client.get(path.value)).data

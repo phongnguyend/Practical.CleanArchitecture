@@ -1,10 +1,12 @@
 ﻿using ClassifiedAds.Application;
+using ClassifiedAds.CrossCuttingConcerns.Authorization;
 using ClassifiedAds.Services.Identity.Queries;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.Services.Identity.Grpc.Services;
@@ -19,6 +21,20 @@ public class UserService : User.UserBase
     {
         _logger = logger;
         _dispatcher = dispatcher;
+    }
+
+    public override Task<GetUserPermissionsResponse> GetUserPermissions(GetUserPermissionsRequest request, ServerCallContext context)
+    {
+        var user = context.GetHttpContext().User;
+        if (!Guid.TryParse(user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier), out var subject) ||
+            subject == Guid.Empty || !Guid.TryParse(request.UserId, out var requested) || subject != requested)
+        {
+            throw new RpcException(new Status(StatusCode.PermissionDenied, "Only your own permissions can be requested."));
+        }
+
+        var response = new GetUserPermissionsResponse();
+        response.Permissions.AddRange(user.FindAll(Permissions.ClaimType).Select(claim => claim.Value));
+        return Task.FromResult(response);
     }
 
     public override async Task<GetUsersResponse> GetUsers(GetUsersRequest request, ServerCallContext context)
