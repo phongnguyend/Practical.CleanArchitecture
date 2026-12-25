@@ -12,10 +12,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,11 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.Locale
 import org.json.JSONObject
-
-private val dayFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
 private fun localTime(value: String): LocalDateTime? {
     return try {
@@ -58,13 +56,16 @@ internal fun notificationCardColors(unread: Boolean): CardColors {
 
 @Composable
 fun DatedMessages(items: List<JSONObject>, card: @Composable (JSONObject, String) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dayFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     val today = LocalDate.now()
     val days = items.map { it to localTime(it.optString("createdAt")) }.groupBy { it.second?.toLocalDate() }
     for ((day, messages) in days) {
         val label = when (day) {
             today -> "Today"
             today.minusDays(1) -> "Yesterday"
-            else -> day?.dayOfWeek?.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+            else -> day?.dayOfWeek?.getDisplayName(TextStyle.SHORT, locale)
         }
         val colors = MaterialTheme.colorScheme
         Row(
