@@ -1,38 +1,52 @@
-﻿@page
+@page
+@using Microsoft.AspNetCore.Identity.UI.Services
+@inject IEmailSender Sender
 @model EmailModel
 @{
-    ViewData["Title"] = "Manage Email";
+    ViewData["Title"] = "Manage email";
     ViewData["ActivePage"] = ManageNavPages.Email;
 }
 
-<h4>@ViewData["Title"]</h4>
-<partial name="_StatusMessage" model="Model.StatusMessage" />
-<div class="row">
-    <div class="col-md-6">
-        <form id="email-form" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="Email"></label>
-                @if (Model.IsEmailConfirmed)
-                {
-                    <div class="input-group">
-                        <input asp-for="Email" class="form-control" disabled />
-                        <span class="input-group-addon" aria-hidden="true"><span class="glyphicon glyphicon-ok text-success"></span></span>
-                    </div>
-                }
-                 else
-                {
-                    <input asp-for="Email" class="form-control" disabled />
-                    <button id="email-verification" type="submit" asp-page-handler="SendVerificationEmail" class="btn btn-link">Send verification email</button>
-                }
-            </div>
-            <div class="form-group">
-                <label asp-for="Input.NewEmail"></label>
-                <input asp-for="Input.NewEmail" class="form-control" />
-                <span asp-validation-for="Input.NewEmail" class="text-danger"></span>
-            </div>
-            <button id="change-email-button" type="submit" asp-page-handler="ChangeEmail" class="btn btn-default">Change email</button>
-        </form>
+<partial name="_StatusMessage" for="StatusMessage" />
+<div class="settings-section">
+    <div>
+        <h2>Manage email</h2>
+        <p class="hint">Check your current address and its verification status.</p>
+    </div>
+    <div>
+        <div class="settings-value">
+            <strong>@Model.Email</strong>
+            <span class="settings-status">
+                <span class="oi @(Model.IsEmailConfirmed ? "oi-check" : "oi-clock")" aria-hidden="true"></span>
+                @(Model.IsEmailConfirmed ? "Verified" : "Unverified")
+            </span>
+        </div>
+        @if (Sender is NoOpEmailSender)
+        {
+            <p class="hint mb-0">Email delivery is unavailable. Contact your administrator to change or verify your address.</p>
+        }
+        else
+        {
+            @if (!Model.IsEmailConfirmed)
+            {
+                <form method="post" asp-page-handler="SendVerificationEmail" class="mb-3">
+                    <input type="hidden" name="Input.NewEmail" value="@Model.Email" />
+                    <button id="email-verification" type="submit" class="btn btn-outline-primary">Send verification email</button>
+                </form>
+            }
+            <form id="email-form" method="post" asp-page-handler="ChangeEmail">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="form-group">
+                    <label asp-for="Input.NewEmail"></label>
+                    <input asp-for="Input.NewEmail" class="form-control" autocomplete="email" />
+                    <span asp-validation-for="Input.NewEmail" class="text-danger"></span>
+                    <small class="form-text hint">Confirm the change using the link sent to the new address.</small>
+                </div>
+                <div class="settings-actions">
+                    <button id="change-email-button" type="submit" class="btn btn-primary">Change email</button>
+                </div>
+            </form>
+        }
     </div>
 </div>
 

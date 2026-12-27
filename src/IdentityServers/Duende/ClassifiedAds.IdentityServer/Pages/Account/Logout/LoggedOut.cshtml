@@ -2,17 +2,15 @@
 @model IdentityServerHost.Pages.Logout.LoggedOut
 
 <div class="logged-out-page">
-    <h1>
-        Logout
-        <small>You are now logged out</small>
-    </h1>
-
+    <h1>Signed out</h1>
+    <p class="hint">You have signed out of Classified Ads.</p>
     @if (Model.View.PostLogoutRedirectUri != null)
     {
-        <div>
-            Click <a class="PostLogoutRedirectUri" href="@Model.View.PostLogoutRedirectUri">here</a> to return to the
-            <span>@Model.View.ClientName</span> application.
-        </div>
+        <a class="PostLogoutRedirectUri btn btn-primary" href="@Model.View.PostLogoutRedirectUri">Return to @(Model.View.ClientName ?? "application")</a>
+    }
+    else
+    {
+        <a href="~/" class="btn btn-primary">Back to home</a>
     }
 
     @if (Model.View.SignOutIframeUrl != null)

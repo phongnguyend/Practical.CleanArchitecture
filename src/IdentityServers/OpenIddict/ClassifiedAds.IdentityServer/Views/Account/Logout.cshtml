@@ -1,16 +1,17 @@
-﻿@using ClassifiedAds.IdentityServer.Models.Account;
+@using ClassifiedAds.IdentityServer.Models.Account;
 @model LogoutModel
 
 <div class="logout-page">
     <div class="lead">
         <h1>Logout</h1>
-        <p>Would you like to logut of IdentityServer?</p>
+        <p>Sign out of your Classified Ads account?</p>
     </div>
 
-    <form asp-action="Logout">
+    <form asp-action="Logout" method="post">
         <input type="hidden" name="logoutId" value="@Model.LogoutId"  />
         <div class="form-group">
             <button class="btn btn-primary">Yes</button>
+            <a href="~/" class="btn btn-outline-secondary">Cancel</a>
         </div>
     </form>
 </div>

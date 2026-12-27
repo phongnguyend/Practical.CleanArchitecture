@@ -1,70 +1,93 @@
-﻿@using Duende.IdentityServer.Extensions
+@inject ClassifiedAds.IdentityServer.Filters.AdministrationFilter Administration
 @{
-    string name = null;
-    if (!true.Equals(ViewData["signed-out"]))
-    {
-        name = Context.User?.GetDisplayName();
-    }
+    var signedIn = User.Identity?.IsAuthenticated == true && !true.Equals(ViewData["signed-out"]);
+    var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var account = controller is "Account" or "Authorization" || (page.StartsWith("/Account/") && !page.StartsWith("/Account/Manage"));
+    var title = ViewData["Title"] ?? (account ? "Account" : "Classified Ads");
+    var home = Url.Content("~/");
+    var login = Url.Content("~/Account/Login");
+    var manage = Url.Content("~/Identity/Account/Manage");
+    var logout = Url.Content("~/Account/Logout");
+    var admin = signedIn && await Administration.IsAllowedAsync(User);
 }
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>Duende IdentityServer</title>
-    <link rel="icon" type="image/x-icon" href="~/favicon.ico" />
-    <link rel="shortcut icon" type="image/x-icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="~/css/bundle.min.css" />
-    <link rel="stylesheet" href="~/css/web.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title &middot; Duende IdentityServer</title>
+    <link rel="icon" href="~/favicon.ico" />
+    <link rel="stylesheet" href="~/css/bundle.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/identity.css" asp-append-version="true" />
+    <script src="~/js/identity.js" asp-append-version="true" defer></script>
 </head>
-<body>
-    <div class="menu d-flex flex-column flex-md-row align-items-center p-3 px-md-4 mb-3 bg-white border-bottom box-shadow">
-        <!--Site name -->
-        <h3 class="menu-logo my-0 mr-md-auto font-weight-normal">
-            <a class="logo" asp-area="" asp-controller="Home" asp-action="Index">
-				<img src="~/duende-logo.svg" class="icon-banner" style="width: 64px">
-				Duende IdentityServer
+<body class="identity">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead">
+        <div class="frame topbar">
+            @if (signedIn && !account)
+            {
+                <button type="button" class="btn btn-outline-secondary nav-toggle" aria-controls="portal-nav" aria-expanded="false">
+                    <span class="oi oi-menu" aria-hidden="true"></span><span class="sr-only">Menu</span>
+                </button>
+            }
+            <a class="wordmark" href="@home">
+                <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+                    <path fill="currentColor" d="M18 1 34 7v11c0 10-7 17-16 21C9 35 2 28 2 18V7z"/>
+                    <circle cx="18" cy="16" r="5" fill="white"/>
+                    <path d="M18 18v8" stroke="white" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+                <span>Classified Ads<small>Duende IdentityServer</small></span>
             </a>
-        </h3>
-
-        <!--Menu item -->
-        <div class="menu-item my-2 my-md-0 mr-md-3 dropdown">
-            <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown">
-                Configuration
-            </button>
-            <div class="dropdown-menu">
-                <a class="dropdown-item" asp-area="" asp-controller="Client" asp-action="Index">Clients</a>
-                <div class="dropdown-divider"></div>
-                <a class="dropdown-item" asp-area="" asp-controller="IdentityResource" asp-action="Index">Identity Resources</a>
-                <div class="dropdown-divider"></div>
-                <a class="dropdown-item" asp-area="" asp-controller="ApiResource" asp-action="Index">Api Resources</a>
-                <div class="dropdown-divider"></div>
-                <a class="dropdown-item" asp-area="" asp-controller="Grants" asp-action="Index">Persisted Grants</a>
+            <div class="account-tools">
+                @if (signedIn)
+                {
+                    <a class="account-name" href="@manage"><span class="oi oi-person" aria-hidden="true"></span> @(User.Identity.Name ?? "My account")</a>
+                    <a class="btn btn-outline-secondary" href="@logout" aria-label="Sign out"><span class="oi oi-account-logout" aria-hidden="true"></span> <span class="sign-out-label">Sign out</span></a>
+                }
+                else if (!account)
+                {
+                    <a class="btn btn-primary" href="@login">Sign in</a>
+                }
+                <button type="button" class="btn btn-outline-secondary theme" data-theme-button aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path class="moon" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>
+                        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+                    </svg>
+                </button>
             </div>
         </div>
-
-        <!--Menu item -->
-        <div class="menu-item my-2 my-md-0 mr-md-3 dropdown">
-            <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown">
-                User Management
-            </button>
-            <div class="dropdown-menu">
-                <a class="dropdown-item" asp-area="" asp-controller="User" asp-action="Index">Users</a>
-                <a class="dropdown-item" asp-area="" asp-controller="Role" asp-action="Index">Roles</a>
-            </div>
-        </div>
-
-        <!--Menu item -->
-        @if (User.Identity.IsAuthenticated)
+    </header>
+    <div class="frame @(signedIn && !account ? "portal" : "")">
+        @if (signedIn && !account)
         {
-            <a class="menu-item my-2 btn btn-outline-primary" asp-action="Logout" asp-controller="Account">@User.GetDisplayName() - Logout</a>
+            <nav aria-label="Main navigation" class="portal-nav" id="portal-nav">
+                <span class="nav-caption">Workspace</span>
+                <a href="@home"><span class="oi oi-home" aria-hidden="true"></span>Home</a>
+                <a href="@manage"><span class="oi oi-person" aria-hidden="true"></span>My account</a>
+                <a href="~/Grants"><span class="oi oi-key" aria-hidden="true"></span>My grants</a>
+                <a href="~/Ciba/All"><span class="oi oi-inbox" aria-hidden="true"></span>Requests</a>
+                <a href="~/Diagnostics"><span class="oi oi-pulse" aria-hidden="true"></span>Diagnostics</a>
+                @if (admin)
+                {
+                    <span class="nav-caption">Administration</span>
+                    <a asp-area="" asp-controller="Client" asp-action="Index"><span class="oi oi-monitor" aria-hidden="true"></span>Clients</a>
+                    <a asp-area="" asp-controller="ApiResource" asp-action="Index"><span class="oi oi-cloud" aria-hidden="true"></span>API resources</a>
+                    <a asp-area="" asp-controller="ApiScope" asp-action="Index"><span class="oi oi-key" aria-hidden="true"></span>API scopes</a>
+                    <a asp-area="" asp-controller="IdentityResource" asp-action="Index"><span class="oi oi-tags" aria-hidden="true"></span>Identity resources</a>
+                    <a asp-area="" asp-controller="User" asp-action="Index"><span class="oi oi-people" aria-hidden="true"></span>Users</a>
+                    <a asp-area="" asp-controller="Role" asp-action="Index"><span class="oi oi-badge" aria-hidden="true"></span>Roles</a>
+                }
+            </nav>
         }
+        <main id="main" class="@(account ? "account-shell" : "workspace")" tabindex="-1">
+            <div class="sheet">
+                @RenderBody()
+            </div>
+        </main>
     </div>
-    <div class="container body-content">
-        @RenderBody()
-    </div>
-    <script src="~/js/bundle.min.js"></script>
-    @RenderSection("scripts", required: false)
+    <script src="~/js/bundle.min.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,10 @@
+@model Duende.IdentityServer.EntityFramework.Entities.ApiScope
+<section class="confirmation">
+    <span class="form-symbol oi oi-warning" aria-hidden="true"></span>
+    <h1>Delete API scope?</h1>
+    <p>Clients requesting <strong>@Model.Name</strong> may lose access.</p>
+    <form method="post" asp-action="Delete" asp-route-id="@Model.Id" class="spread">
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+        <button class="btn btn-danger">Delete scope</button>
+    </form>
+</section>

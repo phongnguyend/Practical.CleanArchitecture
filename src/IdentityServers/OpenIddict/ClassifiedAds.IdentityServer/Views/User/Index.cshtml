@@ -1,55 +1,42 @@
-﻿@using ClassifiedAds.Domain.Entities;
-@model IEnumerable<User>
-
-<a asp-action="Profile" class="btn btn-outline-primary mb-3 mt-3"><span class="oi oi-plus"></span> Add User</a>
-
-<div class="row">
-    <div class="col-12">
-        @*@await Html.PartialAsync("Common/Search", new Search() { Action = "Users", Controller = "Identity" })*@
+@model IEnumerable<ClassifiedAds.Domain.Entities.User>
+@{
+    ViewData["Title"] = "Users";
+}
+<section class="directory">
+    <div class="spread">
+        <h1>Users</h1>
+        <a asp-action="Profile" class="btn btn-primary"><span class="oi oi-plus" aria-hidden="true"></span> Add user</a>
     </div>
-</div>
-
-<div class="row">
-    <div class="col-12">
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
+    <partial name="_DirectorySearch" model='"Search users"' />
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Username</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">User ID</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
                     <tr>
-                        <th></th>
-                        <th></th>
-                        <th>User Id</th>
-                        <th>User Name</th>
-                        <th>Email</th>
-                        <th></th>
+                        <td data-label="Username">@item.UserName</td>
+                        <td data-label="Email">@item.Email</td>
+                        <td data-label="User ID">@item.Id</td>
+                        <td>
+                            <div class="row-actions">
+                                <a asp-action="Profile" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-pencil" aria-hidden="true"></span> Edit</a>
+                                <a asp-action="Roles" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-badge" aria-hidden="true"></span> Roles</a>
+                                <a asp-action="Claims" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-tags" aria-hidden="true"></span> Claims</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger"><span class="oi oi-trash" aria-hidden="true"></span> Delete</a>
+                            </div>
+                        </td>
                     </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var user in Model)
-                    {
-                        <tr>
-                            <td class="align-middle">
-                                <a class="btn btn-primary" asp-action="Profile" asp-route-id="@user.Id">Edit</a>
-                            </td>
-                            <td class="align-middle">
-                                <img-gravatar email="@user.Email" class="gravatar-image img-thumbnail" />
-                            </td>
-                            <td class="align-middle">@user.Id</td>
-                            <td class="align-middle">@user.UserName</td>
-                            <td class="align-middle">@user.Email</td>
-                            <td class="align-middle">
-                                <a class="btn btn-danger" asp-action="Delete" asp-route-id="@user.Id"><span class="oi oi-x"></span></a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
     </div>
-</div>
-
-<div class="row">
-    <div class="col-12">
-        @*@await Html.PartialAsync("Common/Pager", new Pager { Action = "Users", PageSize = Model.PageSize, TotalCount = Model.TotalCount, EnableSearch = true, Search = ViewBag.Search })*@
-    </div>
-</div>
+    <p class="hint text-center" data-empty hidden></p>
+</section>

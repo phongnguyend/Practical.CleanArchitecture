@@ -1,49 +1,40 @@
-﻿@using ClassifiedAds.Domain.Entities;
-@model IEnumerable<Role>
-
-<h2>Roles</h2>
-
-<a asp-action="Edit" class="btn btn-outline-primary mb-3 mt-3"><span class="oi oi-plus"></span> Add Role</a>
-
-<div class="row">
-    <div class="col-12">
-        @*@await Html.PartialAsync("Common/Search", new Search { Action = "Search", Controller = "Role" })*@
+@model IEnumerable<ClassifiedAds.Domain.Entities.Role>
+@{
+    ViewData["Title"] = "Roles";
+}
+<section class="directory">
+    <div class="spread">
+        <h1>Roles</h1>
+        <a asp-action="Edit" class="btn btn-primary"><span class="oi oi-plus" aria-hidden="true"></span> Add role</a>
     </div>
-</div>
-
-<div class="row">
-    <div class="col-12">
-        <div class="table-responsive">
-            <table class="table table-striped">
-                <thead>
+    <partial name="_DirectorySearch" model='"Search roles"' />
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Role ID</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
                     <tr>
-                        <th></th>
-                        <th>Name</th>
-                        <th></th>
+                        <td data-label="Name">@item.Name</td>
+                        <td data-label="Role ID">@item.Id</td>
+                        <td>
+                            <div class="row-actions">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-pencil" aria-hidden="true"></span> Edit</a>
+                                <a asp-action="Users" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-people" aria-hidden="true"></span> Users</a>
+                                <a asp-action="Claims" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-tags" aria-hidden="true"></span> Claims</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger"><span class="oi oi-trash" aria-hidden="true"></span> Delete</a>
+                            </div>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var role in Model)
-                    {
-                        <tr>
-                            <th>
-                                <a class="btn btn-primary" asp-action="Edit" asp-route-id="@role.Id">Edit</a>
-                                <a class="btn btn-primary" asp-action="Users" asp-route-id="@role.Id">Users</a>
-                            </th>
-                            <td>@role.Name</td>
-                            <td>
-                                <a class="btn btn-danger" asp-action="Delete" asp-route-id="@role.Id"><span class="oi oi-x"></span></a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                }
+            </tbody>
+        </table>
     </div>
-</div>
-
-<div class="row">
-    <div class="col-12">
-        @*@await Html.PartialAsync("Common/Pager", new Pager { Action = "Roles", PageSize = Model.PageSize, TotalCount = Model.TotalCount })*@
-    </div>
-</div>
+    <p class="hint text-center" data-empty hidden></p>
+</section>

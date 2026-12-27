@@ -1,27 +1,26 @@
-﻿@page
+@page
 @model PersonalDataModel
 @{
-    ViewData["Title"] = "Personal Data";
+    ViewData["Title"] = "Personal data";
     ViewData["ActivePage"] = ManageNavPages.PersonalData;
 }
 
-<h4>@ViewData["Title"]</h4>
-
-<div class="row">
-    <div class="col-md-6">
-        <p>Your account contains personal data that you have given us. This page allows you to download or delete that data.</p>
-        <p>
-            <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-        </p>
-        <form asp-page="DownloadPersonalData" method="post" class="form-group">
-            <button class="btn btn-default" type="submit">Download</button>
-        </form>
-        <p>
-            <a asp-page="DeletePersonalData" class="btn btn-default">Delete</a>
-        </p>
+<div class="settings-section">
+    <div>
+        <h2>Personal data</h2>
+        <p class="hint">Download a copy of your account data as a JSON file. Store it somewhere private.</p>
+    </div>
+    <form asp-page="./DownloadPersonalData" method="post" class="settings-actions">
+        <button class="btn btn-outline-primary" type="submit"><span class="oi oi-data-transfer-download" aria-hidden="true"></span>Download data</button>
+    </form>
+</div>
+<hr />
+<div class="settings-section">
+    <div>
+        <h2 class="text-danger">Delete account</h2>
+        <p class="hint">Deleting your account permanently removes your personal data. You cannot undo this action.</p>
+    </div>
+    <div class="settings-actions">
+        <a asp-page="./DeletePersonalData" class="btn btn-outline-danger"><span class="oi oi-trash" aria-hidden="true"></span>Delete account</a>
     </div>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

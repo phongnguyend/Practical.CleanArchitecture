@@ -1,12 +1,17 @@
-﻿@page
+@page
 @model DownloadPersonalDataModel
 @{
-    ViewData["Title"] = "Download Your Data";
+    ViewData["Title"] = "Download personal data";
     ViewData["ActivePage"] = ManageNavPages.PersonalData;
 }
 
-<h4>@ViewData["Title"]</h4>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+<div class="settings-section">
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p class="hint">Your JSON file contains private account information. Save it in a secure location.</p>
+    </div>
+    <form method="post" class="settings-actions">
+        <a asp-page="./PersonalData" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Download data</button>
+    </form>
+</div>

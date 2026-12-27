@@ -123,6 +123,8 @@ The notification-inbox badge layout check requires an account with unread inbox 
 | `users.spec.ts` | Required username, user CRUD/details, password/reset-email/confirmation-email dialogs without sending emails or changing passwords |
 | `audit.spec.ts` | Seeded pagination, JSON tree/formatted modes, collapse, clipboard contents, modal dismissal and restored focus |
 
+For local Duende runs only, set `E2E_ALLOW_LOCAL_CONSENT=1` in the test process to accept the expected client and scopes on `https://localhost:44367`. The login setup unchecks **Remember My Decision**. Automatic consent is off by default.
+
 `@writes` tests require `E2E_ALLOW_WRITES=1`. They create unique `pw-<random>` fixtures and delete only recorded IDs whose current name/key/username still matches that test's prefix. Cleanup runs on test failure too and reports failures. Never enable writes against production. Normal audit entries remain after fixture deletion. PDF export is separately opt-in with `E2E_PDF=1` because it requires the HTML-to-PDF service.
 
 The suite does not send account emails, change the login account, test notification delivery, implement backend import persistence, or cover every permission combination. The default browser is Chromium; Firefox/WebKit projects can be added using the same tests after installing their browsers.

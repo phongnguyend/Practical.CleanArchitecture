@@ -1,23 +1,33 @@
-﻿using Duende.IdentityServer.EntityFramework.Entities;
-using System;
+using Duende.IdentityServer.EntityFramework.Entities;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Models.ApiScopeModels;
 
 public class ApiScopeModel
 {
     public int Id { get; set; }
+
     public bool Enabled { get; set; }
+
+    [Required, MaxLength(200)]
     public string Name { get; set; }
+
     public string DisplayName { get; set; }
+
     public string Description { get; set; }
+
     public bool Required { get; set; }
+
     public bool Emphasize { get; set; }
+
     public bool ShowInDiscoveryDocument { get; set; }
+
     public List<ApiScopeClaim> UserClaims { get; set; }
+
     public string UserClaimsItems { get; set; }
+
     public List<ApiScopeProperty> Properties { get; set; }
 
     public static ApiScopeModel FromEntity(ApiScope apiScope)
@@ -32,6 +42,7 @@ public class ApiScopeModel
             Required = apiScope.Required,
             Emphasize = apiScope.Emphasize,
             ShowInDiscoveryDocument = apiScope.ShowInDiscoveryDocument,
+            UserClaimsItems = string.Join(", ", apiScope.UserClaims.Select(claim => claim.Type)),
             UserClaims = apiScope.UserClaims,
             Properties = apiScope.Properties,
         };
@@ -39,6 +50,7 @@ public class ApiScopeModel
 
     public void UpdateEntity(ApiScope entity)
     {
+        entity.Enabled = Enabled;
         entity.Name = Name;
         entity.DisplayName = DisplayName;
         entity.Description = Description;

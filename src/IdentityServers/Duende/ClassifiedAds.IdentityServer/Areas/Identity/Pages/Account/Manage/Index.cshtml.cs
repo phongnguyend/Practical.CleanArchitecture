@@ -1,95 +1,33 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
-public partial class IndexModel : PageModel
+public class IndexModel(UserManager<User> userManager) : PageModel
 {
-    private readonly UserManager<User> _userManager;
-    private readonly SignInManager<User> _signInManager;
+    public string Username { get; private set; }
 
-    public IndexModel(
-        UserManager<User> userManager,
-        SignInManager<User> signInManager)
-    {
-        _userManager = userManager;
-        _signInManager = signInManager;
-    }
+    public string Email { get; private set; }
 
-    public string Username { get; set; }
+    public string PhoneNumber { get; private set; }
 
-    [TempData]
-    public string StatusMessage { get; set; }
-
-    [BindProperty]
-    public InputModel Input { get; set; }
-
-    public class InputModel
-    {
-        [Phone]
-        [Display(Name = "Phone number")]
-        public string PhoneNumber { get; set; }
-    }
-
-    private async Task LoadAsync(User user)
-    {
-        var userName = await _userManager.GetUserNameAsync(user);
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-
-        Username = userName;
-
-        Input = new InputModel
-        {
-            PhoneNumber = phoneNumber
-        };
-    }
+    public bool TwoFactorEnabled { get; private set; }
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var user = await _userManager.GetUserAsync(User);
+        var user = await userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
-        await LoadAsync(user);
+        Username = await userManager.GetUserNameAsync(user);
+        Email = await userManager.GetEmailAsync(user);
+        PhoneNumber = await userManager.GetPhoneNumberAsync(user);
+        TwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);
         return Page();
-    }
-
-    public async Task<IActionResult> OnPostAsync()
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null)
-        {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
-        }
-
-        if (!ModelState.IsValid)
-        {
-            await LoadAsync(user);
-            return Page();
-        }
-
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-        if (Input.PhoneNumber != phoneNumber)
-        {
-            var setPhoneResult = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                StatusMessage = "Unexpected error when trying to set phone number.";
-                return RedirectToPage();
-            }
-        }
-
-        await _signInManager.RefreshSignInAsync(user);
-        StatusMessage = "Your profile has been updated";
-        return RedirectToPage();
     }
 }

@@ -1,0 +1,10 @@
+@model ClassifiedAds.IdentityServer.Models.RegistrationInput
+<section class="confirmation">
+    <span class="form-symbol oi oi-warning" aria-hidden="true"></span>
+    <h1>Delete application?</h1>
+    <p>Deleting <strong>@Model.Name</strong> may interrupt access for existing clients.</p>
+    <form method="post" asp-action="Delete" asp-route-id="@Model.Id" class="spread">
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+        <button class="btn btn-danger">Delete application</button>
+    </form>
+</section>

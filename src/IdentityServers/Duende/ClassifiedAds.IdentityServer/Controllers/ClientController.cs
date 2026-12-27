@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.IdentityServer.Models.ClientModels;
+using ClassifiedAds.IdentityServer.Models.ClientModels;
 using Duende.IdentityServer.EntityFramework.DbContexts;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
-public class ClientController : Controller
+public class ClientController : AdministrationController
 {
     private readonly ConfigurationDbContext _configurationDbContext;
 

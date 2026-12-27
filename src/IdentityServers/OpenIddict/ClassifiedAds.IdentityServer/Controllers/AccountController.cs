@@ -1,14 +1,17 @@
-﻿using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.Models.Account;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq;
+using System.Text.Encodings.Web;
 using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
+[AutoValidateAntiforgeryToken]
 public class AccountController : Controller
 {
     private readonly UserManager<User> _userManager;
@@ -29,8 +32,7 @@ public class AccountController : Controller
             return RedirectToLocal(returnUrl);
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
-        return View();
+        return View(new LoginModel { ReturnUrl = returnUrl });
     }
 
     [HttpPost]
@@ -45,9 +47,7 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var user = await _userManager.FindByNameAsync(model.Username);
-
-        var result = await _signInManager.PasswordSignInAsync(model.Username, model.Password, model.RememberLogin, lockoutOnFailure: false);
+        var result = await _signInManager.PasswordSignInAsync(model.Username, model.Password, model.RememberLogin, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -56,9 +56,16 @@ public class AccountController : Controller
 
         if (result.RequiresTwoFactor)
         {
+            var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
+            if (user != null && !string.IsNullOrEmpty(await _userManager.GetAuthenticatorKeyAsync(user)))
+            {
+                return RedirectToPage("/Account/LoginWith2fa", new { area = "Identity", returnUrl = model.ReturnUrl, rememberMe = model.RememberLogin });
+            }
+
             return RedirectToAction(nameof(SendCode), new { ReturnUrl = model.ReturnUrl, RememberMe = model.RememberLogin });
         }
 
+        ModelState.AddModelError(string.Empty, "Invalid username or password.");
         return View(model);
     }
 
@@ -81,11 +88,11 @@ public class AccountController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendCode(SendCodeViewModel model)
+    public async Task<IActionResult> SendCode(SendCodeViewModel model, [FromServices] IEmailSender sender)
     {
         if (!ModelState.IsValid)
         {
-            return View();
+            return await SendCode(model.ReturnUrl, model.RememberMe);
         }
 
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
@@ -99,32 +106,15 @@ public class AccountController : Controller
             return RedirectToAction(nameof(VerifyCode), new { Provider = model.SelectedProvider, ReturnUrl = model.ReturnUrl, RememberMe = model.RememberMe });
         }
 
-        // Generate the token and send it
-        var code = await _userManager.GenerateTwoFactorTokenAsync(user, model.SelectedProvider);
-        if (string.IsNullOrWhiteSpace(code))
+        var providers = await _userManager.GetValidTwoFactorProvidersAsync(user);
+        if (!providers.Contains(model.SelectedProvider) || model.SelectedProvider != TokenOptions.DefaultEmailProvider || sender is NoOpEmailSender)
         {
-            return View("Error");
+            ModelState.AddModelError(string.Empty, "This verification method is unavailable. Choose another method or contact your administrator.");
+            return await SendCode(model.ReturnUrl, model.RememberMe);
         }
 
-        var message = "Your security code is: " + code;
-        if (model.SelectedProvider == "Email")
-        {
-            //await _dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<EmailMessage>(new EmailMessage
-            //{
-            //    From = "phong@gmail.com",
-            //    Tos = user.Email,
-            //    Subject = "Security Code",
-            //    Body = message,
-            //}));
-        }
-        else if (model.SelectedProvider == "Phone")
-        {
-            //await _dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<SmsMessage>(new SmsMessage
-            //{
-            //    PhoneNumber = user.PhoneNumber,
-            //    Message = message,
-            //}));
-        }
+        var code = await _userManager.GenerateTwoFactorTokenAsync(user, model.SelectedProvider);
+        await sender.SendEmailAsync(user.Email, "Security code", $"Your security code is {code}.");
 
         return RedirectToAction(nameof(VerifyCode), new { Provider = model.SelectedProvider, ReturnUrl = model.ReturnUrl, RememberMe = model.RememberMe });
     }
@@ -154,6 +144,11 @@ public class AccountController : Controller
         }
 
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
+
+        if (user == null || !(await _userManager.GetValidTwoFactorProvidersAsync(user)).Contains(model.Provider))
+        {
+            return RedirectToAction(nameof(Login));
+        }
 
         // The following code protects for brute force attacks against the two factor codes.
         // If a user enters incorrect codes for a specified amount of time then the user account
@@ -203,7 +198,7 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterModel model)
+    public async Task<IActionResult> Register(RegisterModel model, [FromServices] IEmailSender sender)
     {
         if (!ModelState.IsValid)
         {
@@ -235,18 +230,14 @@ public class AccountController : Controller
             return View();
         }
 
-        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        var confirmationEmail = Url.Action("ConfirmEmailAddress", "Account",
-            new { token = token, email = user.Email }, Request.Scheme);
-
-        //await _dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<EmailMessage>(new EmailMessage
-        //{
-        //    From = "phong@gmail.com",
-        //    Tos = user.Email,
-        //    Subject = "Confirmation Email",
-        //    Body = string.Format("Confirmation Email: {0}", confirmationEmail),
-        //}
-        //));
+        if (sender is not NoOpEmailSender)
+        {
+            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var link = Url.Action(nameof(ConfirmEmailAddress), "Account",
+                new { token, email = user.Email }, Request.Scheme);
+            await sender.SendEmailAsync(user.Email, "Confirm your email",
+                $"<a href='{HtmlEncoder.Default.Encode(link)}'>Confirm your Classified Ads email</a>");
+        }
 
         return View("Success");
     }
@@ -278,40 +269,40 @@ public class AccountController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordModel model)
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordModel model, [FromServices] IEmailSender sender)
     {
+        if (sender is NoOpEmailSender)
+        {
+            ModelState.AddModelError(string.Empty, "Email delivery is unavailable. Contact your administrator for a password reset.");
+        }
+
         if (!ModelState.IsValid)
         {
-            return View();
+            return View(model);
         }
 
         var user = await _userManager.FindByEmailAsync(model.Email);
-
-        if (user != null)
+        if (user != null && user.EmailConfirmed)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var resetUrl = Url.Action("ResetPassword", "Account",
-                new { token = token, email = user.Email }, Request.Scheme);
-
-            //await _dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<EmailMessage>(new EmailMessage
-            //{
-            //    From = "phong@gmail.com",
-            //    Tos = user.Email,
-            //    Subject = "Forgot Password",
-            //    Body = string.Format("Reset Url: {0}", resetUrl),
-            //}));
-        }
-        else
-        {
-            // email user and inform them that they do not have an account
+            var resetUrl = Url.Action(nameof(ResetPassword), "Account",
+                new { token, email = user.Email }, Request.Scheme);
+            await sender.SendEmailAsync(user.Email, "Reset your password",
+                $"<a href='{HtmlEncoder.Default.Encode(resetUrl)}'>Reset your Classified Ads password</a>");
         }
 
+        ViewData["Message"] = "If a confirmed account matches that address, check your email for reset instructions.";
         return View("Success");
     }
 
     [HttpGet]
     public IActionResult ResetPassword(string token, string email)
     {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(email))
+        {
+            return View("Error");
+        }
+
         return View(new ResetPasswordModel { Token = token, Email = email });
     }
 

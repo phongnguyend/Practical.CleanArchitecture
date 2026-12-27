@@ -1,23 +1,31 @@
-﻿@page
+@page
+@using Microsoft.AspNetCore.Identity.UI.Services
+@inject IEmailSender Sender
 @model ResendEmailConfirmationModel
 @{
     ViewData["Title"] = "Resend email confirmation";
 }
 
 <h1>@ViewData["Title"]</h1>
-<h4>Enter your email.</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="Input.Email"></label>
-                <input asp-for="Input.Email" class="form-control" />
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Resend</button>
-        </form>
+        @if (Sender is NoOpEmailSender)
+        {
+            <p class="alert alert-info">Email delivery is unavailable. Contact your administrator for assistance.</p>
+        }
+        else
+        {
+            <form method="post">
+                <div asp-validation-summary="All" class="text-danger"></div>
+                <div class="form-group">
+                    <label asp-for="Input.Email"></label>
+                    <input asp-for="Input.Email" class="form-control" />
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Resend</button>
+            </form>
+        }
     </div>
 </div>
 

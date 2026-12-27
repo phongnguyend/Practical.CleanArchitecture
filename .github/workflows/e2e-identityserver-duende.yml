@@ -1,0 +1,52 @@
+name: E2E Identity Server - Duende
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/IdentityServers/Duende/**'
+      - 'src/ModularMonolith/**'
+      - 'src/e2e/ui/scripts/prepare-ci-auth.py'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - '.github/actions/identity-e2e/**'
+      - '.github/workflows/e2e-identityserver-duende.yml'
+  pull_request:
+    paths:
+      - 'src/IdentityServers/Duende/**'
+      - 'src/ModularMonolith/**'
+      - 'src/e2e/ui/scripts/prepare-ci-auth.py'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - '.github/actions/identity-e2e/**'
+      - '.github/workflows/e2e-identityserver-duende.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      E2E_IDENTITY_WRITES: '1'
+      E2E_MFA_WRITES: '1'
+      E2E_PHONE_WRITES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-e2e
+        with:
+          provider: Duende
+      - name: Run Duende portal tests
+        working-directory: src/IdentityServers/Duende/e2e
+        run: |
+          npm ci
+          npm run typecheck
+          npx playwright install --with-deps chromium
+          npm test

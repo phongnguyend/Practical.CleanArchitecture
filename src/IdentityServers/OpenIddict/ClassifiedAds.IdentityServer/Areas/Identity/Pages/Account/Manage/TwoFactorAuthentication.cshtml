@@ -1,57 +1,68 @@
-﻿@page
+@page
 @model TwoFactorAuthenticationModel
 @{
-    ViewData["Title"] = "Two-factor authentication (2FA)";
+    ViewData["Title"] = "Two-factor authentication";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
 <partial name="_StatusMessage" for="StatusMessage" />
-<h4>@ViewData["Title"]</h4>
-@if (Model.Is2faEnabled)
+<div class="settings-section">
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p class="hint">Use a six-digit code from your phone along with your password when signing in.</p>
+    </div>
+    <div>
+        <div class="settings-value">
+            <strong>Two-factor authentication</strong>
+            <span class="settings-status">@(Model.Is2faEnabled ? "Enabled" : "Disabled")</span>
+        </div>
+        @if (!Model.HasPassword)
+        {
+            <p>Set a local password to confirm changes to your two-factor settings.</p>
+            <a asp-page="./SetPassword" class="btn btn-primary">Set password</a>
+        }
+        else if (!Model.Is2faEnabled || !Model.HasAuthenticator)
+        {
+            <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">Set up authenticator</a>
+        }
+        else
+        {
+            <a id="reset-authenticator" asp-page="./ResetAuthenticator" class="btn btn-outline-primary">Reset authenticator app</a>
+        }
+    </div>
+</div>
+@if (Model.Is2faEnabled && Model.HasPassword)
 {
-    if (Model.RecoveryCodesLeft == 0)
+    <hr />
+    <div class="settings-section">
+        <div>
+            <h2>Recovery codes</h2>
+            <p class="hint">Use a recovery code if you lose access to your app.</p>
+        </div>
+        <div>
+            <p><strong>Remaining codes: @Model.RecoveryCodesLeft</strong></p>
+            @if (Model.RecoveryCodesLeft <= 3)
+            {
+                <p class="alert alert-warning">Generate a new set before you run out.</p>
+            }
+            <a asp-page="./GenerateRecoveryCodes" class="btn btn-outline-primary">Replace recovery codes</a>
+        </div>
+    </div>
+    @if (Model.IsMachineRemembered)
     {
-        <div class="alert alert-danger">
-            <strong>You have no recovery codes left.</strong>
-            <p>You must <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a> before you can log in with a recovery code.</p>
+        <hr />
+        <div class="settings-section">
+            <div>
+                <h2>Trusted browser</h2>
+                <p class="hint">This browser skips the second step when you sign in.</p>
+            </div>
+            <form method="post">
+                <button type="submit" class="btn btn-outline-secondary">Forget this browser</button>
+            </form>
         </div>
     }
-    else if (Model.RecoveryCodesLeft == 1)
-    {
-        <div class="alert alert-danger">
-            <strong>You have 1 recovery code left.</strong>
-            <p>You can <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
-        </div>
-    }
-    else if (Model.RecoveryCodesLeft <= 3)
-    {
-        <div class="alert alert-warning">
-            <strong>You have @Model.RecoveryCodesLeft recovery codes left.</strong>
-            <p>You should <a asp-page="./GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
-        </div>
-    }
-
-    if (Model.IsMachineRemembered)
-    {
-        <form method="post" style="display: inline-block">
-            <button type="submit" class="btn btn-primary">Forget this browser</button>
-        </form>
-    }
-    <a asp-page="./Disable2fa" class="btn btn-primary">Disable 2FA</a>
-    <a asp-page="./GenerateRecoveryCodes" class="btn btn-primary">Reset recovery codes</a>
-}
-
-<h5>Authenticator app</h5>
-@if (!Model.HasAuthenticator)
-{
-    <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">Add authenticator app</a>
-}
-else
-{
-    <a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn btn-primary">Setup authenticator app</a>
-    <a id="reset-authenticator" asp-page="./ResetAuthenticator" class="btn btn-primary">Reset authenticator app</a>
-}
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <hr />
+    <div class="settings-actions">
+        <a asp-page="./Disable2fa" class="btn btn-outline-danger">Disable 2FA</a>
+    </div>
 }

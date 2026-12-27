@@ -1,10 +1,13 @@
-﻿using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.Models.AccountModels;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Encodings.Web;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
+[AutoValidateAntiforgeryToken]
 public class AccountController : Controller
 {
     private readonly UserManager<User> _userManager;
@@ -44,40 +47,40 @@ public class AccountController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> ForgotPassword(ForgotPasswordModel model)
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordModel model, [FromServices] IEmailSender sender)
     {
+        if (sender is NoOpEmailSender)
+        {
+            ModelState.AddModelError(string.Empty, "Email delivery is unavailable. Contact your administrator for a password reset.");
+        }
+
         if (!ModelState.IsValid)
         {
-            return View();
+            return View(model);
         }
 
         var user = await _userManager.FindByEmailAsync(model.Email);
-
-        if (user != null)
+        if (user != null && user.EmailConfirmed)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var resetUrl = Url.Action("ResetPassword", "Account",
-                new { token = token, email = user.Email }, Request.Scheme);
-
-            //await _dispatcher.DispatchAsync(new AddOrUpdateEntityCommand<EmailMessage>(new EmailMessage
-            //{
-            //    From = "phong@gmail.com",
-            //    Tos = user.Email,
-            //    Subject = "Forgot Password",
-            //    Body = string.Format("Reset Url: {0}", resetUrl),
-            //}));
-        }
-        else
-        {
-            // email user and inform them that they do not have an account
+            var resetUrl = Url.Action(nameof(ResetPassword), "Account",
+                new { token, email = user.Email }, Request.Scheme);
+            await sender.SendEmailAsync(user.Email, "Reset your password",
+                $"<a href='{HtmlEncoder.Default.Encode(resetUrl)}'>Reset your Classified Ads password</a>");
         }
 
+        ViewData["Message"] = "If a confirmed account matches that address, check your email for reset instructions.";
         return View("Success");
     }
 
     [HttpGet]
     public IActionResult ResetPassword(string token, string email)
     {
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(email))
+        {
+            return View("Error");
+        }
+
         return View(new ResetPasswordModel { Token = token, Email = email });
     }
 
