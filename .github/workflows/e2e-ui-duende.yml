@@ -80,6 +80,12 @@ jobs:
           # React, Next.js and BFF React each need port 3000.
           result=0
           for apps in angular,reactjs,vuejs,blazor-server,blazor-wasm nextjs bff-reactjs; do
+            echo "Testing $apps"
+            # YARP and Blazor WebAssembly share the registered HTTPS origin on port 44348.
+            if [ "$apps" = bff-reactjs ]; then
+              source "$GITHUB_WORKSPACE/.github/actions/identity-e2e/start-host.sh"
+              start_host "$GITHUB_WORKSPACE/src/UIs/bff/ReverseProxy.Yarp" bff https://localhost:44348/userinfor 401
+            fi
             export E2E_APPS="$apps"
             export E2E_ARTIFACTS_DIR="$RUNNER_TEMP/reports/${apps%%,*}"
             npm test -- tests/navigation.spec.ts --grep 'navigate to Products and reload|navigate to Roles and reload|notification hub connects' || result=1
