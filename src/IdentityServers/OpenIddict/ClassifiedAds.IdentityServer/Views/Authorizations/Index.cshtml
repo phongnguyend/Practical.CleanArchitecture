@@ -1,0 +1,56 @@
+@model IEnumerable<ClassifiedAds.IdentityServer.Models.RegistrationRow>
+@{
+    var number = (int)ViewData["Page"];
+    ViewData["Title"] = "Authorizations";
+}
+<section class="directory">
+    <div class="spread">
+        <h1>Authorizations</h1>
+
+    </div>
+    <partial name="_DirectorySearch" model='"Search this page"' />
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Scopes</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td data-label="Subject">@item.Name</td>
+                        <td data-label="Client">@item.DisplayName</td>
+                        <td data-label="Scopes">@item.Details</td>
+                        <td data-label="Status"><span class="status-pill" data-status="@item.Status">@item.Status</span></td>
+                        <td>
+                            <div class="row-actions">
+                                @if (item.Status == OpenIddict.Abstractions.OpenIddictConstants.Statuses.Valid)
+                                {
+                                    <a asp-action="Revoke" asp-route-id="@item.Id" class="btn btn-outline-danger"><span class="oi oi-ban" aria-hidden="true"></span> Revoke</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="hint text-center" data-empty hidden></p>
+</section>
+<nav class="spread" aria-label="Authorization pages">
+    @if (number > 1)
+    {
+        <a class="btn btn-outline-primary" asp-action="Index" asp-route-pageNumber="@(number - 1)">Previous</a>
+    }
+    <span>Page @number</span>
+    @if (ViewData["HasNext"] is true)
+    {
+        <a class="btn btn-outline-primary" asp-action="Index" asp-route-pageNumber="@(number + 1)">Next</a>
+    }
+</nav>

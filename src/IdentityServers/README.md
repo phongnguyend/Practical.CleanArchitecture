@@ -41,3 +41,11 @@ images, for example to select the `build` tag or a specific commit SHA.
 Dedicated workflows are `docker-build-identityserver-duende.yml` and
 `docker-build-identityserver-openiddict.yml`. They build both server and migrator;
 only `master` and `build` publish images.
+
+## Account and administration portals
+
+Open the running identity server at its root URL. Signed-in users can manage their own account. The administration pages require membership in **Global Administrator** in the application user database. A seeded username alone does not grant access.
+
+Both providers use ASP.NET Identity's `IEmailSender` for account mail. The default fallback does not send messages. Register a delivery implementation to enable password reset emails. OpenIddict's phone verification requires an SMS integration. The OpenIddict startup seeder updates built-in applications and scopes, so edit the seed definitions for persistent changes to those records.
+
+Each provider has a standalone Playwright suite. See the [Duende instructions](Duende/e2e/README.md) and [OpenIddict instructions](OpenIddict/e2e/README.md).

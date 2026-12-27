@@ -1,89 +1,49 @@
 @page
 @model IdentityServerHost.Pages.Login.Index
-
-<div class="login-page">
-    <div class="lead">
-        <h1>Login</h1>
-        <p>Choose how to login</p>
-    </div>
-
-    <partial name="_ValidationSummary" />
-
-    <div class="row">
-
-        @if (Model.View.EnableLocalLogin)
-        {
-            <div class="col-sm-6">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Local Account</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <form asp-page="/Account/Login/Index">
-                            <input type="hidden" asp-for="Input.ReturnUrl" />
-
-                            <div class="form-group">
-                                <label asp-for="Input.Username"></label>
-                                <input class="form-control" placeholder="Username" asp-for="Input.Username" autofocus>
-                            </div>
-                            <div class="form-group">
-                                <label asp-for="Input.Password"></label>
-                                <input type="password" class="form-control" placeholder="Password" asp-for="Input.Password" autocomplete="off">
-                            </div>
-                            
-                            @if (Model.View.AllowRememberLogin)
-                            {
-                                <div class="form-group">
-                                    <div class="form-check">
-                                        <input class="form-check-input" asp-for="Input.RememberLogin">
-                                        <label class="form-check-label" asp-for="Input.RememberLogin">
-                                            Remember My Login
-                                        </label>
-                                    </div>
-                                </div>
-                            }
-                            
-                            <button class="btn btn-primary" name="Input.Button" value="login">Login</button>
-                            <button class="btn btn-secondary" name="Input.Button" value="cancel">Cancel</button>
-                        </form>
-                    </div>
-                </div>
+@{
+    ViewData["Title"] = "Sign in";
+}
+<span class="form-symbol oi oi-lock-locked" aria-hidden="true"></span>
+<h1>Sign in</h1>
+<p class="hint">Continue with your Classified Ads account.</p>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+@if (Model.View.EnableLocalLogin)
+{
+    <form method="post" asp-page="/Account/Login/Index">
+        <input type="hidden" asp-for="Input.ReturnUrl" />
+        <div class="form-group">
+            <label asp-for="Input.Username">Username</label>
+            <input class="form-control" asp-for="Input.Username" autocomplete="username" placeholder="Username" autofocus required />
+        </div>
+        <div class="form-group">
+            <label asp-for="Input.Password">Password</label>
+            <div class="password-box">
+                <input class="form-control" type="password" asp-for="Input.Password" autocomplete="current-password" placeholder="Password" required />
+                <button type="button" data-reveal="Input_Password" aria-label="Show password">Show</button>
             </div>
-        }
-
-        @if (Model.View.VisibleExternalProviders.Any())
-        {
-            <div class="col-sm-6">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>External Account</h2>
-                    </div>
-                    <div class="card-body">
-                        <ul class="list-inline">
-                            @foreach (var provider in Model.View.VisibleExternalProviders)
-                            {
-                                <li class="list-inline-item">
-                                    <a class="btn btn-secondary"
-                                       asp-page="/ExternalLogin/Challenge"
-                                       asp-route-scheme="@provider.AuthenticationScheme"
-                                       asp-route-returnUrl="@Model.Input.ReturnUrl">
-                                        @provider.DisplayName
-                                    </a>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        }
-
-        @if (!Model.View.EnableLocalLogin && !Model.View.VisibleExternalProviders.Any())
-        {
-            <div class="alert alert-warning">
-                <strong>Invalid login request</strong>
-                There are no login schemes configured for this request.
-            </div>
-        }
-    </div>
-</div>
+        </div>
+        <div class="spread">
+            @if (Model.View.AllowRememberLogin)
+            {
+                <label class="remember"><input asp-for="Input.RememberLogin" /> Remember me</label>
+            }
+            <a href="~/Account/ForgotPassword">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary sign-in" id="btnLogin" name="Input.Button" value="login"><span class="oi oi-account-login" aria-hidden="true"></span>Login</button>
+        <div class="spread">
+            <a href="~/Identity/Account/Register">Create an account</a>
+            <button type="submit" class="btn btn-link" name="Input.Button" value="cancel" formnovalidate>Cancel</button>
+        </div>
+    </form>
+}
+@foreach (var provider in Model.View.VisibleExternalProviders)
+{
+    <a class="btn btn-outline-primary btn-block mt-3" asp-page="/ExternalLogin/Challenge"
+       asp-route-scheme="@provider.AuthenticationScheme" asp-route-returnUrl="@Model.Input.ReturnUrl">
+        Continue with @provider.DisplayName
+    </a>
+}
+@if (!Model.View.EnableLocalLogin && !Model.View.VisibleExternalProviders.Any())
+{
+    <div class="alert alert-warning">No sign-in methods are available for this request.</div>
+}

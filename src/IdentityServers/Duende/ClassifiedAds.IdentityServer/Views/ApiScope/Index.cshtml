@@ -1,0 +1,40 @@
+@model IEnumerable<Duende.IdentityServer.EntityFramework.Entities.ApiScope>
+@{
+    ViewData["Title"] = "API scopes";
+}
+<section class="directory">
+    <div class="spread">
+        <h1>API scopes</h1>
+        <a asp-action="Edit" class="btn btn-primary"><span class="oi oi-plus" aria-hidden="true"></span> Add API scope</a>
+    </div>
+    <partial name="_DirectorySearch" model='"Search api scopes"' />
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Display name</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td data-label="Name">@item.Name</td>
+                        <td data-label="Display name">@item.DisplayName</td>
+                        <td data-label="Description">@item.Description</td>
+                        <td>
+                            <div class="row-actions">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary"><span class="oi oi-pencil" aria-hidden="true"></span> Edit</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger"><span class="oi oi-trash" aria-hidden="true"></span> Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="hint text-center" data-empty hidden></p>
+</section>

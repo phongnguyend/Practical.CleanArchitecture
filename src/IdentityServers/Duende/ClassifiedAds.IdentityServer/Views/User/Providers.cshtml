@@ -1,0 +1,12 @@
+@model IList<Microsoft.AspNetCore.Identity.UserLoginInfo>
+<h1>External providers</h1>
+<p class="hint">@ViewData["UserName"]</p>
+@if (Model.Count == 0)
+{
+    <p>No external accounts linked.</p>
+}
+@foreach (var login in Model)
+{
+    <p class="setting">@(login.ProviderDisplayName ?? login.LoginProvider)</p>
+}
+<a asp-action="Profile" asp-route-id="@ViewData["UserId"]">Back to profile</a>

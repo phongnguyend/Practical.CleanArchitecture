@@ -1,19 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
 public class TwoFactorAuthenticationModel : PageModel
 {
-    private const string AuthenicatorUriFormat = "otpauth://totp/{0}:{1}?secret={2}&issuer={0}";
-
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly ILogger<TwoFactorAuthenticationModel> _logger;
@@ -32,7 +27,8 @@ public class TwoFactorAuthenticationModel : PageModel
 
     public int RecoveryCodesLeft { get; set; }
 
-    [BindProperty]
+    public bool HasPassword { get; set; }
+
     public bool Is2faEnabled { get; set; }
 
     public bool IsMachineRemembered { get; set; }
@@ -48,6 +44,7 @@ public class TwoFactorAuthenticationModel : PageModel
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
 
+        HasPassword = await _userManager.HasPasswordAsync(user);
         HasAuthenticator = await _userManager.GetAuthenticatorKeyAsync(user) != null;
         Is2faEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
         IsMachineRemembered = await _signInManager.IsTwoFactorClientRememberedAsync(user);

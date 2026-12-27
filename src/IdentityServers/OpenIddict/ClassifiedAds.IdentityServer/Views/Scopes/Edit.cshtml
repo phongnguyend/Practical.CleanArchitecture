@@ -1,0 +1,23 @@
+@model ClassifiedAds.IdentityServer.Models.RegistrationInput
+<h1>@(Model.Id == null ? "Add" : "Edit") scope</h1>
+<p class="hint">Startup seeding may replace changes to built-in scopes.</p>
+<form method="post" asp-action="Edit" class="editor">
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    <input asp-for="Id" type="hidden" />
+    <div class="form-group">
+        <label asp-for="Name">Scope name</label>
+        <input asp-for="Name" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label asp-for="DisplayName">Display name</label>
+        <input asp-for="DisplayName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Resources">Resources (one per line)</label>
+        <textarea class="form-control" rows="4" asp-for="Resources" spellcheck="false"></textarea>
+    </div>
+    <div class="spread">
+        <a asp-action="Index">Cancel</a>
+        <button class="btn btn-primary">Save</button>
+    </div>
+</form>

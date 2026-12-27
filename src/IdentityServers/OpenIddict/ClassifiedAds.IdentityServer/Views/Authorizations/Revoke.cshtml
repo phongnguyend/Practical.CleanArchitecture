@@ -1,0 +1,11 @@
+@model ClassifiedAds.IdentityServer.Models.RegistrationInput
+<section class="confirmation">
+    <span class="form-symbol oi oi-warning" aria-hidden="true"></span>
+    <h1>Revoke authorization?</h1>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <p>Subject <strong>@Model.Name</strong> may need to authorize the application again.</p>
+    <form method="post" asp-action="Revoke" asp-route-id="@Model.Id" class="spread">
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+        <button class="btn btn-danger">Revoke</button>
+    </form>
+</section>

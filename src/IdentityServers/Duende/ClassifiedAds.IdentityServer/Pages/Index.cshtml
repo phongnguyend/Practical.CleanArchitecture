@@ -1,107 +1,66 @@
 @page
 @model IdentityServerHost.Pages.Home.Index
-
-<div class="welcome-block px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
-	<h1 class="display-4">
-		<img src="~/duende-logo.svg" class="logo" style="width: 64px">
-		Welcome to Duende IdentityServer
-		<small class="text-muted">(version @Model.Version)</small>
-	</h1>
-	<p class="lead">
-		IdentityServer publishes a
-		<a href="~/.well-known/openid-configuration">discovery document</a>
-		where you can find metadata and links to all the endpoints, key material, etc.
-	</p>
-	<p>
-		Click <a href="~/diagnostics">here</a> to see the claims for your current session.
-	</p>
-	<p>
-		Click <a href="~/grants">here</a> to manage your stored grants.
-	</p>
-	<p>
-		Click <a href="~/ciba/all">here</a> to view your pending CIBA login requests.
-	</p>
-	<p>
-		Here are links to the
-		<a href="https://github.com/duendesoftware/IdentityServer">source code repository</a>,
-		and <a href="https://github.com/duendesoftware/samples">ready to use samples</a>.
-	</p>
-</div>
-
-<!-- Cards -->
-<div class="card-deck mb-3 text-center">
-	<!-- Clients -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Clients</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-monitor" title="Clients" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="Client" asp-action="Index" class="btn btn-lg btn-block btn-primary">Manage</a>
-		</div>
-	</div>
-	<!-- Identity Resources -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Identity Resources</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-tags" title="Identity Resources" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="IdentityResource" asp-action="Index" class="btn btn-lg btn-block btn-outline-primary">Manage</a>
-		</div>
-	</div>
-	<!-- Api Resources -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Api Resources</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-cloud" title="Api Resources" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="ApiResource" asp-action="Index" class="btn btn-lg btn-block btn-primary">Manage</a>
-		</div>
-	</div>
-</div>
-<div class="card-deck mb-3 text-center">
-	<!-- Persisted Grants -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Persisted Grants</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-key" title="Persisted Grants" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="Grants" asp-action="Index" class="btn btn-lg btn-block btn-outline-primary">Manage</a>
-		</div>
-	</div>
-	<!-- Users -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Users</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-person" title="Users" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="User" asp-action="Index" class="btn btn-lg btn-block btn-primary">Manage</a>
-		</div>
-	</div>
-	<!-- Roles -->
-	<div class="card mb-4 box-shadow">
-		<div class="card-header">
-			<h4 class="my-0 font-weight-normal">Roles</h4>
-		</div>
-		<div class="card-body">
-			<h1 class="card-title">
-				<span class="oi oi-lock-locked" title="Roles" aria-hidden="true"></span>
-			</h1>
-			<a asp-controller="Role" asp-action="Index" class="btn btn-lg btn-block btn-outline-primary">Manage</a>
-		</div>
-	</div>
-</div>
+@inject ClassifiedAds.IdentityServer.Filters.AdministrationFilter Administration
+@{
+    ViewData["Title"] = "Home";
+}
+<section class="overview">
+    <span class="eyebrow">Identity portal</span>
+    <h1>Duende IdentityServer <small class="version">@Model.Version</small></h1>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p>Signed in as <strong>@User.Identity.Name</strong></p>
+    }
+    else
+    {
+        <p>Sign in to manage your account and security settings.</p>
+    }
+</section>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="tiles">
+        <a class="tile" href="~/Grants"><span class="oi oi-key" aria-hidden="true"></span><strong>My grants</strong><small>Review access granted to applications.</small></a>
+        <a class="tile" href="~/Ciba/All"><span class="oi oi-inbox" aria-hidden="true"></span><strong>Requests</strong><small>Review pending sign-in requests.</small></a>
+        <a class="tile" href="~/Diagnostics"><span class="oi oi-pulse" aria-hidden="true"></span><strong>Diagnostics</strong><small>Inspect your session claims.</small></a>
+    </div>
+    @if (await Administration.IsAllowedAsync(User))
+    {
+        <hr />
+        <h2>Administration</h2>
+        <div class="tiles">
+            <a asp-controller="Client" asp-action="Index" class="tile">
+                <span class="oi oi-monitor" aria-hidden="true"></span><strong>Clients</strong>
+                <small>Manage sign-in flows and redirect URLs.</small>
+            </a>
+            <a asp-controller="ApiResource" asp-action="Index" class="tile">
+                <span class="oi oi-cloud" aria-hidden="true"></span><strong>API resources</strong>
+                <small>Configure protected APIs and secrets.</small>
+            </a>
+            <a asp-controller="ApiScope" asp-action="Index" class="tile">
+                <span class="oi oi-key" aria-hidden="true"></span><strong>API scopes</strong>
+                <small>Define access to API operations.</small>
+            </a>
+            <a asp-controller="IdentityResource" asp-action="Index" class="tile">
+                <span class="oi oi-tags" aria-hidden="true"></span><strong>Identity resources</strong>
+                <small>Choose claims shared with clients.</small>
+            </a>
+            <a asp-controller="User" asp-action="Index" class="tile">
+                <span class="oi oi-person" aria-hidden="true"></span><strong>Users</strong>
+                <small>Manage profiles, roles and claims.</small>
+            </a>
+            <a asp-controller="Role" asp-action="Index" class="tile">
+                <span class="oi oi-people" aria-hidden="true"></span><strong>Roles</strong>
+                <small>Review membership and role claims.</small>
+            </a>
+        </div>
+    }
+}
+else
+{
+    <a href="~/Account/Login" class="btn btn-primary">Sign in</a>
+    <a href="~/Identity/Account/Register" class="btn btn-link">Create an account</a>
+}
+<hr />
+<a href="~/.well-known/openid-configuration">Discovery document</a>
+<a class="ml-3" href="https://github.com/duendesoftware/IdentityServer">Source code</a>
+<a class="ml-3" href="https://github.com/duendesoftware/samples">Samples</a>

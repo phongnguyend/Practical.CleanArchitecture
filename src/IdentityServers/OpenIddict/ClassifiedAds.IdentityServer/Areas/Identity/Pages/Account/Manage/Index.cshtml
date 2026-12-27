@@ -1,30 +1,34 @@
-﻿@page
+@page
 @model IndexModel
 @{
     ViewData["Title"] = "Profile";
     ViewData["ActivePage"] = ManageNavPages.Index;
 }
 
-<h4>@ViewData["Title"]</h4>
-<partial name="_StatusMessage" model="Model.StatusMessage" />
-<div class="row">
-    <div class="col-md-6">
-        <form id="profile-form" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="Username"></label>
-                <input asp-for="Username" class="form-control" disabled />
-            </div>
-            <div class="form-group">
-                <label asp-for="Input.PhoneNumber"></label>
-                <input asp-for="Input.PhoneNumber" class="form-control" />
-                <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
-            </div>
-            <button id="update-profile-button" type="submit" class="btn btn-default">Save</button>
-        </form>
+<div class="settings-section">
+    <div>
+        <h2>Profile</h2>
+        <p class="hint">Review your sign-in details and contact information.</p>
     </div>
+    <dl class="settings-overview">
+        <div>
+            <dt>Username</dt>
+            <dd>@Model.Username</dd>
+        </div>
+        <div>
+            <dt>Email</dt>
+            <dd>@(Model.Email ?? "Not set")</dd>
+            <dd class="text-right"><a asp-page="./Email" aria-label="Manage email">Manage</a></dd>
+        </div>
+        <div>
+            <dt>Phone</dt>
+            <dd>@(Model.PhoneNumber ?? "Not set")</dd>
+            <dd class="text-right"><a asp-page="./Phone" aria-label="Manage phone">Manage</a></dd>
+        </div>
+        <div>
+            <dt>Two-factor authentication</dt>
+            <dd>@(Model.TwoFactorEnabled ? "Enabled" : "Disabled")</dd>
+            <dd class="text-right"><a asp-page="./TwoFactorAuthentication" aria-label="Manage two-factor authentication">Manage</a></dd>
+        </div>
+    </dl>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

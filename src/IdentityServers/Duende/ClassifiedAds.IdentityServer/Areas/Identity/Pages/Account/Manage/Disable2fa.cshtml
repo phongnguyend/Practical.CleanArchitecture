@@ -1,26 +1,16 @@
-﻿@page
+@page
 @model Disable2faModel
 @{
-    ViewData["Title"] = "Disable two-factor authentication (2FA)";
+    ViewData["Title"] = "Disable two-factor authentication";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
-<partial name="_StatusMessage" for="StatusMessage" />
 <h2>@ViewData["Title"]</h2>
-
-<div class="alert alert-warning" role="alert">
-    <p>
-        <span class="glyphicon glyphicon-warning-sign"></span>
-        <strong>This action only disables 2FA.</strong>
-    </p>
-    <p>
-        Disabling 2FA does not change the keys used in authenticator apps. If you wish to change the key
-        used in an authenticator app you should <a asp-page="./ResetAuthenticator">reset your authenticator keys.</a>
-    </p>
-</div>
-
-<div>
-    <form method="post" class="form-group">
+<p class="alert alert-warning">Signing in will only require your password. Your current authenticator key will stop working.</p>
+<form method="post">
+    <partial name="_MfaPassword" model="Model" />
+    <div class="settings-actions">
+        <a asp-page="./TwoFactorAuthentication" class="btn btn-outline-secondary">Cancel</a>
         <button class="btn btn-danger" type="submit">Disable 2FA</button>
-    </form>
-</div>
+    </div>
+</form>

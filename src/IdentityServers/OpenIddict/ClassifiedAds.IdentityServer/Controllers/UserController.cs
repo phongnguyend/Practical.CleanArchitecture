@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.Application;
+using ClassifiedAds.Application;
 using ClassifiedAds.Application.Roles.Queries;
 using ClassifiedAds.Application.Users.Commands;
 using ClassifiedAds.Application.Users.Queries;
@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
-public class UserController : Controller
+public class UserController : AdministrationController
 {
     private readonly Dispatcher _dispatcher;
     private readonly UserManager<User> _userManager;
@@ -37,6 +37,19 @@ public class UserController : Controller
         return View(users);
     }
 
+    public async Task<IActionResult> Providers(Guid id)
+    {
+        var user = await _userManager.FindByIdAsync(id.ToString());
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        ViewData["UserName"] = user.UserName;
+        ViewData["UserId"] = id;
+        return View(await _userManager.GetLoginsAsync(user));
+    }
+
     public async Task<IActionResult> Profile(Guid id)
     {
         var user = id != Guid.Empty
@@ -48,6 +61,16 @@ public class UserController : Controller
     [HttpPost]
     public async Task<IActionResult> Profile(User model)
     {
+        if (string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Email))
+        {
+            ModelState.AddModelError(string.Empty, "Enter a username and email address.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
         User user;
         if (model.Id != Guid.Empty)
         {
@@ -65,14 +88,22 @@ public class UserController : Controller
         user.EmailConfirmed = model.EmailConfirmed;
         user.PhoneNumber = model.PhoneNumber;
         user.PhoneNumberConfirmed = model.PhoneNumberConfirmed;
-        user.TwoFactorEnabled = model.TwoFactorEnabled;
         user.LockoutEnabled = model.LockoutEnabled;
         user.LockoutEnd = model.LockoutEnd;
         user.AccessFailedCount = model.AccessFailedCount;
 
-        _ = model.Id != Guid.Empty
-             ? await _userManager.UpdateAsync(user)
-             : await _userManager.CreateAsync(user);
+        var result = model.Id != Guid.Empty
+            ? await _userManager.UpdateAsync(user)
+            : await _userManager.CreateAsync(user);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+
+            return View(model);
+        }
 
         return RedirectToAction(nameof(Profile), new { user.Id });
     }
@@ -132,6 +163,26 @@ public class UserController : Controller
     public async Task<IActionResult> Claims(ClaimModel model)
     {
         var user = await _dispatcher.DispatchAsync(new GetUserQuery { Id = model.User.Id, IncludeClaims = true });
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        model.Type = model.Type?.Trim();
+        if (string.IsNullOrWhiteSpace(model.Type) || string.IsNullOrWhiteSpace(model.Value))
+        {
+            ModelState.AddModelError(string.Empty, "Enter both a claim type and a value.");
+        }
+        else if (user.Claims.Any(claim => claim.Type == model.Type && claim.Value == model.Value))
+        {
+            ModelState.AddModelError(string.Empty, "This claim is already assigned.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(ClaimsModel.FromEntity(user));
+        }
+
         await _dispatcher.DispatchAsync(new AddClaimCommand
         {
             User = user,
@@ -189,6 +240,16 @@ public class UserController : Controller
     public async Task<IActionResult> Roles(RolesModel model)
     {
         var user = await _dispatcher.DispatchAsync(new GetUserQuery { Id = model.User.Id, IncludeUserRoles = true });
+
+        if (user == null)
+        {
+            return NotFound();
+        }
+
+        if (model.Role == null || model.Role.RoleId == Guid.Empty || user.UserRoles.Any(role => role.RoleId == model.Role.RoleId))
+        {
+            return RedirectToAction(nameof(Roles), new { user.Id });
+        }
 
         await _dispatcher.DispatchAsync(new AddRoleCommand
         {

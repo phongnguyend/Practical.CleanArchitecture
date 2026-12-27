@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.Extensions;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -127,7 +127,7 @@ public class AuthorizationController : Controller
 
             // Validate the username/password parameters and ensure the account is not locked out.
             var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
-            if (!result.Succeeded)
+            if (!result.Succeeded || await _userManager.GetTwoFactorEnabledAsync(user))
             {
                 var properties = new AuthenticationProperties(new Dictionary<string, string>
                 {

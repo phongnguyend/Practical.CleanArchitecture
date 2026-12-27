@@ -2,6 +2,8 @@ using ClassifiedAds.Application;
 using ClassifiedAds.Domain;
 using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.ConfigurationOptions;
+using ClassifiedAds.IdentityServer.Filters;
+using ClassifiedAds.IdentityServer.Validators;
 using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.DateTimes;
 using ClassifiedAds.Infrastructure.Identity;
@@ -10,8 +12,11 @@ using ClassifiedAds.Infrastructure.Logging;
 using ClassifiedAds.Infrastructure.Monitoring;
 using ClassifiedAds.Persistence;
 using Duende.IdentityServer;
+using Duende.IdentityServer.Validation;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,7 +57,9 @@ if (appSettings.CookiePolicyOptions?.IsEnabled ?? false)
 services.AddMonitoringServices(appSettings.Monitoring);
 
 services.AddControllersWithViews();
-services.AddRazorPages();
+services.AddScoped<AdministrationFilter>();
+services.AddRazorPages(options => options.Conventions.AuthorizeAreaFolder("Identity", "/Account/Manage"));
+services.TryAddTransient<IEmailSender, NoOpEmailSender>();
 
 services.AddCors();
 
@@ -81,6 +88,8 @@ services.AddIdentityServer(options =>
         .AddSigningCredential(appSettings.IdentityServer.Certificate.FindCertificate())
         .AddAspNetIdentity<User>()
         .AddIdServerPersistence(appSettings.ConnectionStrings.IdentityServer);
+
+services.AddTransient<IResourceOwnerPasswordValidator, PasswordGrantValidator>();
 
 services.AddDataProtection()
     .PersistKeysToDbContext<AdsDbContext>()

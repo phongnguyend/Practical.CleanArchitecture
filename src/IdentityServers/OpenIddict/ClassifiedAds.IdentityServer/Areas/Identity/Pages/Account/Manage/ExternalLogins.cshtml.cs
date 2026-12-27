@@ -1,12 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
@@ -37,7 +37,7 @@ public class ExternalLoginsModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{user.Id}'.");
+            return NotFound();
         }
 
         CurrentLogins = await _userManager.GetLoginsAsync(user);
@@ -53,7 +53,13 @@ public class ExternalLoginsModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{user.Id}'.");
+            return NotFound();
+        }
+
+        if (!await _userManager.HasPasswordAsync(user) && (await _userManager.GetLoginsAsync(user)).Count <= 1)
+        {
+            StatusMessage = "Error: Set a password before removing your only external login.";
+            return RedirectToPage();
         }
 
         var result = await _userManager.RemoveLoginAsync(user, loginProvider, providerKey);
@@ -70,6 +76,12 @@ public class ExternalLoginsModel : PageModel
 
     public async Task<IActionResult> OnPostLinkLoginAsync(string provider)
     {
+        var schemes = await _signInManager.GetExternalAuthenticationSchemesAsync();
+        if (!schemes.Any(scheme => scheme.Name == provider))
+        {
+            return BadRequest();
+        }
+
         // Clear the existing external cookie to ensure a clean login process
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         // Request a redirect to the external login provider to link a login for the current user
@@ -83,7 +95,7 @@ public class ExternalLoginsModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{user.Id}'.");
+            return NotFound();
         }
 
         var info = await _signInManager.GetExternalLoginInfoAsync(user.Id.ToString());

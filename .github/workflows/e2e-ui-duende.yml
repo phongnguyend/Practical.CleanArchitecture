@@ -1,0 +1,101 @@
+name: E2E UI - Duende authentication
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/IdentityServers/Duende/**'
+      - 'src/ModularMonolith/**'
+      - 'src/e2e/ui/scripts/prepare-ci-auth.py'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - '.github/actions/identity-e2e/**'
+      - '.github/workflows/e2e-ui-duende.yml'
+      - 'src/UIs/**'
+      - 'src/e2e/ui/node/playwright/**'
+      - 'tools/rabbitmq/**'
+  pull_request:
+    paths:
+      - 'src/IdentityServers/Duende/**'
+      - 'src/ModularMonolith/**'
+      - 'src/e2e/ui/scripts/prepare-ci-auth.py'
+      - 'src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json'
+      - 'tools/mssqlserver/**'
+      - '.github/actions/identity-e2e/**'
+      - '.github/workflows/e2e-ui-duende.yml'
+      - 'src/UIs/**'
+      - 'src/e2e/ui/node/playwright/**'
+      - 'tools/rabbitmq/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      E2E_START_SERVERS: '1'
+      E2E_ALLOW_WRITES: '0'
+      E2E_IGNORE_HTTPS_ERRORS: '1'
+      E2E_WORKERS: '1'
+      NG_CLI_ANALYTICS: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      Storage__Provider: Local
+      MessageBusConsumers__WebhookConsumer__Enabled: 'false'
+      MessageBusConsumers__FileEmbeddingConsumer__Enabled: 'false'
+      MessageBusConsumers__ProductEmbeddingConsumer__Enabled: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/identity-e2e
+        with:
+          provider: Duende
+          frontend: 'true'
+      - name: Prepare frontends
+        working-directory: src/UIs
+        run: |
+          for app in angular reactjs vuejs nextjs bff/reactjs; do
+            npm ci --prefix "$app"
+          done
+          cd blazor
+          dotnet build ClassifiedAds.BlazorServerSide
+          dotnet build ClassifiedAds.BlazorWebAssembly
+      - name: Install Playwright and check test types
+        working-directory: src/e2e/ui/node/playwright
+        run: |
+          npm ci
+          npm run typecheck
+          npx playwright install --with-deps chromium
+      - name: Check authentication, protected pages and SignalR
+        working-directory: src/e2e/ui/node/playwright
+        env:
+          E2E_ALLOW_LOCAL_CONSENT: '1'
+        run: |
+          # React, Next.js and BFF React each need port 3000.
+          result=0
+          for apps in angular,reactjs,vuejs,blazor-server,blazor-wasm nextjs bff-reactjs; do
+            echo "Testing $apps"
+            # YARP and Blazor WebAssembly share the registered HTTPS origin on port 44348.
+            if [ "$apps" = bff-reactjs ]; then
+              source "$GITHUB_WORKSPACE/.github/actions/identity-e2e/start-host.sh"
+              start_host "$GITHUB_WORKSPACE/src/UIs/bff/ReverseProxy.Yarp" bff https://localhost:44348/userinfor 401
+            fi
+            export E2E_APPS="$apps"
+            export E2E_ARTIFACTS_DIR="$RUNNER_TEMP/reports/${apps%%,*}"
+            npm test -- tests/navigation.spec.ts --grep 'navigate to Products and reload|navigate to Roles and reload|notification hub connects' || result=1
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duende-ui-smoke
+          path: |
+            ${{ runner.temp }}/reports/*/playwright-report/
+            ${{ runner.temp }}/reports/*/junit.xml
+          retention-days: 7

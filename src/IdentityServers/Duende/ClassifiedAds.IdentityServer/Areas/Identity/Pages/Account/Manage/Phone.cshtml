@@ -1,0 +1,48 @@
+@page
+@model PhoneModel
+@{
+    ViewData["Title"] = "Manage phone";
+    ViewData["ActivePage"] = ManageNavPages.Phone;
+}
+
+<partial name="_StatusMessage" for="StatusMessage" />
+<div class="settings-section">
+    <div>
+        <h2>Manage phone</h2>
+        <p class="hint">Include your country code. Saving a new number does not verify it or enable SMS sign-in.</p>
+    </div>
+    <div>
+        @if (!string.IsNullOrEmpty(Model.CurrentNumber))
+        {
+            <div class="settings-value">
+                <strong>@Model.CurrentNumber</strong>
+                <span class="settings-status">@(Model.IsConfirmed ? "Verified" : "Unverified")</span>
+            </div>
+        }
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="form-group">
+                <label asp-for="PhoneNumber"></label>
+                <input asp-for="PhoneNumber" type="tel" autocomplete="tel" class="form-control" required />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="settings-actions">
+                <button type="submit" class="btn btn-primary"><span class="oi oi-check" aria-hidden="true"></span>Save phone number</button>
+            </div>
+        </form>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(Model.CurrentNumber))
+{
+    <hr />
+    <details>
+        <summary class="text-danger">Remove phone number</summary>
+        <form method="post" asp-page-handler="Remove" class="mt-3">
+            <p>Remove @Model.CurrentNumber from your account?</p>
+            <div class="settings-actions">
+                <a asp-page="./Phone" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger">Confirm removal</button>
+            </div>
+        </form>
+    </details>
+}

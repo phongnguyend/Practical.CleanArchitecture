@@ -1,23 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
-public class GenerateRecoveryCodesModel : PageModel
+public class GenerateRecoveryCodesModel : MfaChangeModel
 {
     private readonly UserManager<User> _userManager;
     private readonly ILogger<GenerateRecoveryCodesModel> _logger;
 
     public GenerateRecoveryCodesModel(
         UserManager<User> userManager,
+        SignInManager<User> signInManager,
         ILogger<GenerateRecoveryCodesModel> logger)
+        : base(signInManager)
     {
         _userManager = userManager;
         _logger = logger;
@@ -34,14 +33,13 @@ public class GenerateRecoveryCodesModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
         var isTwoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
         if (!isTwoFactorEnabled)
         {
-            var userId = await _userManager.GetUserIdAsync(user);
-            throw new InvalidOperationException($"Cannot generate recovery codes for user with ID '{userId}' because they do not have 2FA enabled.");
+            return RedirectToPage("./TwoFactorAuthentication");
         }
 
         return Page();
@@ -52,14 +50,19 @@ public class GenerateRecoveryCodesModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
         var isTwoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
         var userId = await _userManager.GetUserIdAsync(user);
         if (!isTwoFactorEnabled)
         {
-            throw new InvalidOperationException($"Cannot generate recovery codes for user with ID '{userId}' as they do not have 2FA enabled.");
+            return RedirectToPage("./TwoFactorAuthentication");
+        }
+
+        if (!await ConfirmPasswordAsync(user))
+        {
+            return Page();
         }
 
         var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);

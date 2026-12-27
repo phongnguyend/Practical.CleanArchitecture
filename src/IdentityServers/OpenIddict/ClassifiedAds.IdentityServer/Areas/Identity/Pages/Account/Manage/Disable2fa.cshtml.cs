@@ -1,23 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
-public class Disable2faModel : PageModel
+public class Disable2faModel : MfaChangeModel
 {
     private readonly UserManager<User> _userManager;
     private readonly ILogger<Disable2faModel> _logger;
 
     public Disable2faModel(
         UserManager<User> userManager,
+        SignInManager<User> signInManager,
         ILogger<Disable2faModel> logger)
+        : base(signInManager)
     {
         _userManager = userManager;
         _logger = logger;
@@ -31,12 +29,12 @@ public class Disable2faModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
         if (!await _userManager.GetTwoFactorEnabledAsync(user))
         {
-            throw new InvalidOperationException($"Cannot disable 2FA for user with ID '{_userManager.GetUserId(User)}' as it's not currently enabled.");
+            return RedirectToPage("./TwoFactorAuthentication");
         }
 
         return Page();
@@ -47,17 +45,16 @@ public class Disable2faModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
-        var disable2faResult = await _userManager.SetTwoFactorEnabledAsync(user, false);
-        if (!disable2faResult.Succeeded)
+        if (!await ConfirmPasswordAsync(user) || !await ClearAuthenticatorAsync(user))
         {
-            throw new InvalidOperationException($"Unexpected error occurred disabling 2FA for user with ID '{_userManager.GetUserId(User)}'.");
+            return Page();
         }
 
         _logger.LogInformation("User with ID '{UserId}' has disabled 2fa.", _userManager.GetUserId(User));
-        StatusMessage = "2fa has been disabled. You can reenable 2fa when you setup an authenticator app";
+        StatusMessage = "Two-factor authentication is disabled. Your old key and recovery codes have been removed.";
         return RedirectToPage("./TwoFactorAuthentication");
     }
 }

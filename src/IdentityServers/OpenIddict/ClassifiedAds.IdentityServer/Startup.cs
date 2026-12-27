@@ -2,6 +2,7 @@ using ClassifiedAds.Application;
 using ClassifiedAds.Domain;
 using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.ConfigurationOptions;
+using ClassifiedAds.IdentityServer.Filters;
 using ClassifiedAds.IdentityServer.HostedServices;
 using ClassifiedAds.Infrastructure.Caching;
 using ClassifiedAds.Infrastructure.DateTimes;
@@ -14,9 +15,11 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using System;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -64,7 +67,9 @@ public class Startup
         services.AddMonitoringServices(AppSettings.Monitoring);
 
         services.AddControllersWithViews();
-        services.AddRazorPages();
+        services.TryAddTransient<IEmailSender, NoOpEmailSender>();
+        services.AddScoped<AdministrationFilter>();
+        services.AddRazorPages(options => options.Conventions.AuthorizeAreaFolder("Identity", "/Account/Manage"));
 
         services.AddCors();
 

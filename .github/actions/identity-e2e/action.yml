@@ -1,0 +1,118 @@
+name: Start identity E2E environment
+description: Prepare isolated SQL databases, seed accounts and start the selected identity server
+inputs:
+  provider:
+    description: Duende or OpenIddict
+    required: true
+  frontend:
+    description: Start the Modular API and RabbitMQ for frontend tests
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: 11.0.x
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: |
+          src/IdentityServers/${{ inputs.provider }}/e2e/package-lock.json
+          src/e2e/ui/node/playwright/package-lock.json
+
+    - name: Prepare local HTTPS and test accounts
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.provider }}
+        E2E_APPS: identity
+      run: |
+        cp src/ModularMonolith/global.json global.json
+        dotnet dev-certs https --export-path "$RUNNER_TEMP/localhost.crt" --format PEM
+        sudo cp "$RUNNER_TEMP/localhost.crt" /usr/local/share/ca-certificates/classifiedads-e2e.crt
+        sudo update-ca-certificates
+        echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/localhost.crt" >> "$GITHUB_ENV"
+        python3 src/e2e/ui/scripts/prepare-ci-auth.py
+        python3 - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+        path = Path('src/IdentityServers') / os.environ['PROVIDER'] / 'ClassifiedAds.IdentityServer/appsettings.json'
+        settings = json.loads(path.read_text(encoding='utf-8-sig'))
+        modules = json.loads(Path('src/ModularMonolith/ClassifiedAds.Migrator/appsettings.json').read_text(encoding='utf-8-sig'))
+        settings['ConnectionStrings']['ClassifiedAds'] = modules['Modules']['Identity']['ConnectionStrings']['Default']
+        path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
+        PY
+
+    - name: Start disposable infrastructure
+      shell: bash
+      env:
+        FRONTEND: ${{ inputs.frontend }}
+      run: |
+        docker network create phongnguyend
+        docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml up -d
+        if [ "$FRONTEND" = true ]; then
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml up -d
+        fi
+        for attempt in {1..60}; do
+          if docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml exec -T db \
+            sh -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -l 5 -b -Q "SELECT 1"' >/dev/null 2>&1; then
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "SQL Server did not become ready" >&2
+        exit 1
+
+    - name: Migrate application and provider databases
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.provider }}
+      run: |
+        dotnet tool install --global dotnet-ef --version 11.0.0
+        app=src/ModularMonolith/ClassifiedAds.Migrator
+        dotnet restore "$app"
+        for module in AuditLog Configuration Identity Notification Product Storage; do
+          dotnet ef migrations add E2EInitial --context "${module}DbContext" --project "$app" --output-dir "Migrations/${module}Db"
+        done
+        dotnet run --project "$app"
+        identity="src/IdentityServers/$PROVIDER/ClassifiedAds.Migrator"
+        if [ "$PROVIDER" = OpenIddict ]; then
+          # Match the OpenIddict schema preparation in the full frontend suite.
+          dotnet restore "$identity"
+          dotnet ef migrations add E2EInitial --context OpenIddictDbContext --project "$identity" --output-dir Migrations
+        fi
+        dotnet run --project "$identity"
+
+    - name: Seed an ordinary user without role assignments
+      if: inputs.frontend != 'true'
+      shell: bash
+      run: |
+        docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml exec -T db \
+          sh -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -b -d ClassifiedAds.ModularMonolith.Identity' <<'SQL'
+        DECLARE @email nvarchar(256) = 'member@example.test';
+        INSERT INTO dbo.Users
+          (UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed, PasswordHash,
+           SecurityStamp, ConcurrencyStamp, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled,
+           AccessFailedCount, CreatedDateTime)
+        SELECT @email, UPPER(@email), @email, UPPER(@email), 1, PasswordHash,
+               NEWID(), NEWID(), 0, 0, 1, 0, SYSDATETIMEOFFSET()
+        FROM dbo.Users WHERE Id = '12837D3D-793F-EA11-BECB-5CEA1D05F660';
+        IF @@ROWCOUNT <> 1 THROW 50001, 'Missing seed user', 1;
+        SQL
+        echo "E2E_MEMBER_USERNAME=member@example.test" >> "$GITHUB_ENV"
+        echo "E2E_MEMBER_PASSWORD=$E2E_PASSWORD" >> "$GITHUB_ENV"
+
+    - name: Start services and wait for readiness
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.provider }}
+        FRONTEND: ${{ inputs.frontend }}
+      run: |
+        source "$GITHUB_ACTION_PATH/start-host.sh"
+        start_host "src/IdentityServers/$PROVIDER/ClassifiedAds.IdentityServer" identity https://localhost:44367/.well-known/openid-configuration 200
+        if [ "$FRONTEND" = true ]; then
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml exec -T rabbitmq rabbitmq-diagnostics -q check_running
+          start_host src/ModularMonolith/ClassifiedAds.WebAPI api https://localhost:44312/api/products 401
+        fi

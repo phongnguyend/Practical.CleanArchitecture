@@ -1,0 +1,11 @@
+@model string
+<div class="spread">
+    <div class="filter-box">
+        <span class="oi oi-magnifying-glass" aria-hidden="true"></span>
+        <input class="form-control" type="search" data-filter aria-label="@Model" placeholder="@Model" />
+        <button type="button" class="clear-filter" aria-label="Clear search" hidden>
+            <span class="oi oi-x" aria-hidden="true"></span>
+        </button>
+    </div>
+    <span class="hint" data-count aria-live="polite"></span>
+</div>

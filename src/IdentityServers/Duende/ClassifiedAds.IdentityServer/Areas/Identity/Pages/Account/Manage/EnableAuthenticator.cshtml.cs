@@ -1,20 +1,16 @@
-﻿using System;
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
-using System.Collections.Generic;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 
-public class EnableAuthenticatorModel : PageModel
+public class EnableAuthenticatorModel : MfaChangeModel
 {
     private readonly UserManager<User> _userManager;
     private readonly ILogger<EnableAuthenticatorModel> _logger;
@@ -24,8 +20,10 @@ public class EnableAuthenticatorModel : PageModel
 
     public EnableAuthenticatorModel(
         UserManager<User> userManager,
+        SignInManager<User> signInManager,
         ILogger<EnableAuthenticatorModel> logger,
         UrlEncoder urlEncoder)
+        : base(signInManager)
     {
         _userManager = userManager;
         _logger = logger;
@@ -59,7 +57,12 @@ public class EnableAuthenticatorModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
+        }
+
+        if (await _userManager.GetTwoFactorEnabledAsync(user) && !string.IsNullOrEmpty(await _userManager.GetAuthenticatorKeyAsync(user)))
+        {
+            return RedirectToPage("./TwoFactorAuthentication");
         }
 
         await LoadSharedKeyAndQrCodeUriAsync(user);
@@ -72,16 +75,20 @@ public class EnableAuthenticatorModel : PageModel
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
-            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+            return NotFound();
         }
 
-        if (!ModelState.IsValid)
+        if (await _userManager.GetTwoFactorEnabledAsync(user) && !string.IsNullOrEmpty(await _userManager.GetAuthenticatorKeyAsync(user)))
+        {
+            return RedirectToPage("./TwoFactorAuthentication");
+        }
+
+        if (!await ConfirmPasswordAsync(user))
         {
             await LoadSharedKeyAndQrCodeUriAsync(user);
             return Page();
         }
 
-        // Strip spaces and hypens
         var verificationCode = Input.Code.Replace(" ", string.Empty).Replace("-", string.Empty);
 
         var is2faTokenValid = await _userManager.VerifyTwoFactorTokenAsync(
@@ -94,22 +101,17 @@ public class EnableAuthenticatorModel : PageModel
             return Page();
         }
 
-        await _userManager.SetTwoFactorEnabledAsync(user, true);
-        var userId = await _userManager.GetUserIdAsync(user);
-        _logger.LogInformation("User with ID '{UserId}' has enabled 2FA with an authenticator app.", userId);
-
-        StatusMessage = "Your authenticator app has been verified.";
-
-        if (await _userManager.CountRecoveryCodesAsync(user) == 0)
+        if (!(await _userManager.SetTwoFactorEnabledAsync(user, true)).Succeeded)
         {
-            var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
-            RecoveryCodes = recoveryCodes.ToArray();
-            return RedirectToPage("./ShowRecoveryCodes");
+            ModelState.AddModelError(string.Empty, "Could not enable two-factor authentication.");
+            await LoadSharedKeyAndQrCodeUriAsync(user);
+            return Page();
         }
-        else
-        {
-            return RedirectToPage("./TwoFactorAuthentication");
-        }
+
+        _logger.LogInformation("User {UserId} enabled authenticator verification.", user.Id);
+        RecoveryCodes = (await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10)).ToArray();
+        StatusMessage = "Two-factor authentication is enabled.";
+        return RedirectToPage("./ShowRecoveryCodes");
     }
 
     private async Task LoadSharedKeyAndQrCodeUriAsync(User user)

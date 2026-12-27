@@ -1,16 +1,16 @@
-﻿using System;
-using System.Linq;
-using System.Threading.Tasks;
 using ClassifiedAds.Application;
 using ClassifiedAds.Application.Roles.Commands;
 using ClassifiedAds.Application.Roles.Queries;
 using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.IdentityServer.Models.Role;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
-public class RoleController : Controller
+public class RoleController : AdministrationController
 {
     private readonly Dispatcher _dispatcher;
 
@@ -45,8 +45,25 @@ public class RoleController : Controller
     [HttpPost]
     public async Task<IActionResult> Edit(Role model)
     {
-        Role role;
+        if (string.IsNullOrWhiteSpace(model.Name))
+        {
+            ModelState.AddModelError(nameof(model.Name), "Enter a role name.");
+            return View(model);
+        }
 
+        model.Name = model.Name.Trim();
+        var roles = await _dispatcher.DispatchAsync(new GetRolesQuery { AsNoTracking = true });
+        if (roles.Any(role => role.Id != model.Id && string.Equals(role.Name, model.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            ModelState.AddModelError(nameof(model.Name), "This role name is already in use.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        Role role;
         if (model.Id == Guid.Empty)
         {
             role = new Role
@@ -94,6 +111,26 @@ public class RoleController : Controller
     public async Task<IActionResult> Claims(ClaimModel model)
     {
         var role = await _dispatcher.DispatchAsync(new GetRoleQuery { Id = model.Role.Id, IncludeClaims = true });
+        if (role == null)
+        {
+            return NotFound();
+        }
+
+        model.Type = model.Type?.Trim();
+        if (string.IsNullOrWhiteSpace(model.Type) || string.IsNullOrWhiteSpace(model.Value))
+        {
+            ModelState.AddModelError(string.Empty, "Enter both a claim type and a value.");
+        }
+        else if (role.Claims.Any(claim => claim.Type == model.Type && claim.Value == model.Value))
+        {
+            ModelState.AddModelError(string.Empty, "This claim is already assigned.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(ClaimsModel.FromEntity(role));
+        }
+
 
         var claim = new RoleClaim
         {

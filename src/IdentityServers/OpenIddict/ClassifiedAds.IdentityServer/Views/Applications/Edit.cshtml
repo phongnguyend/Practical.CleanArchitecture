@@ -1,0 +1,31 @@
+@model ClassifiedAds.IdentityServer.Models.RegistrationInput
+<h1>@(Model.Id == null ? "Add" : "Edit") application</h1>
+<p class="hint">New applications are public clients with PKCE. Startup seeding may replace changes to built-in applications.</p>
+<form method="post" asp-action="Edit" class="editor">
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    <input asp-for="Id" type="hidden" />
+    <div class="form-group">
+        <label asp-for="Name">Client ID</label>
+        <input asp-for="Name" class="form-control" required />
+    </div>
+    <div class="form-group">
+        <label asp-for="DisplayName">Display name</label>
+        <input asp-for="DisplayName" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="RedirectUris">Redirect URIs (one per line)</label>
+        <textarea class="form-control" rows="4" asp-for="RedirectUris" spellcheck="false"></textarea>
+    </div>
+    <div class="form-group">
+        <label asp-for="PostLogoutRedirectUris">Post-logout redirect URIs (one per line)</label>
+        <textarea class="form-control" rows="4" asp-for="PostLogoutRedirectUris" spellcheck="false"></textarea>
+    </div>
+    <div class="form-group">
+        <label asp-for="Permissions">OpenIddict permissions (one per line)</label>
+        <textarea class="form-control" rows="4" asp-for="Permissions" spellcheck="false"></textarea>
+    </div>
+    <div class="spread">
+        <a asp-action="Index">Cancel</a>
+        <button class="btn btn-primary">Save</button>
+    </div>
+</form>

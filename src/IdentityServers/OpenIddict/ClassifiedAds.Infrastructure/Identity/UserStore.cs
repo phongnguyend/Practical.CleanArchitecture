@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.Domain.Entities;
 using ClassifiedAds.Domain.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -224,6 +224,16 @@ public class UserStore : IUserStore<User>,
 
     public Task SetTwoFactorEnabledAsync(User user, bool enabled, CancellationToken cancellationToken)
     {
+        if (!enabled && user.Tokens != null)
+        {
+            var credentials = user.Tokens.Where(token => token.LoginProvider == AuthenticatorStoreLoginProvider &&
+                (token.TokenName == AuthenticatorKeyTokenName || token.TokenName == RecoveryCodeTokenName)).ToList();
+            foreach (var credential in credentials)
+            {
+                user.Tokens.Remove(credential);
+            }
+        }
+
         user.TwoFactorEnabled = enabled;
         return Task.CompletedTask;
     }

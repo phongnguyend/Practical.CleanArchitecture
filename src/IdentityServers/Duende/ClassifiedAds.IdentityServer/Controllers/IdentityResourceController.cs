@@ -1,4 +1,4 @@
-﻿using ClassifiedAds.IdentityServer.Models.IdentityResourceModels;
+using ClassifiedAds.IdentityServer.Models.IdentityResourceModels;
 using Duende.IdentityServer.EntityFramework.DbContexts;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace ClassifiedAds.IdentityServer.Controllers;
 
-public class IdentityResourceController : Controller
+public class IdentityResourceController : AdministrationController
 {
     private readonly ConfigurationDbContext _configurationDbContext;
 

@@ -1,53 +1,53 @@
-﻿@page
+@page
 @model ExternalLoginsModel
 @{
     ViewData["Title"] = "Manage your external logins";
     ViewData["ActivePage"] = ManageNavPages.ExternalLogins;
 }
 
-<partial name="_StatusMessage" model="Model.StatusMessage" />
-@if (Model.CurrentLogins?.Count > 0)
-{
-    <h4>Registered Logins</h4>
-    <table class="table">
-        <tbody>
-            @foreach (var login in Model.CurrentLogins)
-            {
-                <tr>
-                    <td id="@($"login-provider-{login.LoginProvider}")">@login.ProviderDisplayName</td>
-                    <td>
-                        @if (Model.ShowRemoveButton)
-                        {
-                            <form id="@($"remove-login-{login.LoginProvider}")" asp-page-handler="RemoveLogin" method="post">
-                                <div>
-                                    <input asp-for="@login.LoginProvider" name="LoginProvider" type="hidden" />
-                                    <input asp-for="@login.ProviderKey" name="ProviderKey" type="hidden" />
-                                    <button type="submit" class="btn btn-default" title="Remove this @login.LoginProvider login from your account">Remove</button>
-                                </div>
-                            </form>
-                        }
-                        else
-                        {
-                            @: &nbsp;
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-@if (Model.OtherLogins?.Count > 0)
-{
-    <h4>Add another service to log in.</h4>
-    <hr />
-    <form id="link-login-form" asp-page-handler="LinkLogin" method="post" class="form-horizontal">
-        <div id="socialLoginList">
-            <p>
+<partial name="_StatusMessage" for="StatusMessage" />
+<div class="settings-section">
+    <div>
+        <h2>@ViewData["Title"]</h2>
+        <p class="hint">Link another account to use it when signing in.</p>
+    </div>
+    <div>
+        @if (Model.CurrentLogins.Count == 0)
+        {
+            <p class="hint">No external accounts linked.</p>
+        }
+        @foreach (var login in Model.CurrentLogins)
+        {
+            <div class="settings-value">
+                <strong>@(login.ProviderDisplayName ?? login.LoginProvider)</strong>
+                @if (Model.ShowRemoveButton)
+                {
+                    <form asp-page-handler="RemoveLogin" method="post">
+                        <input type="hidden" name="LoginProvider" value="@login.LoginProvider" />
+                        <input type="hidden" name="ProviderKey" value="@login.ProviderKey" />
+                        <button type="submit" class="btn btn-outline-danger" aria-label="Remove @login.LoginProvider login">Remove</button>
+                    </form>
+                }
+                else
+                {
+                    <small class="hint">Add a password or another sign-in method before removing this login.</small>
+                }
+            </div>
+        }
+        @if (Model.OtherLogins.Count > 0)
+        {
+            <form id="link-login-form" asp-page-handler="LinkLogin" method="post">
                 @foreach (var provider in Model.OtherLogins)
                 {
-                    <button id="@($"link-login-button-{provider.Name}")" type="submit" class="btn btn-default" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
+                    <button type="submit" class="btn btn-outline-primary" name="provider" value="@provider.Name">
+                        <span class="oi oi-link-intact" aria-hidden="true"></span>Link @provider.DisplayName
+                    </button>
                 }
-            </p>
-        </div>
-    </form>
-}
+            </form>
+        }
+        else if (Model.CurrentLogins.Count == 0)
+        {
+            <p class="hint">No providers are configured for this server.</p>
+        }
+    </div>
+</div>

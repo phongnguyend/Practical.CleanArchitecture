@@ -1,29 +1,60 @@
-﻿@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication
+@inject ClassifiedAds.IdentityServer.Filters.AdministrationFilter Administration
 @{
-    var authenticationResult = await Context.AuthenticateAsync();
-    if (authenticationResult.Succeeded)
+    ViewData["Title"] = "Home";
+}
+<section class="overview">
+    <span class="eyebrow">Identity portal</span>
+    <h1>OpenIddict</h1>
+    @if (User.Identity?.IsAuthenticated == true)
     {
-        var issued = authenticationResult.Properties.Items[".issued"];
-        var expires = authenticationResult.Properties.Items[".expires"];
-        <div>
-            <p>You are signed in as</p>
-            <h2>@User.Identity.Name</h2>
-            <hr />
-            <dl>
-                <dt>Issued</dt>
-                <dd>@issued</dd>
-                <dt>Expires</dt>
-                <dd>@expires</dd>
-            </dl>
-            <hr />
-            <p><a class="btn btn-dark" asp-controller="Account" asp-action="Logout">Sign out</a></p>
-        </div>
+        <p>Signed in as <strong>@User.Identity.Name</strong></p>
     }
     else
     {
-        <div>
-            <p>You are not signed in</p>
-            <p><a class="btn btn-sm btn-dark" asp-controller="Account" asp-action="Login">Sign in</a></p>
+        <p>Sign in to manage your account and security settings.</p>
+    }
+</section>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var session = await Context.AuthenticateAsync();
+    <div class="spread session-times">
+        <div>Issued <strong>@session.Properties?.IssuedUtc</strong></div>
+        <div>Expires <strong>@session.Properties?.ExpiresUtc</strong></div>
+        <a class="btn btn-outline-primary" asp-area="Identity" asp-page="/Account/Manage/Index">Manage account</a>
+    </div>
+    @if (await Administration.IsAllowedAsync(User))
+    {
+        <hr />
+        <h2>Administration</h2>
+        <div class="tiles">
+            <a asp-controller="Applications" asp-action="Index" class="tile">
+                <span class="oi oi-monitor" aria-hidden="true"></span><strong>Applications</strong>
+                <small>Manage clients and redirect URLs.</small>
+            </a>
+            <a asp-controller="Scopes" asp-action="Index" class="tile">
+                <span class="oi oi-tags" aria-hidden="true"></span><strong>Scopes</strong>
+                <small>Manage API scopes and resources.</small>
+            </a>
+            <a asp-controller="Authorizations" asp-action="Index" class="tile">
+                <span class="oi oi-key" aria-hidden="true"></span><strong>Authorizations</strong>
+                <small>Inspect and revoke grants.</small>
+            </a>
+            <a asp-controller="User" asp-action="Index" class="tile">
+                <span class="oi oi-person" aria-hidden="true"></span><strong>Users</strong>
+                <small>Manage profiles, roles and claims.</small>
+            </a>
+            <a asp-controller="Role" asp-action="Index" class="tile">
+                <span class="oi oi-people" aria-hidden="true"></span><strong>Roles</strong>
+                <small>Review membership and role claims.</small>
+            </a>
         </div>
     }
 }
+else
+{
+    <a href="~/Account/Login" class="btn btn-primary">Sign in</a>
+    <a href="~/Account/Register" class="btn btn-link">Create an account</a>
+}
+<hr />
+<a href="~/.well-known/openid-configuration">Discovery document</a>
