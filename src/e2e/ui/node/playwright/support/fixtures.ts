@@ -49,6 +49,10 @@ export const test = base.extend<{ app: App; api: APIRequestContext; owned: Owned
     await use(new App(page, info.project.metadata.authMode === 'blazor'));
   },
   api: async ({ app, baseURL }, use, info) => {
+    // Fixtures run before the write guard in the test body or beforeEach hook.
+    if (info.tags.includes('@writes')) {
+      writes();
+    }
     if (info.project.metadata.authMode === 'cookie') {
       // Exercise the real BFF with its HTTP-only cookies; never expose/decrypt tokens.
       const headers: Record<string, string> = {};

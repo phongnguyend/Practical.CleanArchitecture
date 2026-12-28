@@ -450,9 +450,22 @@ label.radio-img > h3, label > h4 {
 }
 .identity .settings-heading h1 { margin: 0 0 .2rem; font-size: 1.6rem; }
 .settings-heading .hint { font-size: .93rem; }
+.registered-device {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 40%);
+    gap: 1rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+.registered-device summary + * { margin-top: .75rem; }
+.registered-device .row-actions { justify-content: flex-start; margin-bottom: .35rem; }
+@media (max-width: 767px) {
+    .registered-device { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+}
 .settings-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.35fr minmax(13rem, 1.8fr) 1.3fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 1.35fr minmax(13rem, 1.8fr) 1fr 1.3fr;
     gap: .35rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--line);
@@ -510,9 +523,9 @@ label.radio-img > h3, label > h4 {
     .settings-heading { margin-bottom: 1rem; }
     .settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 1.25rem; }
     .identity .settings-nav a { justify-content: flex-start; text-align: left; font-size: .82rem; }
-    .settings-nav a:last-child { grid-column: 1 / -1; }
     .settings-nav .oi { width: 1rem; flex: none; text-align: center; }
     .settings-content .btn { width: 100%; }
+    .registered-device .input-group .btn { width: auto; }
     .settings-content .settings-actions { flex-direction: column-reverse; }
     .settings-content .settings-value form { width: 100%; }
 }

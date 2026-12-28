@@ -2,6 +2,7 @@ import { WorkspaceLayout, useBarPadding, WorkspaceScroll, WorkspaceBar, useWorks
 import CalendarPlaygroundScreen from "../admin/CalendarPlaygroundScreen";
 import ContactsPlaygroundScreen from "../admin/ContactsPlaygroundScreen";
 import { api } from "../../core/network/api";
+import { registerDevice } from "../../core/auth/deviceRegistration";
 import { PermissionKeys, type PermissionKey } from "../../core/auth/permissionKeys";
 import { onSessionExpired, sessionUnlocked, biometricEnabled, biometricAvailable, enableBiometrics, disableBiometrics, unlockSession, lockSession } from "../../core/auth/session";
 import { router, useLocalSearchParams } from "expo-router";
@@ -123,6 +124,11 @@ function Workspace({
   function dismissExpiry() {
     setSessionState(current => current === "expired" ? "signedIn" : current);
   }
+  useEffect(() => {
+    if (signedIn) {
+      void registerDevice().catch(() => console.warn("Device registration unavailable."));
+    }
+  }, [signedIn]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [permissions, setPermissions] = useState<Set<string> | null>(null);
   useEffect(() => {

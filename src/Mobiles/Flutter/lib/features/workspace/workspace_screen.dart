@@ -1,3 +1,4 @@
+import '../../core/services/device_registration.dart';
 import '../../core/services/push_notifications.dart';
 import '../notifications/notification_inbox.dart';
 import '../notifications/refresh_status.dart';
@@ -193,6 +194,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> connect() async {
+    unawaited(
+      registerDevice(widget.services).catchError((Object _) {
+        debugPrint('Device registration unavailable.');
+      }),
+    );
     unawaited(_loadPermissions());
     unawaited(refreshUnread());
     await push.sync().catchError((Object _) {});

@@ -44,6 +44,7 @@ dependencies:
   share_plus: ^13.3.1
   signalr_netcore: ^1.4.4
   url_launcher: ^6.3.3
+  uuid: ^4.6.0
   sentry_flutter: ^10.7.0
   firebase_messaging: ^17.1.0
 

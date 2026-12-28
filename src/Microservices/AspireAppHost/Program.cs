@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var auditLogApi = builder.AddDotnetProject("ClassifiedAds-Services-AuditLog-Api", "../Services.AuditLog/ClassifiedAds.Services.AuditLog.Api/ClassifiedAds.Services.AuditLog.Api.csproj");
@@ -36,9 +38,18 @@ foreach (var service in new[]
         .WithEnvironment("Services__Notification__Grpc", notificationGrpc.GetEndpoint("https"));
 }
 
+var apiSettings = new ConfigurationBuilder()
+    .SetBasePath(Path.Combine(builder.AppHostDirectory, "../Services.Identity/ClassifiedAds.Services.Identity.Api"))
+    .AddJsonFile("appsettings.json")
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
+    .AddEnvironmentVariables()
+    .Build();
+var userDatabase = apiSettings.GetConnectionString("ClassifiedAds")
+    ?? throw new InvalidOperationException("The Identity API requires a ClassifiedAds database connection.");
 
 var identityServer = builder
     .AddDotnetProject("IdentityServer", "../../IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/ClassifiedAds.IdentityServer.csproj", options => options.LaunchProfileName = "https")
+    .WithEnvironment("ConnectionStrings__ClassifiedAds", userDatabase)
     .WithEndpoint("https", endpoint => endpoint.IsProxied = false);
 
 var identityServerMigrator = builder

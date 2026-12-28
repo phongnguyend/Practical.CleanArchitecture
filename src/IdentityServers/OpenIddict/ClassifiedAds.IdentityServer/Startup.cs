@@ -1,6 +1,7 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Domain;
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 using ClassifiedAds.IdentityServer.ConfigurationOptions;
 using ClassifiedAds.IdentityServer.Filters;
 using ClassifiedAds.IdentityServer.HostedServices;
@@ -93,6 +94,8 @@ public class Startup
                 .ConfigureInterceptors()
                 .AddIdentity()
                 .AddScoped<SignInManager<User>>();
+
+        services.ConfigureApplicationCookie(options => options.Events.OnSignedIn = BrowserDevice.RegisterAsync);
 
         services.AddHttpContextAccessor();
 

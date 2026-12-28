@@ -14,6 +14,7 @@
 </template>
 
 <script setup lang="ts">
+import { deviceRegistration } from './deviceRegistration'
 import AppNav from './views/Nav.vue'
 import AppNotification from './components/Notification.vue'
 import { computed, ref, watch } from 'vue'
@@ -64,6 +65,13 @@ watch(signedIn, async (enabled, _, cleanup) => {
   }
   const controller = new AbortController()
   cleanup(() => controller.abort())
+  const device = deviceRegistration('Vue')
+  if (device) {
+    void api.post('me/devices', device, {
+      baseURL: env.ResourceServer.Endpoint,
+      signal: controller.signal,
+    }).catch(() => console.warn('Device registration unavailable.'))
+  }
   try {
     const { data } = await api.get<{ key: string }[]>('me/permissions', {
       baseURL: env.ResourceServer.Endpoint,
