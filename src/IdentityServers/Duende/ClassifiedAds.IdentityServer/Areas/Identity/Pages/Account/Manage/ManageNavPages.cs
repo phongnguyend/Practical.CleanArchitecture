@@ -12,6 +12,8 @@ public static class ManageNavPages
 
     public static string Email => "Email";
 
+    public static string Devices => "Devices";
+
     public static string Phone => "Phone";
 
     public static string ChangePassword => "ChangePassword";

@@ -1,3 +1,4 @@
+import { deviceRegistration } from "./deviceRegistration";
 import type { PermissionKey } from "./permissionKeys";
 import { tokenTimes } from "./tokenTimes";
 import { Injectable, signal } from "@angular/core";
@@ -26,6 +27,12 @@ export class AuthService {
     this.permissions.set(new Set<string>());
     this.permissionError.set(false);
     this.permissionsLoaded.set(false);
+    const device = deviceRegistration("Angular");
+    if (device) {
+      this.httpClient.post(environment.ResourceServer.Endpoint + "me/devices", device).subscribe({
+        error: () => console.warn("Device registration unavailable."),
+      });
+    }
     this.httpClient.get<{ key: string }[]>(environment.ResourceServer.Endpoint + "me/permissions").subscribe({
       next: grants => {
         if (this._user === user) {

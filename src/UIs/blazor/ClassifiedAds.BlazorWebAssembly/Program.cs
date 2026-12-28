@@ -135,6 +135,20 @@ public class Program
                 );
             return handler;
         });
+builder.Services.AddHttpClient<UserDeviceService, UserDeviceService>(client =>
+        {
+            client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);
+            client.Timeout = new TimeSpan(0, 0, 30);
+            client.DefaultRequestHeaders.Clear();
+        })
+        .AddHttpMessageHandler(sp =>
+        {
+            var handler = sp.GetService<AuthorizationMessageHandler>()
+            .ConfigureHandler(
+                authorizedUrls: new[] { appSettings.ResourceServer.Endpoint }
+                );
+            return handler;
+        });
 builder.Services.AddHttpClient<NotificationInboxService, NotificationInboxService>(client =>
         {
             client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);

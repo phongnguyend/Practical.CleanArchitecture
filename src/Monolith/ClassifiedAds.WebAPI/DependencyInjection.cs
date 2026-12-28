@@ -20,6 +20,7 @@ public static class DependencyInjection
         ProductsEndpoints.Map(app);
         PermissionEndpoints.Map(app);
         RolesEndpoints.Map(app);
+        UserDevicesEndpoints.Map(app);
         UsersEndpoints.Map(app);
     }
 }

@@ -49,6 +49,10 @@ test('sign in through Identity Server', async ({ page }, info) => {
     await consent.getByRole('button', { name: 'Yes, Allow', exact: true }).click();
     await expect(logout).toBeVisible({ timeout: 45_000 });
   }
+  // Save the installation with the session so isolated tests reuse the same browser device.
+  await expect.poll(() => page.evaluate(() =>
+    Object.keys(localStorage).some(key => key.startsWith('classifiedads.installation.') && localStorage.getItem(key)),
+  ), { message: 'Browser installation created after sign-in' }).toBe(true);
   const file = authFile(String(info.project.metadata.app));
   await mkdir(path.dirname(file), { recursive: true });
   await page.context().storageState({ path: file });

@@ -153,6 +153,11 @@ fun MobileApp(model: WorkspaceViewModel = viewModel()) {
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         var grants by remember(model.signedIn) { mutableStateOf(emptySet<String>()) }
+        LaunchedEffect(model.signedIn) {
+            if (model.signedIn) {
+                model.registerDevice()
+            }
+        }
         LaunchedEffect(model.signedIn, drawer.targetValue) {
             if (model.signedIn && (drawer.targetValue == DrawerValue.Open || grants.isEmpty())) {
                 try {

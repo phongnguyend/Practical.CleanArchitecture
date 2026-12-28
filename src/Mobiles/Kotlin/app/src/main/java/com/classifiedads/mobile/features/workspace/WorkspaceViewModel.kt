@@ -1,6 +1,8 @@
 package com.classifiedads.mobile.features.workspace
 
 import android.app.Application
+import android.content.Context
+import android.os.Build
 import com.classifiedads.mobile.core.notifications.PushNotifications
 import com.classifiedads.mobile.core.notifications.PushEvents
 import androidx.compose.runtime.*
@@ -15,6 +17,8 @@ import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.*
 import kotlinx.coroutines.rx3.await
+import org.json.JSONObject
+import java.util.UUID
 
 private const val UNREAD_COUNT_INTERVAL_MS = 30_000L
 
@@ -38,6 +42,27 @@ class WorkspaceViewModel(application: Application) : AndroidViewModel(applicatio
     }
     val api = Api(application, session)
     val push = PushNotifications(application, session, api)
+
+    suspend fun registerDevice() {
+        val preferences = getApplication<Application>().getSharedPreferences("installation", Context.MODE_PRIVATE)
+        val id = preferences.getString("identifier", null) ?: UUID.randomUUID().toString().also {
+            preferences.edit().putString("identifier", it).apply()
+        }
+        val registration = JSONObject()
+            .put("deviceIdentifier", id)
+            .put("deviceName", Build.MODEL.take(100))
+            .put("deviceType", "Mobile")
+            .put("operatingSystem", "Android")
+            .put("applicationName", "Kotlin")
+        try {
+            api.json("me/devices", "POST", registration)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            android.util.Log.w("Workspace", "Device registration unavailable.")
+        }
+    }
+
     var signedIn by mutableStateOf(session.signedIn)
     var section by mutableStateOf("home")
     var unreadCount by mutableIntStateOf(0)

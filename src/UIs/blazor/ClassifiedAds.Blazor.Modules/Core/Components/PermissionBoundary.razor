@@ -1,5 +1,7 @@
 @using ClassifiedAds.Blazor.Modules.Roles.Services
 @inject RoleService Roles
+@inject IJSRuntime JS
+@inject UserDeviceService Devices
 
 <CascadingValue Value="this">
     @ChildContent
@@ -62,6 +64,32 @@
         if (_loaded == state)
         {
             Loading = false;
+        }
+    }
+
+    private Task<AuthenticationState> _registered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!SignedIn || Loading || Failed || _registered == _loaded)
+        {
+            return;
+        }
+
+        _registered = _loaded;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/ClassifiedAds.Blazor.Modules/deviceRegistration.js");
+            var app = OperatingSystem.IsBrowser() ? "Blazor WebAssembly" : "Blazor Server";
+            var device = await module.InvokeAsync<System.Text.Json.JsonElement?>("deviceRegistration", app);
+            if (device.HasValue)
+            {
+                await Devices.RegisterAsync(device.Value);
+            }
+        }
+        catch (Exception)
+        {
+            Console.WriteLine("Device registration unavailable.");
         }
     }
 

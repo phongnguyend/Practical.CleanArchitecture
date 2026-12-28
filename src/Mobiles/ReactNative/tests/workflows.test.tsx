@@ -52,6 +52,10 @@ jest.mock("react-native-safe-area-context", () => {
   return { SafeAreaProvider: View, SafeAreaView: View };
 });
 jest.mock("@react-native-community/datetimepicker", () => "DateTimePicker");
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(async () => "9feeaa89-4604-4efa-8eaa-4100ab5b43e4"),
+  setItemAsync: jest.fn(async () => {}),
+}));
 jest.mock("expo-clipboard", () => ({
   setStringAsync: jest.fn(async () => {}),
 }));
@@ -142,6 +146,18 @@ beforeEach(() => {
     }
     if (path.startsWith("files/")) return file;
     return path.startsWith("users/") ? user : product;
+  });
+});
+
+test("A signed-in installation registers independently of push", async () => {
+  jest.mocked(networkApi).mockClear();
+  await render(<App />);
+  await waitFor(() => {
+    expect(networkApi).toHaveBeenCalledWith("me/devices", "POST", expect.objectContaining({
+      deviceIdentifier: "9feeaa89-4604-4efa-8eaa-4100ab5b43e4",
+      applicationName: "React Native",
+      deviceType: "Mobile",
+    }));
   });
 });
 

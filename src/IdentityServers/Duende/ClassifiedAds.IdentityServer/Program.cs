@@ -1,6 +1,7 @@
 using ClassifiedAds.Application;
 using ClassifiedAds.Domain;
 using ClassifiedAds.Domain.Entities;
+using ClassifiedAds.IdentityServer.Areas.Identity.Pages.Account.Manage;
 using ClassifiedAds.IdentityServer.ConfigurationOptions;
 using ClassifiedAds.IdentityServer.Filters;
 using ClassifiedAds.IdentityServer.Validators;
@@ -74,6 +75,8 @@ services.AddPersistence(appSettings.ConnectionStrings.ClassifiedAds)
         .AddMessageHandlers()
         .ConfigureInterceptors()
         .AddIdentity();
+
+services.ConfigureApplicationCookie(options => options.Events.OnSignedIn = BrowserDevice.RegisterAsync);
 
 services.AddIdentityServer(options =>
 {

@@ -1,0 +1,64 @@
+@page
+@using System.Linq
+@model DevicesModel
+@{
+    ViewData["Title"] = "Devices";
+    ViewData["ActivePage"] = ManageNavPages.Devices;
+}
+
+<partial name="_StatusMessage" for="StatusMessage" />
+<h2>Devices</h2>
+<p class="hint">Each app installation and sign-in browser has its own registration. Revoking stops registration updates. It does not sign you out or block access.</p>
+@if (Model.Devices.Count == 0)
+{
+    <p>No registered devices yet.</p>
+}
+@foreach (var device in Model.Devices)
+{
+    var revoked = device.RevokedAt.HasValue;
+    <article class="registered-device" aria-labelledby="name-@device.Id">
+        <div>
+            <div class="row-actions">
+                <span class="oi @(device.DeviceType == "Mobile" ? "oi-phone" : "oi-monitor")" aria-hidden="true"></span>
+                <strong id="name-@device.Id">@device.DeviceName</strong>
+                @if (device.DeviceIdentifier == Model.CurrentBrowser)
+                {
+                    <span class="settings-status">This browser</span>
+                }
+                @if (revoked)
+                {
+                    <span class="hint">Revoked</span>
+                }
+            </div>
+            <div>@string.Join(" / ", new[] { device.ApplicationName, device.OperatingSystem, device.Browser }.Where(x => !string.IsNullOrEmpty(x)))</div>
+            <div class="hint">Last seen @device.LastSeenAt.UtcDateTime.ToString("MMM d, yyyy HH:mm") UTC</div>
+        </div>
+        <details>
+            <summary>Manage</summary>
+            <p class="hint">Registered @device.CreatedDateTime.UtcDateTime.ToString("MMM d, yyyy HH:mm") UTC<br />Last IP address: @(device.LastIpAddress ?? "Unknown")</p>
+            @if (revoked)
+            {
+                <form method="post" asp-route-id="@device.Id">
+                    <button class="btn btn-outline-primary" name="operation" value="restore">Restore registration</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-route-id="@device.Id">
+                    <label for="device-@device.Id">Device name</label>
+                    <div class="input-group">
+                        <input class="form-control" id="device-@device.Id" name="deviceName" value="@device.DeviceName" required maxlength="100" />
+                        <button class="btn btn-primary" name="operation" value="rename">Rename</button>
+                    </div>
+                </form>
+                <details class="mt-3">
+                    <summary>Revoke registration</summary>
+                    <form method="post" asp-route-id="@device.Id">
+                        <p>Stop updating this registration until you restore it?</p>
+                        <button class="btn btn-danger" name="operation" value="revoke">Confirm revoke</button>
+                    </form>
+                </details>
+            }
+        </details>
+    </article>
+}

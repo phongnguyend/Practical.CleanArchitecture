@@ -105,6 +105,12 @@ services.AddHttpClient<NotificationPlaygroundService, NotificationPlaygroundServ
     client.Timeout = new TimeSpan(0, 0, 30);
     client.DefaultRequestHeaders.Clear();
 });
+services.AddHttpClient<UserDeviceService, UserDeviceService>(client =>
+{
+    client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);
+    client.Timeout = new TimeSpan(0, 0, 30);
+    client.DefaultRequestHeaders.Clear();
+});
 services.AddHttpClient<NotificationInboxService, NotificationInboxService>(client =>
 {
     client.BaseAddress = new Uri(appSettings.ResourceServer.Endpoint);

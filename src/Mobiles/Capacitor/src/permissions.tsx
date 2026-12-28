@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { deviceRegistration } from "./deviceRegistration";
 import api from "./containers/Roles/axios";
 import { PermissionKeys, type PermissionKey } from "./permissionKeys";
 import env from "./environments";
@@ -33,6 +34,13 @@ function SignedInPermissions({ children }: { children: ReactNode }) {
   const [access, setAccess] = useState<Access | null>(null);
   useEffect(() => {
     const controller = new AbortController();
+    const device = deviceRegistration("Capacitor");
+    if (device) {
+      void api.post("me/devices", device, {
+        baseURL: env.ResourceServer.Endpoint,
+        signal: controller.signal,
+      }).catch(() => console.warn("Device registration unavailable."));
+    }
     api.get<{ key: string }[]>("me/permissions", {
       baseURL: env.ResourceServer.Endpoint,
       signal: controller.signal,

@@ -311,6 +311,33 @@ public sealed class WorkspacePage : ContentPage
         _ = SyncPush();
     }
 
+    private async Task RegisterDevice()
+    {
+        try
+        {
+            const string key = "classifiedads.installation";
+            var identifier = Preferences.Default.Get(key, string.Empty);
+            if (string.IsNullOrEmpty(identifier))
+            {
+                identifier = Guid.NewGuid().ToString();
+                Preferences.Default.Set(key, identifier);
+            }
+
+            await services.Api.Write("me/devices", HttpMethod.Post, new
+            {
+                DeviceIdentifier = identifier,
+                DeviceName = DeviceInfo.Current.Model,
+                DeviceType = "Mobile",
+                OperatingSystem = DeviceInfo.Current.Platform.ToString(),
+                ApplicationName = ".NET MAUI",
+            });
+        }
+        catch (Exception)
+        {
+            System.Diagnostics.Debug.WriteLine("Device registration unavailable.");
+        }
+    }
+
     private async Task SyncPush()
     {
         try
@@ -602,6 +629,7 @@ public sealed class WorkspacePage : ContentPage
             }
         }, danger: true), 0, 2);
         Home();
+        _ = RegisterDevice();
         services.StartNotifications();
         _ = SyncPush();
     }
