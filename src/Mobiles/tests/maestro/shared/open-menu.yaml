@@ -1,0 +1,8 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: navigate.yaml
+    label: "Navigation: open Menu"
+    env:
+      ACTION: "Open menu|Menu"
+      DESTINATION: "Close menu"

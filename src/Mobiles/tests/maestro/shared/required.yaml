@@ -1,13 +1,35 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "Add new"
-- assertVisible: "Save"
+- runFlow:
+    file: navigate.yaml
+    label: "Form: open editor"
+    env:
+      ACTION: "Add new"
+      DESTINATION: "Save"
+# In the Add Role dialog the focused name field can bring up the iOS
+# keyboard toolbar over Save. Blur the field without submitting the form.
+- runFlow:
+    when:
+      visible: "(?i)Add role"
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: "(?i)Add role"
+          retryTapIfNoChange: false
+          label: "Form: dismiss role keyboard"
+      - waitForAnimationToEnd
 - runFlow:
     file: capture.yaml
     env:
       SHOT: "03-create"
-- tapOn: "Save"
-- assertVisible: ".*${ERROR_TEXT}.*"
+- tapOn:
+    text: "Save"
+    retryTapIfNoChange: false
+    label: "Form: submit empty form"
+- assertVisible:
+    text: ".*${ERROR_TEXT}.*"
+    label: "Form: verify required field"
 - assertVisible: "Save"
 - runFlow:
     file: capture.yaml

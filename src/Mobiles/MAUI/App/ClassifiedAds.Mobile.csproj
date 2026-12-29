@@ -44,6 +44,14 @@
   <ItemGroup Condition="'$(EnableFirebaseCrashlytics)' == 'true' Or '$(EnableMobilePush)' == 'true'">
     <PackageReference Include="Plugin.Firebase.Core" Version="4.2.0" />
   </ItemGroup>
+  <!-- SecureStorage needs a Keychain group on the simulator, independent of push. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-ios' And $(RuntimeIdentifier.StartsWith('iossimulator-'))">
+    <EnableCodeSigning>true</EnableCodeSigning>
+    <CodesignRequireProvisioningProfile>false</CodesignRequireProvisioningProfile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-ios' And $(RuntimeIdentifier.StartsWith('iossimulator-'))">
+    <CustomEntitlements Include="keychain-access-groups" Type="StringArray" Value="$(ApplicationId)" />
+  </ItemGroup>
   <PropertyGroup Condition="'$(EnableMobilePush)' == 'true' And '$(TargetFramework)' == 'net11.0-ios'">
     <CodesignEntitlements>Platforms/iOS/Entitlements.plist</CodesignEntitlements>
     <CodesignEntitlements Condition="'$(Configuration)' == 'Release'">Platforms/iOS/Entitlements.Release.plist</CodesignEntitlements>

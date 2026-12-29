@@ -1,0 +1,16 @@
+appId: ${MAESTRO_APP_ID}
+---
+# Relaunch the installed app without clearing the signed-in account or Keychain.
+- launchApp:
+    stopApp: true
+    permissions:
+      all: deny
+    label: "Navigation: restart app"
+- extendedWaitUntil:
+    visible: ".*Welcome to Classified Ads.*"
+    timeout: 45000
+    label: "Navigation: verify signed-in Home"
+- extendedWaitUntil:
+    visible: "Open menu|Menu"
+    timeout: 15000
+    label: "Navigation: verify footer"

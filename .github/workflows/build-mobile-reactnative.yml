@@ -137,6 +137,7 @@ jobs:
         run: pod install
       - name: Build iOS simulator app with bundled JavaScript
         run: |
+          # Keep Xcode's simulator entitlements for Expo SecureStore (Keychain).
           xcodebuild \
             -workspace ios/ClassifiedAds.xcworkspace \
             -scheme ClassifiedAds \
@@ -144,7 +145,8 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ios \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGN_IDENTITY="-" build
+          codesign --verify build/ios/Build/Products/Release-iphonesimulator/ClassifiedAds.app
           tar -czf build/reactnative-ios-simulator.tar.gz \
             -C build/ios/Build/Products/Release-iphonesimulator ClassifiedAds.app
       - name: Upload iOS simulator app

@@ -1,6 +1,32 @@
 appId: ${MAESTRO_APP_ID}
+name: inbox
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
-- tapOn: "Notifications.*"
+- runFlow: ../shared/restart.yaml
+# The footer can appear in the accessibility tree before its transition
+# finishes. Target the enabled link between Admin and Menu on Home.
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          when:
+            visible: ".*Welcome to Classified Ads.*"
+            notVisible: "Refresh inbox"
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 5000
+            - tapOn:
+                text: "Notifications.*"
+                rightOf: "Admin"
+                leftOf: "Open menu|Menu"
+                enabled: true
+                retryTapIfNoChange: false
+                label: "Navigation: tap footer notifications"
+      - extendedWaitUntil:
+          visible: "Refresh inbox"
+          timeout: 15000
+          label: "Navigation: verify inbox"
 - extendedWaitUntil:
     visible:
       text: "Refresh inbox"

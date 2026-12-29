@@ -80,12 +80,12 @@ Each mobile app has a path-filtered workflow that runs on pushes, pull requests,
 | [Build Mobile Flutter](../../.github/workflows/build-mobile-flutter.yml) | Debug APK | Debug simulator app |
 | [Build Mobile Kotlin](../../.github/workflows/build-mobile-kotlin.yml) | Debug APK | Not applicable: this project uses Android Jetpack Compose, not Kotlin Multiplatform |
 | [Build Mobile React Native](../../.github/workflows/build-mobile-reactnative.yml) | Release-mode APK signed with the generated debug key, with JavaScript bundled | Release-mode simulator app with JavaScript bundled |
-| [Build Mobile Capacitor](../../.github/workflows/build-mobile-capacitor.yml) | Bundled debug APK | Unsigned simulator app |
-| [Build Mobile MAUI](../../.github/workflows/build-mobile-maui.yml) | Standalone Release APK with debug signing | Unsigned arm64 simulator app |
+| [Build Mobile Capacitor](../../.github/workflows/build-mobile-capacitor.yml) | Bundled debug APK | Debug simulator app |
+| [Build Mobile MAUI](../../.github/workflows/build-mobile-maui.yml) | Standalone Release APK with debug signing | Release arm64 simulator app |
 
 Android builds run on Ubuntu; Flutter/React Native iOS builds run on macOS 15 and MAUI on macOS 26. Flutter is pinned to 3.50.1, React Native uses Node 24, and Flutter/Kotlin/React Native Android builds use Java 17; MAUI uses Java 21. The workflows run Flutter analysis/widget tests, Kotlin lint/unit tests, and React Native lint/typechecking/contract/rendered-screen tests, and MAUI xUnit validation/API contract tests. They do not run the authenticated device UI suite or require running backend services.
 
-Download artifacts from the completed workflow run; retention is 14 days. iOS apps are packaged as `.tar.gz` files to preserve permissions and symlinks. Extract and install them on a matching iOS Simulator; they are not device-installable IPAs. The native CI jobs do not require Apple signing credentials, Android release keys, or an Expo account and do not publish to stores. React Native also offers an opt-in [Expo EAS cloud build job](ReactNative/README.md#expo-eas-cloud-builds), which requires an Expo project and token. Production distribution requires a separate signing/release workflow. Apps retain their default backend URLs; configure reachable endpoints before using them against a deployed backend.
+Download artifacts from the completed workflow run; retention is 14 days. The iOS workflows verify each simulator app signature before packaging. iOS apps are packaged as `.tar.gz` files to preserve permissions and symlinks. Extract and install them on a matching iOS Simulator; they are not device-installable IPAs. The native CI jobs do not require Apple signing credentials, Android release keys, or an Expo account and do not publish to stores. React Native also offers an opt-in [Expo EAS cloud build job](ReactNative/README.md#expo-eas-cloud-builds), which requires an Expo project and token. Production distribution requires a separate signing/release workflow. Apps retain their default backend URLs; configure reachable endpoints before using them against a deployed backend.
 
 ## Backend setup
 

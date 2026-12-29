@@ -1,8 +1,17 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "Admin"
-- tapOn: "Playgrounds"
-- assertVisible: "Back to Admin"
+- runFlow:
+    file: navigate.yaml
+    label: "Navigation: open Admin"
+    env:
+      ACTION: "Admin"
+      DESTINATION: "Playgrounds"
+- runFlow:
+    file: navigate.yaml
+    label: "Navigation: open Playgrounds"
+    env:
+      ACTION: "Playgrounds"
+      DESTINATION: "Back to Admin"
 - assertVisible: "Calendar"
 - assertVisible: "Contacts"
 - assertVisible: "Media"

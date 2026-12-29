@@ -1,12 +1,15 @@
 appId: ${MAESTRO_APP_ID}
+name: home
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - assertVisible: ".*Welcome to Classified Ads.*"
 - runFlow:
     file: ../shared/capture.yaml
     env:
       SHOT: "01-home"
-- tapOn: "Open menu|Menu"
-- assertVisible: "Close menu"
+- runFlow: ../shared/open-menu.yaml
 - assertVisible: "Products"
 - assertVisible: "Roles"
 - assertVisible: "Users"
@@ -20,7 +23,7 @@ appId: ${MAESTRO_APP_ID}
 - tapOn: "Close menu"
 - assertNotVisible: "Close menu"
 - assertVisible: ".*Welcome to Classified Ads.*"
-- tapOn: "Open menu|Menu"
+- runFlow: ../shared/open-menu.yaml
 - tapOn: "(?i)Sign out"
 - assertVisible: "Confirm"
 - runFlow:
@@ -35,10 +38,4 @@ appId: ${MAESTRO_APP_ID}
     commands:
       - tapOn: "Close menu"
 - assertVisible: ".*Welcome to Classified Ads.*"
-- stopApp
-- launchApp:
-    permissions:
-      all: deny
-- extendedWaitUntil:
-    visible: ".*Welcome to Classified Ads.*"
-    timeout: 45000
+- runFlow: ../shared/restart.yaml

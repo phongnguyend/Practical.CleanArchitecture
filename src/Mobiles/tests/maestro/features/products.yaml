@@ -1,56 +1,109 @@
 appId: ${MAESTRO_APP_ID}
+name: products
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow:
     file: ../shared/section.yaml
     env:
       SECTION: Products
-- tapOn: "(?i)(Search (current records|records|products)|Filter records)"
-- inputText: "NoSuchMaestroProduct84719"
-- hideKeyboard:
-    optional: true
-- assertVisible: ".*No records found.*"
+- tapOn:
+    text: "(?i)(Search (current records|records|products)|Filter records)"
+    label: "Products: focus search"
+- inputText: "84719036528"
+- assertVisible:
+    text: ".*84719036528.*"
+    label: "Products: verify search input"
+- assertVisible:
+    text: ".*No records found.*"
+    label: "Products: verify empty search"
 - runFlow:
     file: ../shared/capture.yaml
     env:
       SHOT: "02-empty-search"
-- tapOn: "Refresh"
+- tapOn:
+    text: "Refresh"
+    retryTapIfNoChange: false
+    label: "Products: refresh filtered list"
+- extendedWaitUntil:
+    visible:
+      text: "Refresh"
+      enabled: true
+    timeout: 30000
 - assertVisible: ".*No records found.*"
-- tapOn: "(?i)(.*NoSuchMaestroProduct84719.*|Search current records|Filter records)"
-- eraseText: 50
-- hideKeyboard:
-    optional: true
+# Reopen a clean list instead of deleting from an arbitrary caret position.
+# In MAUI the still-focused search keyboard also covers the floating Add button.
+- runFlow: ../shared/restart.yaml
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: Products
+- assertNotVisible: ".*84719036528.*"
 - runFlow:
     file: ../shared/required.yaml
     env:
       ERROR_TEXT: Name is required
-- tapOn: "Add new"
-- tapOn:
-    text: "Name"
-    index: 0
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Products: open draft"
+    env:
+      ACTION: "Add new"
+      DESTINATION: "Save"
+# A native field can have a separate label with the same name.
+- runFlow:
+    file: ../shared/login-field.yaml
+    label: "Products: focus name"
+    env:
+      FIELD: "Name"
+- inputText: "MaestroDraft84719"
+- assertVisible:
+    text: ".*MaestroDraft84719.*"
+    label: "Products: verify draft"
 - runFlow:
     when:
-      notVisible:
-        focused: true
+      visible: "(?i)return|done"
     commands:
       - tapOn:
-          text: "Name"
-          index: 1
-- inputText: "MaestroDraft84719"
+          text: "(?i)return|done"
+          retryTapIfNoChange: false
+          label: "Products: finish editing"
 - hideKeyboard:
     optional: true
-- tapOn: "Cancel|Back"
-- assertVisible: ".*Discard unsaved changes.*"
+- waitForAnimationToEnd
+# The editor and the discard prompt both have Cancel. Check the destination
+# before repeating a missed tap so a second tap cannot dismiss the prompt.
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Products: check discard prompt"
+    env:
+      ACTION: "Cancel|Back"
+      DESTINATION: ".*Discard unsaved changes.*"
 - runFlow:
     file: ../shared/capture.yaml
     env:
       SHOT: "05-discard-changes"
-- tapOn: "Cancel"
-- assertVisible: "MaestroDraft84719"
-- tapOn: "Cancel|Back"
-- tapOn: "Confirm"
+- tapOn:
+    text: "Cancel"
+    below: ".*Discard unsaved changes.*"
+    retryTapIfNoChange: false
+    label: "Products: keep draft"
+- assertNotVisible: ".*Discard unsaved changes.*"
+- assertVisible: ".*MaestroDraft84719.*"
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Products: reopen discard prompt"
+    env:
+      ACTION: "Cancel|Back"
+      DESTINATION: ".*Discard unsaved changes.*"
+- tapOn:
+    text: "Confirm"
+    below: ".*Discard unsaved changes.*"
+    retryTapIfNoChange: false
+    label: "Products: discard draft"
 - assertNotVisible: "Save"
 - tapOn: "Add new"
 - assertVisible: "Save"
-- assertNotVisible: "MaestroDraft84719"
+- assertNotVisible: ".*MaestroDraft84719.*"
 - tapOn: "Cancel|Back"
 - runFlow: ../shared/home.yaml

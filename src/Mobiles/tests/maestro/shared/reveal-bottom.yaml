@@ -1,0 +1,18 @@
+appId: ${MAESTRO_APP_ID}
+---
+# First bring the last row above the footer. A short drag clears any overlap
+# without trying to center a row at the end of the scroll view.
+- scrollUntilVisible:
+    element:
+      text: "${ELEMENT}"
+      above: "Home"
+    label: "Navigation: position row above the footer"
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 50%"
+    duration: 600
+- waitForAnimationToEnd
+- assertVisible:
+    text: "${ELEMENT}"
+    above: "Home"
+    label: "Navigation: verify row above the footer"

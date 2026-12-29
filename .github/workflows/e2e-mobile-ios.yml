@@ -1,0 +1,89 @@
+name: E2E Mobile iOS - Multiple Apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter:
+        description: Flutter
+        type: boolean
+        default: true
+      reactnative:
+        description: React Native
+        type: boolean
+        default: true
+      capacitor:
+        description: Capacitor
+        type: boolean
+        default: true
+      maui:
+        description: MAUI
+        type: boolean
+        default: true
+      build-run:
+        description: "Simulator builds on this branch: latest to reuse or new to rebuild"
+        type: choice
+        options: [latest, new]
+        default: latest
+      screenshots:
+        description: Capture iOS screenshots
+        type: choice
+        options: [all, failures, none]
+        default: all
+      authenticated:
+        description: Start a disposable backend per app and run authenticated feature tests
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Each app needs its own run ID for the backend artifact and simulator status checks.
+      - name: Start selected iOS test workflows
+        uses: actions/github-script@v8
+        env:
+          OPTIONS: ${{ toJSON(inputs) }}
+        with:
+          script: |
+            const options = JSON.parse(process.env.OPTIONS);
+            const apps = {
+              flutter: 'Flutter',
+              reactnative: 'React Native',
+              capacitor: 'Capacitor',
+              maui: 'MAUI',
+            };
+            const selected = Object.entries(apps).filter(([app]) => options[app]);
+            if (selected.length === 0) {
+              core.setFailed('Select at least one iOS app.');
+              return;
+            }
+
+            core.summary
+              .addHeading('iOS test runs', 3)
+              .addRaw('Open each run for test results and screenshot artifacts.')
+              .addBreak();
+            for (const [app, name] of selected) {
+              try {
+                const { data } = await github.rest.actions.createWorkflowDispatch({
+                  ...context.repo,
+                  workflow_id: `e2e-mobile-ios-${app}.yml`,
+                  ref: process.env.GITHUB_REF_NAME,
+                  headers: { 'X-GitHub-Api-Version': '2026-03-10' },
+                  inputs: {
+                    'build-run': options['build-run'],
+                    screenshots: options.screenshots,
+                    authenticated: String(options.authenticated),
+                  },
+                });
+                core.info(`Started ${name} at ${data.html_url}`);
+                core.summary.addLink(name, data.html_url).addBreak();
+              } catch (error) {
+                core.setFailed(`Could not start ${name}. ${error.message}`);
+                core.summary.addRaw(`❌ Failed to start ${name}`).addBreak();
+              }
+            }
+            await core.summary.write();

@@ -1,29 +1,37 @@
 # iOS simulator tests with Maestro
 
-The four **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor and MAUI. Kotlin is Android-only. The Android UI Automator suite is unchanged.
+The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor and MAUI. Kotlin is Android-only. The Android UI Automator suite is unchanged.
 
 ## Run from Windows
 
-1. In GitHub Actions choose **E2E Mobile iOS - Flutter**, **React Native**, **Capacitor** or **MAUI**.
-2. Select **Run workflow** on a trusted branch. Keep **Start the disposable backend and run authenticated feature tests** checked for the full suite. Clear it for a signed-out smoke test without Tailscale or a backend.
-3. Leave **Simulator build** set to `latest` to reuse the newest available simulator archive on the selected branch. Enter a numeric Actions run ID (the number after `/actions/runs/` in the URL) to pin a build, or enter `new` to build iOS from the selected revision. Allow two concurrent runners for authenticated tests.
-4. Choose **Capture iOS screenshots**. Download the **<app>-ios-screenshots** artifact from the run summary, extract the entire ZIP, and open `index.html` in your browser. The gallery works offline. Select a thumbnail to enlarge it, use the arrow keys to browse, and press Escape to close. Select the caption to open the original PNG.
+1. In GitHub Actions choose **E2E Mobile iOS - Multiple Apps** or an individual app's workflow. Open **Run workflow** and select a trusted branch.
+2. In **Multiple Apps**, check the apps you want to test. All four are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
+3. Choose `latest` to reuse each app's newest available simulator archive on the selected branch or `new` to rebuild the selected apps. Individual workflows also accept a numeric Actions run ID to pin a specific build. Allow two concurrent runners per app for authenticated tests.
+4. Choose **Capture iOS screenshots** and click **Run workflow**. Download the `<app>-ios-screenshots` artifact from each app's run summary, extract the entire ZIP, and open `index.html` in your browser. The gallery works offline. Select a thumbnail to enlarge it, use the arrow keys to browse, and press Escape to close. Select the caption to open the original PNG.
 
-The job summary links to the selected run and commit. Tests and backend code come from the current workflow checkout, so a reused application can be older than the tests. Use `new` after changing app code if there is no matching build yet. Reuse accepts successful same-repository push or manual builds, including archives from successful manual UI runs. Archives expire after 14 days. If none is available, selection fails before the backend or simulator starts. There is no automatic rebuild.
+**Multiple Apps** starts a separate workflow run for each checked app on the selected branch. The runs can proceed in parallel. The launcher reports whether each run started and links to it in the summary. Open the individual runs to see test results, download screenshots, cancel or retry an app.
 
-The **Build Mobile** workflows only build, package and run their existing framework checks. After a successful push build on the default branch, a separate UI workflow downloads that run's simulator archive and runs the smoke test. Set the Actions repository variable `MOBILE_IOS_E2E_AUTO=true` to include authenticated tests on those runs. Pull request builds never trigger a privileged follow-up. Use **Re-run all jobs** to retry a paired run, since the backend and simulator must share the same run attempt.
+Each app's job summary links to the selected build and commit. Tests and backend code come from the current workflow checkout, so a reused application can be older than the tests. Use `new` after changing app code if there is no matching build yet. Reuse accepts successful same-repository push or manual builds, including archives from successful manual UI runs. Archives expire after 14 days. If none is available, selection fails before the backend or simulator starts. There is no automatic rebuild.
+
+The **E2E Mobile iOS** workflows run only when started manually. Completing a **Build Mobile** workflow makes its simulator archive available for reuse. Use **Re-run all jobs** to retry a paired run, since the backend and simulator must share the same run attempt.
 
 The macOS runner needs Homebrew and an installed iPhone runtime for the chosen Xcode. MAUI retains the existing `xcode-27` runner with Xcode 27.2. Other apps use macOS 15 with Xcode 26.2.
+
+The authenticated flow checks the OpenIddict form and assets through the HTTPS tunnel. The backend job summary lists completed login requests when request logs are available. The readiness probe also issues a GET. Look for a POST to confirm submission. All simulator steps allow five minutes for Maestro driver startup. The login runner allows another minute for the first stage to appear. From that stage it checks progress every ten seconds, with a four-minute stall limit and a twelve-minute login limit. The browser prompt and OpenIddict form each have a three-minute wait. If Maestro stalls at the iOS Continue prompt or while waiting for the browser or form before typing, the runner can reconnect once to the existing browser sheet. It checks for an empty form before entering credentials. Safari can reload once if the server stops responding before credential entry. Callback recovery has a separate 210-second limit and never resubmits credentials.
+
+The smoke test allows five minutes for the iOS driver to start and seven minutes total per Maestro attempt. On timeout or a simulator launch failure with POSIX error 3, it captures the screen if enabled, restarts the simulator and retries once. Assertion failures stop the test immediately. The entire smoke step, including simulator setup and recovery, has a 26-minute limit.
 
 ## Screenshot modes
 
 | Mode | Published screenshots |
 | --- | --- |
-| `all` (manual default) | Signed-out startup, selected feature screens and dialogs, and eligible failures |
-| `failures` (automatic default) | Startup or feature failure only. Passing runs produce no gallery. |
+| `all` (default) | Signed-out startup, authentication checkpoints, selected feature screens and dialogs, and eligible failures |
+| `failures` | Startup or feature failures, plus authentication checkpoints if login fails. Passing runs produce no gallery. |
 | `none` | No screenshot artifact |
 
-The gallery groups PNGs by feature with failures first. Artifacts expire after 14 days. Sign-in credentials, the Diagnostics flow, and raw Maestro logs and debug screenshots are excluded. Feature screenshots can show seeded test data. Use only disposable data and choose `none` if it should not be published.
+Simulator screenshots retry once after a 15-second timeout, with 30 seconds for the retry. A missed capture produces a warning and leaves the test result unchanged.
+
+The gallery groups PNGs by feature with failures first. Artifacts expire after 14 days. The **Authentication** section can include the screen at an early failure before credential entry, the iOS browser prompt, OpenIddict form, verified username and filled form before submission. The filled form shows the seeded username. Capture requires the expected username and the **Show password** control indicating a masked password. If iOS does not expose those labels, the filled screenshot is skipped. In `all` mode, **Diagnostics** includes an overview of notification refresh and SignalR, plus the Authentication section showing token status and timestamps. The apps do not display token values. Raw Maestro logs and debug screenshots are excluded. Feature screenshots can show seeded test data. Use only disposable data and choose `none` if it should not be published.
 
 ## Private network setup for authenticated runs
 
@@ -41,19 +49,22 @@ Use a dedicated test tailnet with no access to production or developer machines.
    ```
 
 2. Create a Tailscale OAuth client with write access to auth keys and only that tag. Store the client ID and secret in **Settings / Secrets and variables / Actions** as `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET`.
-3. Run an authenticated test manually before enabling automatic authenticated runs. The UI workflow needs no hosted API, mobile endpoint variables, public tunnels or dedicated login secrets.
+3. Start a manual run with authenticated tests enabled to verify the connection. The UI workflow needs no hosted API, mobile endpoint variables, public tunnels or dedicated login secrets.
 
 ## How the jobs work
 
 - Ubuntu uses the same [backend preparation action](../../../../.github/actions/prepare-ui-backend/action.yml) as the web tests. It creates the Docker network, starts SQL Server, RabbitMQ and HTML-to-PDF, generates migrations and builds ModularMonolith and OpenIddict. Aspire starts the migrators and services. The API readiness check signs in as the seeded user and queries protected endpoints.
 - Once ready, the backend forwards only its two HTTPS ports through Tailscale. A run-scoped artifact contains startup status, the private runner IP and the public development certificate. The private key stays on Ubuntu.
+- macOS runs the signed-out smoke test while Ubuntu prepares the backend. After the smoke test passes, authenticated runs wait for the connection details.
 - macOS forwards loopback ports 44312 and 44367 to that runner and checks both services over HTTPS. The new simulator trusts the run's certificate. All clients keep their normal localhost API, SignalR and OpenID Connect URLs.
-- The [web credential script](../../../e2e/ui/scripts/prepare-ci-auth.py) reads the same seeded user as web E2E. Credentials are scoped to the login flow. Capture checkpoints begin after successful sign-in.
-- The simulator job signals completion even when tests fail. Ubuntu stops Aspire and removes the Docker containers, volumes and network. Both jobs have time limits.
+- The [web credential script](../../../e2e/ui/scripts/prepare-ci-auth.py) reads the same seeded user as web E2E. Credentials are scoped to the login flow. If the browser handoff stalls, the runner checks the pending callback once more without submitting the form again. It requires both the Home heading and Menu. Only the named authentication checkpoints are copied from the temporary login directory. Only fixed status messages appear in the log.
+- Ubuntu checks the simulator job status every 10 seconds and starts cleanup as soon as the authenticated tests finish or a simulator step fails. Screenshot uploads can finish independently. Ubuntu stops Aspire and removes the Docker containers, volumes and network. Both jobs have time limits.
 
 ## Feature coverage
 
-Each file under `features/` starts and ends on Home. The runner signs in once and lists results by feature in the job summary. It stops on failure to avoid carrying an unexpected screen into the next feature.
+The runner signs in once and runs the features together in one Maestro session. Each feature relaunches the app with its saved session and verifies Home before interacting. A failed feature can leave a keyboard or dialog open without blocking the remaining features. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
+
+The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. A failed, skipped or missing result fails the job. Only named screenshots are published. The final screen of each failed feature is captured before the next launch, including Diagnostics.
 
 | Area | Checks |
 | --- | --- |
@@ -78,9 +89,9 @@ export MAESTRO_APP_ID=com.classifiedads.mobile.flutter
 maestro test startup.yaml
 # With MAESTRO_USERNAME and MAESTRO_PASSWORD supplied securely and the login screen open
 maestro test login.yaml
-for flow in features/*.yaml; do
-  maestro test "$flow" || break
-done
+maestro test features
+# Or run one feature after signing in
+maestro test features/products.yaml
 ```
 
 The shared selectors use English UI labels.

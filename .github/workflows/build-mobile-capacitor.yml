@@ -131,7 +131,8 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath build/ios CODE_SIGN_IDENTITY="-" build
+          codesign --verify build/ios/Build/Products/Debug-iphonesimulator/App.app
           tar -czf build/capacitor-ios-simulator.tar.gz -C build/ios/Build/Products/Debug-iphonesimulator App.app
       - name: Upload Sentry native debug symbols
         if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'

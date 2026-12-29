@@ -8,21 +8,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "capacitor": "Capacitor"}
+DIAGNOSTIC_CAPTURES = ("01-overview", "02-authentication")
+AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled-login")
 
 
 def captures(temp, mode):
-    features = {path.stem for path in (ROOT / "features").glob("*.yaml")} - {"diagnostics"}
+    features = {path.stem for path in (ROOT / "features").glob("*.yaml")}
     if mode in ("all", "failures"):
         for image in sorted((temp / "ios-screens/failures").glob("*.png")):
-            if image.stem in features or image.stem == "startup":
+            if image.stem in features or image.stem in {"startup", "startup-retry"}:
                 yield "failures", image.stem, image
+        auth = temp / "ios-screens/authentication"
+        if mode == "all" or (auth / "failed").is_file():
+            for name in ("00-before-credentials", *AUTH_CAPTURES):
+                image = auth / (name + ".png")
+                if image.is_file():
+                    yield "authentication", name, image
     if mode == "all":
         startup = temp / "ios-screens/startup/sign-in.png"
         if startup.is_file():
             yield "startup", "sign-in", startup
         for feature in sorted(features):
-            for image in sorted((temp / "maestro-output" / feature).rglob("review-*.png")):
+            for image in sorted((temp / "maestro-output").rglob(f"{feature}/takeScreenshot/review-*.png")):
                 name = image.stem[len("review-"):].lower().replace(" ", "-")
+                if feature == "diagnostics" and name not in DIAGNOSTIC_CAPTURES:
+                    continue
                 if re.fullmatch(r"[a-z0-9-]+", name):
                     yield feature, name, image
 

@@ -1,17 +1,24 @@
 appId: ${MAESTRO_APP_ID}
+name: notification-playgrounds
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow: ../shared/playgrounds.yaml
 # The first Notifications button is the playground. The other is in the footer.
-- tapOn:
-    text: "Notifications"
-    index: 0
-- assertVisible: "Web Push"
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Navigation: open Notifications"
+    env:
+      ACTION: "Notifications"
+      DESTINATION: "Web Push"
 - assertNotVisible: "Crashlytics"
 - runFlow:
     file: ../shared/capture.yaml
     env:
       SHOT: "01-channels"
 - runFlow:
+    label: "Channel: Web Push"
     file: ../shared/channel.yaml
     env:
       CHANNEL: "Web Push"
@@ -20,6 +27,7 @@ appId: ${MAESTRO_APP_ID}
       REFRESH: "Refresh queue"
       VALIDATION: "Title and message are required"
 - runFlow:
+    label: "Channel: Mobile Push"
     file: ../shared/channel.yaml
     env:
       CHANNEL: "Mobile Push"
@@ -28,6 +36,7 @@ appId: ${MAESTRO_APP_ID}
       REFRESH: "Refresh queue"
       VALIDATION: "Title and message are required"
 - runFlow:
+    label: "Channel: In-App"
     file: ../shared/channel.yaml
     env:
       CHANNEL: "In-App"
@@ -36,6 +45,7 @@ appId: ${MAESTRO_APP_ID}
       REFRESH: "Refresh messages"
       VALIDATION: "Title and message are required"
 - runFlow:
+    label: "Channel: Email"
     file: ../shared/channel.yaml
     env:
       CHANNEL: "Email"
@@ -44,6 +54,7 @@ appId: ${MAESTRO_APP_ID}
       REFRESH: "Refresh queue"
       VALIDATION: "Complete all required fields"
 - runFlow:
+    label: "Channel: SMS"
     file: ../shared/channel.yaml
     env:
       CHANNEL: "SMS"

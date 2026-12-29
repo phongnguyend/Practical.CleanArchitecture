@@ -119,10 +119,13 @@ jobs:
         run: |
           xcodebuild -version
           dotnet workload install maui-ios --version 11.0.100.1
-      - name: Build unsigned iOS simulator app
-        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+      - name: Build iOS simulator app
+        run: dotnet build App/ClassifiedAds.Mobile.csproj -p:EnableFirebaseCrashlytics="$FIREBASE_ENABLED" -p:EnableMobilePush="$MOBILE_PUSH_ENABLED" --configuration Release --framework net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64
       - name: Package simulator app
-        run: tar -czf maui-ios-simulator.tar.gz -C App/bin/Release/net11.0-ios/iossimulator-arm64 ClassifiedAds.Mobile.app
+        run: |
+          output=App/bin/Release/net11.0-ios/iossimulator-arm64
+          codesign --verify "$output/ClassifiedAds.Mobile.app"
+          tar -czf maui-ios-simulator.tar.gz -C "$output" ClassifiedAds.Mobile.app
       - name: Upload Sentry managed and native debug symbols
         if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'
         run: npx --yes @sentry/cli@3.8.2 debug-files upload App/bin/Release App/obj/Release

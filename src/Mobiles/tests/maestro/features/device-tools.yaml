@@ -1,5 +1,9 @@
 appId: ${MAESTRO_APP_ID}
+name: device-tools
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow: ../shared/playgrounds.yaml
 - runFlow:
     file: ../shared/capture.yaml

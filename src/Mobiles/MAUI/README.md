@@ -50,7 +50,7 @@ Use .NET SDK 11.0.100 and Xcode 27.2 with the pinned workload set. From this dir
 
 ```sh
 dotnet workload install maui-ios --version 11.0.100.1
-DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer dotnet build App/ClassifiedAds.Mobile.csproj -f net11.0-ios -p:MauiTargetFramework=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64
 ```
 
 The iOS project includes the UIKit scene lifecycle configuration required by Xcode 27. CI uses the `xcode-27` runner with Xcode 27.2.
@@ -102,7 +102,7 @@ The shared suite covers home layout, theme/session persistence, navigation, audi
 
 ## GitHub Actions
 
-[Build Mobile MAUI](../../../.github/workflows/build-mobile-maui.yml) runs on changes to this project, pull requests, and manual dispatch. Android runs on Ubuntu and iOS on macOS in independent parallel jobs. Android runs xUnit tests and uploads a debug-key-signed Release APK plus TRX reports. iOS uploads an unsigned simulator `.app` archive. These are verification artifacts; store distribution/signing is not configured. Live authenticated UI tests run separately using the commands above.
+[Build Mobile MAUI](../../../.github/workflows/build-mobile-maui.yml) runs on changes to this project, pull requests, and manual dispatch. Android runs on Ubuntu and iOS on macOS in independent parallel jobs. Android runs xUnit tests and uploads a debug-key-signed Release APK plus TRX reports. iOS uploads an ad hoc signed simulator `.app` archive. These are verification artifacts; store distribution/signing is not configured. Live authenticated UI tests run separately using the commands above.
 
 ## Android verification
 
