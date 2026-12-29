@@ -1,0 +1,48 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: Products
+- tapOn: "(?i)(Search (current records|records|products)|Filter records)"
+- inputText: "NoSuchMaestroProduct84719"
+- hideKeyboard:
+    optional: true
+- assertVisible: ".*No records found.*"
+- tapOn: "Refresh"
+- assertVisible: ".*No records found.*"
+- tapOn: "(?i)(.*NoSuchMaestroProduct84719.*|Search current records|Filter records)"
+- eraseText: 50
+- hideKeyboard:
+    optional: true
+- runFlow:
+    file: ../shared/required.yaml
+    env:
+      ERROR_TEXT: Name is required
+- tapOn: "Add new"
+- tapOn:
+    text: "Name"
+    index: 0
+- runFlow:
+    when:
+      notVisible:
+        focused: true
+    commands:
+      - tapOn:
+          text: "Name"
+          index: 1
+- inputText: "MaestroDraft84719"
+- hideKeyboard:
+    optional: true
+- tapOn: "Cancel|Back"
+- assertVisible: ".*Discard unsaved changes.*"
+- tapOn: "Cancel"
+- assertVisible: "MaestroDraft84719"
+- tapOn: "Cancel|Back"
+- tapOn: "Confirm"
+- assertNotVisible: "Save"
+- tapOn: "Add new"
+- assertVisible: "Save"
+- assertNotVisible: "MaestroDraft84719"
+- tapOn: "Cancel|Back"
+- runFlow: ../shared/home.yaml

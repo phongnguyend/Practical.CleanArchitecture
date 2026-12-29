@@ -1,0 +1,28 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: ../shared/playgrounds.yaml
+- tapOn: "Calendar"
+- assertVisible: "Back to Playgrounds"
+- assertVisible: "Refresh"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Contacts"
+- assertVisible: "Back to Playgrounds"
+- assertVisible: "Refresh"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Location"
+- assertVisible: "Find my location"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Media"
+- assertVisible: "Take picture"
+- assertVisible: "Record voice"
+- assertVisible: "Record video"
+- assertVisible: "Record screen"
+- assertVisible: "Scan QR"
+- scrollUntilVisible:
+    element: "Draw signature"
+- tapOn: "Draw signature"
+- assertVisible: "Preview"
+- tapOn: "Back to Media"
+- assertVisible: "Scan QR"
+- tapOn: "Back to Playgrounds"
+- runFlow: ../shared/home.yaml

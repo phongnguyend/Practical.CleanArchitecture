@@ -1,0 +1,9 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Admin"
+- tapOn: "Playgrounds"
+- assertVisible: "Back to Admin"
+- assertVisible: "Calendar"
+- assertVisible: "Contacts"
+- assertVisible: "Media"
+- assertVisible: "Location"

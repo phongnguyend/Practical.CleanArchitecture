@@ -1,0 +1,9 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Add new"
+- assertVisible: "Save"
+- tapOn: "Save"
+- assertVisible: ".*${ERROR_TEXT}.*"
+- assertVisible: "Save"
+- tapOn: "Cancel|Back"
+- assertNotVisible: "Save"

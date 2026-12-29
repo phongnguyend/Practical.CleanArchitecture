@@ -1,0 +1,5 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Home"
+- assertVisible: ".*Welcome to Classified Ads.*"
+- assertVisible: ".*Practical[.]CleanArchitecture.*"

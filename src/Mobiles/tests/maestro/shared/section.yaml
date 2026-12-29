@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Open menu|Menu"
+- assertVisible: "Close menu"
+- scrollUntilVisible:
+    element: "${SECTION}"
+    direction: DOWN
+- tapOn: "${SECTION}"
+- assertNotVisible: "Close menu"
+- extendedWaitUntil:
+    visible:
+      text: "Refresh"
+      enabled: true
+    timeout: 30000
+- assertNotVisible: ".*(Session expired|Network error|Request failed|Connection failure).*"

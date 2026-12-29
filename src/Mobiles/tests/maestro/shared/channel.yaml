@@ -1,0 +1,29 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "${CHANNEL}"
+- assertVisible: "Back to Notifications"
+- assertNotVisible: "Back to Admin"
+- assertVisible: "${FIRST_FIELD}"
+- scrollUntilVisible:
+    element: "${SUBMIT}"
+- extendedWaitUntil:
+    visible:
+      text: "${SUBMIT}"
+      enabled: true
+    timeout: 30000
+- tapOn: "${SUBMIT}"
+- scrollUntilVisible:
+    element: ".*${VALIDATION}.*"
+- assertNotVisible: ".*(Message queued successfully|Notification created).*"
+- scrollUntilVisible:
+    element: "${REFRESH}"
+    direction: UP
+- tapOn: "${REFRESH}"
+- scrollUntilVisible:
+    element: "Recent messages"
+- scrollUntilVisible:
+    element: "Back to Notifications"
+    direction: UP
+- tapOn: "Back to Notifications"
+- assertVisible: "Back to Playgrounds"
+- assertVisible: "Web Push"

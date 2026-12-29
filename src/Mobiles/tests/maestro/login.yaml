@@ -1,0 +1,28 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "(?i).*sign in.*"
+- extendedWaitUntil:
+    visible: "Continue|Username"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Username"
+    timeout: 30000
+- tapOn:
+    text: "Username"
+    index: 0
+- inputText: ${MAESTRO_USERNAME}
+- tapOn:
+    text: "Password"
+    index: 0
+- inputText: ${MAESTRO_PASSWORD}
+- hideKeyboard:
+    optional: true
+- tapOn: "Login"
+- extendedWaitUntil:
+    visible: ".*Welcome to Classified Ads.*"
+    timeout: 60000

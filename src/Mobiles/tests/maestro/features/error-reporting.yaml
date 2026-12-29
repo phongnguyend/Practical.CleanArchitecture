@@ -1,0 +1,18 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: ../shared/playgrounds.yaml
+- scrollUntilVisible:
+    element: "Crashlytics"
+- tapOn: "Crashlytics"
+- assertVisible: "Record non-fatal test report"
+- assertVisible: "Trigger test crash"
+- assertNotVisible: "Queue message"
+- tapOn: "Back to Playgrounds"
+- scrollUntilVisible:
+    element: "Sentry"
+- tapOn: "Sentry"
+- assertVisible: "Record non-fatal test event"
+- assertVisible: "Trigger test crash"
+- assertNotVisible: "Queue message"
+- tapOn: "Back to Playgrounds"
+- runFlow: ../shared/home.yaml

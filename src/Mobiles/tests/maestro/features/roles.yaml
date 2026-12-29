@@ -1,0 +1,11 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: Roles
+- runFlow:
+    file: ../shared/required.yaml
+    env:
+      ERROR_TEXT: Name is required
+- runFlow: ../shared/home.yaml

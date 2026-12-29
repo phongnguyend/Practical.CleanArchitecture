@@ -1,0 +1,46 @@
+name: E2E Mobile iOS - React Native
+
+on:
+  workflow_dispatch:
+    inputs:
+      build-run:
+        description: "Simulator build on this branch: latest, a run ID, or new to rebuild"
+        type: string
+        default: latest
+      authenticated:
+        description: Start the disposable backend and run authenticated feature tests
+        type: boolean
+        default: true
+  workflow_run:
+    workflows: ['Build Mobile - React Native']
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && inputs.build-run == 'new'
+    uses: ./.github/workflows/build-mobile-reactnative.yml
+    with:
+      ios-only: true
+
+  test:
+    needs: build
+    if: >-
+      always() && !cancelled() &&
+      ((github.event_name == 'workflow_dispatch' &&
+        (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build-run != 'new'))) ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch))
+    uses: ./.github/workflows/e2e-mobile-ios-shared.yml
+    with:
+      app: reactnative
+      build-run: ${{ github.event_name == 'workflow_run' && format('{0}', github.event.workflow_run.id) || inputs.build-run || 'latest' }}
+      authenticated: ${{ inputs.authenticated || (github.event_name == 'workflow_run' && vars.MOBILE_IOS_E2E_AUTO == 'true') }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}

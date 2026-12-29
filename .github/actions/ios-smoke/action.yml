@@ -1,0 +1,33 @@
+name: iOS simulator smoke test
+description: Verify the signed-out workspace on a simulated iPhone
+inputs:
+  app:
+    description: Simulator .app path relative to repository root
+    required: true
+  id:
+    description: Application bundle identifier
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Install Maestro CLI
+      shell: bash
+      run: brew install mobile-dev-inc/tap/maestro
+    - name: Launch on iPhone and verify sign-in screen
+      shell: bash
+      env:
+        APP_PATH: ${{ inputs.app }}
+        MAESTRO_APP_ID: ${{ inputs.id }}
+      run: bash "$GITHUB_WORKSPACE/src/Mobiles/tests/maestro/ios.sh"
+    - name: Upload startup screenshot
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.id }}-startup
+        path: ${{ runner.temp }}/ios-screens/*.png
+        retention-days: 7
+        if-no-files-found: warn
