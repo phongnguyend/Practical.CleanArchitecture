@@ -1,0 +1,55 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: "(?i)Audit logs"
+- tapOn: "Refresh"
+- extendedWaitUntil:
+    visible:
+      text: "Refresh"
+      enabled: true
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "View event details"
+    commands:
+      - tapOn:
+          text: "View event details"
+          index: 0
+      - assertVisible: "Hide event details"
+      - scrollUntilVisible:
+          element: "Full data"
+      - scrollUntilVisible:
+          element: "Hide event details"
+          direction: UP
+      - tapOn: "Hide event details"
+      - assertNotVisible: "Hide event details"
+- scrollUntilVisible:
+    element: ".*Page 1.*"
+    direction: DOWN
+- assertVisible:
+    text: "Previous"
+    enabled: false
+- assertVisible: "Next"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-pagination"
+- runFlow:
+    when:
+      visible:
+        text: "Next"
+        enabled: true
+    commands:
+      - tapOn: "Next"
+      - scrollUntilVisible:
+          element: ".*Page 2.*"
+      - runFlow:
+          file: ../shared/capture.yaml
+          env:
+            SHOT: "03-page-two"
+      - tapOn: "Previous"
+      - scrollUntilVisible:
+          element: ".*Page 1.*"
+- runFlow: ../shared/home.yaml

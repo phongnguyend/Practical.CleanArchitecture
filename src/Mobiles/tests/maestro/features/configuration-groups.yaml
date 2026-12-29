@@ -1,0 +1,23 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: Configuration Groups
+- assertVisible: "Add group"
+- assertVisible: "Default"
+- tapOn:
+    text: "View entries"
+    index: 0
+- assertVisible: "Back to groups"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-entries"
+- runFlow:
+    file: ../shared/required.yaml
+    env:
+      ERROR_TEXT: Key is required
+- tapOn: "Back to groups"
+- assertVisible: "Add group"
+- runFlow: ../shared/home.yaml

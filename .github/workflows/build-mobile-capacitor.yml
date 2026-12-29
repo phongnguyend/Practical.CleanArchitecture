@@ -15,6 +15,11 @@ on:
       - "src/Mobiles/tools/test_prepare_sentry.py"
       - ".github/workflows/build-mobile-capacitor.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ios-only:
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,6 +36,7 @@ env:
 
 jobs:
   android:
+    if: ${{ !inputs.ios-only }}
     name: Capacitor Android
     runs-on: ubuntu-latest
     timeout-minutes: 45

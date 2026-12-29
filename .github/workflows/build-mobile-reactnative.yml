@@ -16,6 +16,11 @@ on:
       - "src/Mobiles/tools/test_prepare_sentry.py"
       - ".github/workflows/build-mobile-reactnative.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ios-only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +42,7 @@ env:
 
 jobs:
   android:
+    if: ${{ !inputs.ios-only }}
     name: React Native Android
     runs-on: ubuntu-latest
     timeout-minutes: 60

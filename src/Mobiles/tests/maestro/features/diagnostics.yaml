@@ -1,0 +1,32 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Admin"
+- tapOn: "Diagnostics"
+- assertVisible: "Notification refresh"
+- assertVisible: "Last refresh status"
+- extendedWaitUntil:
+    visible: ".*Refreshed.*"
+    timeout: 45000
+- assertVisible: "Last refresh started"
+- assertVisible: "Last refresh finished"
+- scrollUntilVisible:
+    element: "SignalR"
+- extendedWaitUntil:
+    visible: "Connected"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Authentication"
+- scrollUntilVisible:
+    element: "Access token issued"
+- scrollUntilVisible:
+    element: "Access token expires"
+- scrollUntilVisible:
+    element: "Refresh token status"
+- scrollUntilVisible:
+    element: "Reauthenticate"
+- scrollUntilVisible:
+    element: "Back to Admin"
+    direction: UP
+- tapOn: "Back to Admin"
+- assertVisible: "Playgrounds"
+- runFlow: ../shared/home.yaml

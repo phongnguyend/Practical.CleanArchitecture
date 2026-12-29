@@ -1,0 +1,44 @@
+appId: ${MAESTRO_APP_ID}
+---
+- assertVisible: ".*Welcome to Classified Ads.*"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-home"
+- tapOn: "Open menu|Menu"
+- assertVisible: "Close menu"
+- assertVisible: "Products"
+- assertVisible: "Roles"
+- assertVisible: "Users"
+- assertVisible: "Files"
+- assertVisible: "Configuration Groups"
+- assertVisible: "(?i)Audit logs"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-menu"
+- tapOn: "Close menu"
+- assertNotVisible: "Close menu"
+- assertVisible: ".*Welcome to Classified Ads.*"
+- tapOn: "Open menu|Menu"
+- tapOn: "(?i)Sign out"
+- assertVisible: "Confirm"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "03-sign-out-confirmation"
+- tapOn: "Cancel"
+- assertNotVisible: "Confirm"
+- runFlow:
+    when:
+      visible: "Close menu"
+    commands:
+      - tapOn: "Close menu"
+- assertVisible: ".*Welcome to Classified Ads.*"
+- stopApp
+- launchApp:
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: ".*Welcome to Classified Ads.*"
+    timeout: 45000

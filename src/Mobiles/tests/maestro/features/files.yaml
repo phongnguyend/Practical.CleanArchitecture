@@ -1,0 +1,25 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    file: ../shared/section.yaml
+    env:
+      SECTION: Files
+- tapOn: "(?i)Upload file"
+- scrollUntilVisible:
+    element: "Save"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-upload"
+- tapOn: "Save"
+- scrollUntilVisible:
+    element: ".*(Name is required|Enter a name).*"
+    direction: UP
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "03-required-fields"
+- tapOn: "Cancel|Back"
+- assertNotVisible: "Save"
+- assertVisible: "(?i)Upload file"
+- runFlow: ../shared/home.yaml

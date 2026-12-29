@@ -1,4 +1,8 @@
-# Android UI automation
+# Mobile UI automation
+
+See [iOS simulator screenshots and shared Maestro flows](maestro/README.md) for GitHub Actions and dedicated backend setup.
+
+## Android UI automation
 
 These are real-device tests of the installed Flutter, Kotlin, React Native, MAUI and Capacitor apps, using AndroidX UI Automator. They interact with native accessibility elements without relying on screen coordinates or application test-mode bypasses. A small separate test-host APK lets the suite test all five apps without adding dependencies to production apps. Existing Flutter widget, Kotlin unit, and React Native rendered-screen tests remain the fastest first layer.
 

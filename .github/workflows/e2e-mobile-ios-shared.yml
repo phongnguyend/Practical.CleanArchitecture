@@ -1,0 +1,214 @@
+name: E2E Mobile iOS - Shared
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      build-run:
+        required: true
+        type: string
+      screenshots:
+        type: string
+        default: failures
+      authenticated:
+        required: true
+        type: boolean
+    secrets:
+      TS_OAUTH_CLIENT_ID:
+        required: false
+      TS_OAUTH_SECRET:
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  select-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run-id: ${{ steps.select.outputs.result }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select simulator archive
+        id: select
+        uses: actions/github-script@v7
+        env:
+          APP: ${{ inputs.app }}
+          BUILD_RUN: ${{ inputs.build-run }}
+        with:
+          result-encoding: string
+          script: |
+            const select = require('./src/Mobiles/tests/maestro/select-build.cjs');
+            const build = await select(github, context, process.env.APP, process.env.BUILD_RUN);
+            await core.summary
+              .addHeading('iOS simulator build', 3)
+              .addLink(`Run ${build.id}`, build.html_url)
+              .addRaw(` / commit ${build.head_sha}`)
+              .write();
+            return String(build.id);
+
+  # These two jobs must overlap. The simulator waits for the ready artifact,
+  # and the backend waits for the simulator's completion marker.
+  backend:
+    needs: select-build
+    if: inputs.authenticated
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      MessageBusConsumers__WebhookConsumer__Enabled: 'false'
+      MessageBusConsumers__FileEmbeddingConsumer__Enabled: 'false'
+      MessageBusConsumers__ProductEmbeddingConsumer__Enabled: 'false'
+      Storage__Provider: Local
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:mobile-e2e
+          hostname: api-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: cp src/ModularMonolith/global.json global.json
+      - uses: ./.github/actions/prepare-ui-backend
+      - name: Start Aspire and wait for migrations and authenticated API access
+        timeout-minutes: 15
+        run: |
+          nohup dotnet run --no-build --project src/ModularMonolith/ClassifiedAds.AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
+          echo $! > artifacts/apphost.pid
+          python3 src/e2e/api/scripts/wait-api.py
+      - name: Forward the two HTTPS ports on the private network
+        run: |
+          for port in 44312 44367; do
+            sudo tailscale serve --bg --tcp="$port" "tcp://127.0.0.1:$port"
+          done
+          mkdir -p "$RUNNER_TEMP/connection"
+          cp "$RUNNER_TEMP/localhost.crt" "$RUNNER_TEMP/connection/"
+          tailscale ip -4 > "$RUNNER_TEMP/connection/address"
+      - name: Signal backend availability or failure
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/connection"
+          echo "${{ job.status }}" > "$RUNNER_TEMP/connection/status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/connection/
+          retention-days: 1
+      - name: Keep Aspire running until the iOS job finishes
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash src/Mobiles/tests/maestro/wait-artifact.sh finished
+      - name: Stop Aspire and remove test infrastructure
+        if: always()
+        run: |
+          if [[ -f artifacts/apphost.pid ]]; then
+            kill "$(cat artifacts/apphost.pid)" || true
+          fi
+          docker compose -p e2e-pdf -f tools/html-to-pdf/compose.yaml down --volumes --remove-orphans
+          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml down --volumes --remove-orphans
+          docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml down --volumes --remove-orphans
+          docker network rm phongnguyend || true
+
+  simulator:
+    needs: select-build
+    runs-on: ${{ inputs.app == 'maui' && 'xcode-27' || 'macos-15' }}
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: ${{ inputs.app == 'maui' && '/Applications/Xcode_27.2.app/Contents/Developer' || '/Applications/Xcode_26.2.app/Contents/Developer' }}
+      APP: ${{ inputs.app }}
+      SCREENSHOT_MODE: ${{ inputs.screenshots }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.app }}-ios-simulator
+          run-id: ${{ needs.select-build.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: simulator-build
+      - name: Extract the simulator app
+        run: |
+          cd simulator-build
+          tar -xzf "$APP-ios-simulator.tar.gz"
+          apps=(*.app)
+          test "${#apps[@]}" -eq 1
+          test -d "${apps[0]}"
+          echo "APP_PATH=simulator-build/${apps[0]}" >> "$GITHUB_ENV"
+      - uses: tailscale/github-action@v4
+        if: inputs.authenticated
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:mobile-e2e
+          hostname: ios-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Wait for the private backend
+        if: inputs.authenticated
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          brew install socat
+          bash src/Mobiles/tests/maestro/wait-artifact.sh backend
+      - name: Connect localhost to the Ubuntu runner
+        if: inputs.authenticated
+        run: bash src/Mobiles/tests/maestro/connect.sh
+      - uses: ./.github/actions/ios-smoke
+        with:
+          app: ${{ env.APP_PATH }}
+          id: com.classifiedads.mobile.${{ inputs.app }}
+      - name: Prepare shared E2E account
+        if: inputs.authenticated
+        env:
+          E2E_APPS: mobile
+        run: python3 src/e2e/ui/scripts/prepare-ci-auth.py
+      - name: Run authenticated Maestro feature tests
+        if: inputs.authenticated
+        run: bash src/Mobiles/tests/maestro/authenticated.sh
+      - name: Assemble offline screenshot gallery
+        if: always() && inputs.screenshots != 'none'
+        id: gallery
+        run: python3 src/Mobiles/tests/maestro/gallery.py
+      - name: Upload iOS screenshots
+        if: always() && steps.gallery.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.app }}-ios-screenshots
+          path: ${{ runner.temp }}/ios-gallery/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Remove test simulator and local port forwards
+        if: always()
+        run: |
+          if [[ -n "${SIMULATOR_UDID:-}" ]]; then
+            xcrun simctl delete "$SIMULATOR_UDID"
+          fi
+          if [[ -f "$RUNNER_TEMP/forward.pids" ]]; then
+            while read -r pid; do
+              kill "$pid" || true
+            done < "$RUNNER_TEMP/forward.pids"
+          fi
+      - name: Write completion marker
+        if: always() && inputs.authenticated
+        run: echo "${{ job.status }}" > "$RUNNER_TEMP/finished.txt"
+      - name: Signal completion even after a test failure
+        if: always() && inputs.authenticated
+        uses: actions/upload-artifact@v4
+        with:
+          name: finished-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/finished.txt
+          retention-days: 1

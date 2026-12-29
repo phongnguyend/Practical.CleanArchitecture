@@ -1,0 +1,52 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: ../shared/playgrounds.yaml
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-playgrounds"
+- tapOn: "Calendar"
+- assertVisible: "Back to Playgrounds"
+- assertVisible: "Refresh"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-calendar"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Contacts"
+- assertVisible: "Back to Playgrounds"
+- assertVisible: "Refresh"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "03-contacts"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Location"
+- assertVisible: "Find my location"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "04-location"
+- tapOn: "Back to Playgrounds"
+- tapOn: "Media"
+- assertVisible: "Take picture"
+- assertVisible: "Record voice"
+- assertVisible: "Record video"
+- assertVisible: "Record screen"
+- assertVisible: "Scan QR"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "05-media"
+- scrollUntilVisible:
+    element: "Draw signature"
+- tapOn: "Draw signature"
+- assertVisible: "Preview"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "06-signature"
+- tapOn: "Back to Media"
+- assertVisible: "Scan QR"
+- tapOn: "Back to Playgrounds"
+- runFlow: ../shared/home.yaml

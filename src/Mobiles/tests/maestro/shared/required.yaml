@@ -1,0 +1,17 @@
+appId: ${MAESTRO_APP_ID}
+---
+- tapOn: "Add new"
+- assertVisible: "Save"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "03-create"
+- tapOn: "Save"
+- assertVisible: ".*${ERROR_TEXT}.*"
+- assertVisible: "Save"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "04-required-fields"
+- tapOn: "Cancel|Back"
+- assertNotVisible: "Save"

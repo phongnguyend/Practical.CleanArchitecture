@@ -47,54 +47,7 @@ jobs:
             src/e2e/ui/node/playwright/package-lock.json
             src/UIs/**/package-lock.json
 
-      - name: Prepare HTTPS and test directories
-        shell: bash
-        run: |
-          mkdir -p artifacts "$RUNNER_TEMP/classifiedads/files" "$RUNNER_TEMP/classifiedads/temp" "$RUNNER_TEMP/downloads"
-          echo "Storage__Local__Path=$RUNNER_TEMP/classifiedads/files" >> "$GITHUB_ENV"
-          echo "Storage__TempFolderPath=$RUNNER_TEMP/classifiedads/temp" >> "$GITHUB_ENV"
-          echo "Modules__Storage__Local__Path=$RUNNER_TEMP/classifiedads/files" >> "$GITHUB_ENV"
-          dotnet dev-certs https --export-path "$RUNNER_TEMP/localhost.crt" --format PEM
-          sudo cp "$RUNNER_TEMP/localhost.crt" /usr/local/share/ca-certificates/classifiedads-e2e.crt
-          sudo update-ca-certificates
-          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/localhost.crt" >> "$GITHUB_ENV"
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          path = Path('src/e2e/api/dotnet/ClassifiedAds.ApiIntegrationTests/appsettings.json')
-          settings = json.loads(path.read_text(encoding='utf-8-sig'))
-          settings['DownloadsFolder'] = os.path.join(os.environ['RUNNER_TEMP'], 'downloads')
-          path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
-          identity_path = Path('src/IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/appsettings.json')
-          identity_settings = json.loads(identity_path.read_text(encoding='utf-8-sig'))
-          identity_settings['ConnectionStrings']['ClassifiedAds'] = identity_settings['ConnectionStrings']['ClassifiedAds'].replace('Database=ClassifiedAds;', 'Database=ClassifiedAds.ModularMonolith.Identity;')
-          identity_path.write_text(json.dumps(identity_settings, indent=2), encoding='utf-8')
-          PY
-
-      - name: Start infrastructure
-        run: |
-          docker network create phongnguyend
-          docker compose -p e2e-mssql -f tools/mssqlserver/docker-compose.yml up -d
-          docker compose -p e2e-rabbitmq -f tools/rabbitmq/docker-compose.yml up -d
-          docker compose -p e2e-pdf -f tools/html-to-pdf/compose.yaml up -d
-          bash src/e2e/api/scripts/wait-tools.sh
-
-      - name: Generate database migrations
-        run: |
-          dotnet tool install --global dotnet-ef --version 11.0.0
-          dotnet restore src/ModularMonolith/ClassifiedAds.Migrator
-          for module in AuditLog Configuration Identity Notification Product Storage; do
-            dotnet ef migrations add E2EInitial --context "${module}DbContext" --project src/ModularMonolith/ClassifiedAds.Migrator --output-dir "Migrations/${module}Db"
-          done
-          dotnet restore src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
-          dotnet ef migrations add E2EInitial --context OpenIddictDbContext --project src/IdentityServers/OpenIddict/ClassifiedAds.Migrator --output-dir Migrations
-
-      - name: Build backend services
-        run: |
-          dotnet build src/ModularMonolith/ClassifiedAds.AspireAppHost
-          dotnet build src/IdentityServers/OpenIddict/ClassifiedAds.Migrator
-          dotnet build src/IdentityServers/OpenIddict/ClassifiedAds.IdentityServer
+      - uses: ./.github/actions/prepare-ui-backend
 
       - name: Install UI and browser test dependencies
         run: |

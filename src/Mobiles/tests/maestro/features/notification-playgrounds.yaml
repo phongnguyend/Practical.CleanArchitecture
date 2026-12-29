@@ -1,0 +1,56 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: ../shared/playgrounds.yaml
+# The first Notifications button is the playground. The other is in the footer.
+- tapOn:
+    text: "Notifications"
+    index: 0
+- assertVisible: "Web Push"
+- assertNotVisible: "Crashlytics"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-channels"
+- runFlow:
+    file: ../shared/channel.yaml
+    env:
+      CHANNEL: "Web Push"
+      FIRST_FIELD: "Title"
+      SUBMIT: "Queue message"
+      REFRESH: "Refresh queue"
+      VALIDATION: "Title and message are required"
+- runFlow:
+    file: ../shared/channel.yaml
+    env:
+      CHANNEL: "Mobile Push"
+      FIRST_FIELD: "Title"
+      SUBMIT: "Queue message"
+      REFRESH: "Refresh queue"
+      VALIDATION: "Title and message are required"
+- runFlow:
+    file: ../shared/channel.yaml
+    env:
+      CHANNEL: "In-App"
+      FIRST_FIELD: "Title"
+      SUBMIT: "Create notification"
+      REFRESH: "Refresh messages"
+      VALIDATION: "Title and message are required"
+- runFlow:
+    file: ../shared/channel.yaml
+    env:
+      CHANNEL: "Email"
+      FIRST_FIELD: "From"
+      SUBMIT: "Queue message"
+      REFRESH: "Refresh queue"
+      VALIDATION: "Complete all required fields"
+- runFlow:
+    file: ../shared/channel.yaml
+    env:
+      CHANNEL: "SMS"
+      FIRST_FIELD: "Phone number"
+      SUBMIT: "Queue message"
+      REFRESH: "Refresh queue"
+      VALIDATION: "Complete all required fields"
+- tapOn: "Back to Playgrounds"
+- assertVisible: "Back to Admin"
+- runFlow: ../shared/home.yaml

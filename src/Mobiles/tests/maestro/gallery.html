@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{app}} / iOS screenshots</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f4f6fa; color:#162441; font:16px/1.5 system-ui,sans-serif }
+main { max-width:1340px; margin:auto; padding:clamp(16px,4vw,56px) }
+header { padding-bottom:24px; border-bottom:1px solid #d4dbe7 }
+header b { color:#4151bf; letter-spacing:.12em; font-size:12px }
+h1 { font-size:clamp(24px,4vw,36px); letter-spacing:-.04em; margin:6px 0 }
+h2 { font-size:21px; margin:0 0 16px }
+section { padding-top:30px }
+nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px }
+nav a,button { padding:8px 14px; background:white; border:1px solid #dae0eb; border-radius:10px; font:inherit; font-size:14px }
+a,button { cursor:pointer; color:inherit; text-decoration:none }
+a:hover,button:hover { border-color:#4758ca; color:#3448c6 }
+small { margin-left:6px; color:#66738b }
+.grid { display:grid; gap:18px; grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr)) }
+.card { background:white; border:1px solid #dde3ed; border-radius:16px; padding:10px; box-shadow:0 4px 16px #24355609 }
+.card img { width:100%; aspect-ratio:9/19.5; object-fit:contain; border-radius:9px; background:#eef1f7 }
+.card span { display:block; padding:6px 4px; font-weight:600; font-size:14px }
+#failures h2,nav a[href="#failures"] { color:#b42336 }
+#failures .card { border-color:#f1abb3 }
+dialog { border:0; border-radius:18px; padding:16px; max-width:96vw; color:inherit }
+dialog::backdrop { background:#09152bd9 }
+dialog img { display:block; max-height:74vh; max-width:100%; margin:auto }
+footer { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:14px }
+footer a { text-decoration:underline; font-size:14px }
+</style>
+<main>
+  <header>
+    <b>CLASSIFIED ADS / iOS</b>
+    <h1>{{app}} screenshots <small>({{count}})</small></h1>
+    <nav aria-label="Features">{{nav}}</nav>
+  </header>
+  {{sections}}
+</main>
+<dialog aria-labelledby="caption">
+  <img alt="">
+  <footer>
+    <button id="prev">Previous</button>
+    <a id="caption" target="_blank" rel="noopener"></a>
+    <button id="next">Next</button>
+    <button id="close">Close</button>
+  </footer>
+</dialog>
+<script>
+const cards = [...document.querySelectorAll('.card')];
+const viewer = document.querySelector('dialog');
+const caption = document.querySelector('#caption');
+let current = 0;
+
+function show(index) {
+  current = (index + cards.length) % cards.length;
+  const card = cards[current];
+  viewer.querySelector('img').src = card.href;
+  caption.href = card.href;
+  caption.textContent = card.dataset.label + ' (' + (current + 1) + '/' + cards.length + ')';
+  if (!viewer.open) {
+    viewer.showModal();
+  }
+}
+
+cards.forEach((card, index) => card.addEventListener('click', event => {
+  event.preventDefault();
+  show(index);
+}));
+document.querySelector('#close').onclick = () => viewer.close();
+document.querySelector('#prev').onclick = () => show(current - 1);
+document.querySelector('#next').onclick = () => show(current + 1);
+viewer.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') {
+    show(current - 1);
+  } else if (event.key === 'ArrowRight') {
+    show(current + 1);
+  }
+});
+</script>
+</html>

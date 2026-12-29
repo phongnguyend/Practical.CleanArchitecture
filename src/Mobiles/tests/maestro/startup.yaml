@@ -1,0 +1,9 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: ".*Your workspace, anywhere[.].*"
+    timeout: 60000
+- assertVisible: "(?i).*sign in.*"

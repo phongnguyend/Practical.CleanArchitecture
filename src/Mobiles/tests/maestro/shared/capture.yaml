@@ -1,0 +1,8 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_SCREENSHOTS !== 'undefined' && MAESTRO_SCREENSHOTS === 'all'}
+    commands:
+      - waitForAnimationToEnd
+      - takeScreenshot: "review-${SHOT}"
