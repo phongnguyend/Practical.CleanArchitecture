@@ -8,6 +8,10 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible: "Web Push"
 - assertNotVisible: "Crashlytics"
 - runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-channels"
+- runFlow:
     file: ../shared/channel.yaml
     env:
       CHANNEL: "Web Push"

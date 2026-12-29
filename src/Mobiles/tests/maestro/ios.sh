@@ -18,7 +18,7 @@ read -r model runtime <<< "$profile"
 simulator=$(xcrun simctl create "Classified Ads CI" "$model" "$runtime")
 trap 'xcrun simctl delete "$simulator"' EXIT
 screens="$RUNNER_TEMP/ios-screens"
-mkdir -p "$screens"
+mkdir -p "$screens/startup" "$screens/failures"
 xcrun simctl bootstatus "$simulator" -b
 if [[ -n "${IOS_BACKEND_CERT:-}" ]]; then
   xcrun simctl keychain "$simulator" add-root-cert "$IOS_BACKEND_CERT"
@@ -29,10 +29,14 @@ xcrun simctl get_app_container "$simulator" "$MAESTRO_APP_ID" app
 # Capture only the signed-out screen. Never publish Maestro logs or login screenshots.
 export MAESTRO_CLI_NO_ANALYTICS=1
 if ! maestro --device "$simulator" test startup.yaml; then
-  xcrun simctl io "$simulator" screenshot "$screens/startup-failed.png"
+  if [[ "${SCREENSHOT_MODE:-failures}" != none ]]; then
+    xcrun simctl io "$simulator" screenshot "$screens/failures/startup.png" || true
+  fi
   exit 1
 fi
-xcrun simctl io "$simulator" screenshot "$screens/startup.png"
+if [[ "${SCREENSHOT_MODE:-failures}" == all ]]; then
+  xcrun simctl io "$simulator" screenshot "$screens/startup/sign-in.png"
+fi
 echo "MAESTRO_APP_ID=$MAESTRO_APP_ID" >> "$GITHUB_ENV"
 echo "SIMULATOR_UDID=$simulator" >> "$GITHUB_ENV"
 trap - EXIT

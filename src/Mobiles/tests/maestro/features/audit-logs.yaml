@@ -33,6 +33,10 @@ appId: ${MAESTRO_APP_ID}
     enabled: false
 - assertVisible: "Next"
 - runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-pagination"
+- runFlow:
     when:
       visible:
         text: "Next"
@@ -41,6 +45,10 @@ appId: ${MAESTRO_APP_ID}
       - tapOn: "Next"
       - scrollUntilVisible:
           element: ".*Page 2.*"
+      - runFlow:
+          file: ../shared/capture.yaml
+          env:
+            SHOT: "03-page-two"
       - tapOn: "Previous"
       - scrollUntilVisible:
           element: ".*Page 1.*"

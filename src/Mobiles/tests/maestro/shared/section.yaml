@@ -13,3 +13,7 @@ appId: ${MAESTRO_APP_ID}
       enabled: true
     timeout: 30000
 - assertNotVisible: ".*(Session expired|Network error|Request failed|Connection failure).*"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "01-list"

@@ -7,6 +7,10 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible: "Record non-fatal test report"
 - assertVisible: "Trigger test crash"
 - assertNotVisible: "Queue message"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-crashlytics"
 - tapOn: "Back to Playgrounds"
 - scrollUntilVisible:
     element: "Sentry"
@@ -14,5 +18,9 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible: "Record non-fatal test event"
 - assertVisible: "Trigger test crash"
 - assertNotVisible: "Queue message"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-sentry"
 - tapOn: "Back to Playgrounds"
 - runFlow: ../shared/home.yaml

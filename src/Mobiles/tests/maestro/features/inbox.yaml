@@ -14,4 +14,8 @@ appId: ${MAESTRO_APP_ID}
     timeout: 30000
 - assertNotVisible: "Connected|Connecting|Disconnected|Reconnecting"
 - assertNotVisible: ".*(Session expired|Network error|Request failed).*"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-inbox"
 - runFlow: ../shared/home.yaml

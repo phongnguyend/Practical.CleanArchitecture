@@ -7,6 +7,11 @@ on:
         description: "Simulator build on this branch: latest, a run ID, or new to rebuild"
         type: string
         default: latest
+      screenshots:
+        description: Capture iOS screenshots
+        type: choice
+        options: [all, failures, none]
+        default: all
       authenticated:
         description: Start the disposable backend and run authenticated feature tests
         type: boolean
@@ -39,6 +44,7 @@ jobs:
     uses: ./.github/workflows/e2e-mobile-ios-shared.yml
     with:
       app: maui
+      screenshots: ${{ inputs.screenshots || 'failures' }}
       build-run: ${{ github.event_name == 'workflow_run' && format('{0}', github.event.workflow_run.id) || inputs.build-run || 'latest' }}
       authenticated: ${{ inputs.authenticated || (github.event_name == 'workflow_run' && vars.MOBILE_IOS_E2E_AUTO == 'true') }}
     secrets:

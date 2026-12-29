@@ -9,6 +9,10 @@ appId: ${MAESTRO_APP_ID}
 - hideKeyboard:
     optional: true
 - assertVisible: ".*No records found.*"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-empty-search"
 - tapOn: "Refresh"
 - assertVisible: ".*No records found.*"
 - tapOn: "(?i)(.*NoSuchMaestroProduct84719.*|Search current records|Filter records)"
@@ -36,6 +40,10 @@ appId: ${MAESTRO_APP_ID}
     optional: true
 - tapOn: "Cancel|Back"
 - assertVisible: ".*Discard unsaved changes.*"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "05-discard-changes"
 - tapOn: "Cancel"
 - assertVisible: "MaestroDraft84719"
 - tapOn: "Cancel|Back"

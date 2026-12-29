@@ -4,6 +4,10 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible: "Back to Notifications"
 - assertNotVisible: "Back to Admin"
 - assertVisible: "${FIRST_FIELD}"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "${CHANNEL}-01-compose"
 - scrollUntilVisible:
     element: "${SUBMIT}"
 - extendedWaitUntil:
@@ -15,12 +19,20 @@ appId: ${MAESTRO_APP_ID}
 - scrollUntilVisible:
     element: ".*${VALIDATION}.*"
 - assertNotVisible: ".*(Message queued successfully|Notification created).*"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "${CHANNEL}-02-validation"
 - scrollUntilVisible:
     element: "${REFRESH}"
     direction: UP
 - tapOn: "${REFRESH}"
 - scrollUntilVisible:
     element: "Recent messages"
+- runFlow:
+    file: capture.yaml
+    env:
+      SHOT: "${CHANNEL}-03-history"
 - scrollUntilVisible:
     element: "Back to Notifications"
     direction: UP

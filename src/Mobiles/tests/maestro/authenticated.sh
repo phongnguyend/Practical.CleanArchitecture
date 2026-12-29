@@ -13,12 +13,19 @@ if ! MAESTRO_USERNAME="$E2E_USERNAME" MAESTRO_PASSWORD="$E2E_PASSWORD" \
 fi
 unset E2E_USERNAME E2E_PASSWORD
 echo "### Authenticated iOS tests" >> "$GITHUB_STEP_SUMMARY"
+export MAESTRO_SCREENSHOTS="${SCREENSHOT_MODE:-failures}"
 for flow in features/*.yaml; do
   name=$(basename "$flow" .yaml)
   echo "Running $name"
-  if maestro --device "$SIMULATOR_UDID" test "$flow" > /dev/null 2>&1; then
+  # Keep raw Maestro output separate from the curated screenshots.
+  output="$RUNNER_TEMP/maestro-output/$name"
+  mkdir -p "$output"
+  if maestro --device "$SIMULATOR_UDID" test --test-output-dir "$output" "$flow" >/dev/null 2>&1; then
     echo "- Passed $name" >> "$GITHUB_STEP_SUMMARY"
   else
+    if [[ "$MAESTRO_SCREENSHOTS" != none && "$name" != diagnostics ]]; then
+      xcrun simctl io "$SIMULATOR_UDID" screenshot "$RUNNER_TEMP/ios-screens/failures/$name.png" || true
+    fi
     echo "- Failed $name" >> "$GITHUB_STEP_SUMMARY"
     echo "::error::Maestro failed in $flow"
     exit 1

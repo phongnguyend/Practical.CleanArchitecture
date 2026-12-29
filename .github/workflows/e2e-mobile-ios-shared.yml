@@ -9,6 +9,9 @@ on:
       build-run:
         required: true
         type: string
+      screenshots:
+        type: string
+        default: failures
       authenticated:
         required: true
         type: boolean
@@ -127,6 +130,7 @@ jobs:
     env:
       DEVELOPER_DIR: ${{ inputs.app == 'maui' && '/Applications/Xcode_27.2.app/Contents/Developer' || '/Applications/Xcode_26.2.app/Contents/Developer' }}
       APP: ${{ inputs.app }}
+      SCREENSHOT_MODE: ${{ inputs.screenshots }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -175,6 +179,18 @@ jobs:
       - name: Run authenticated Maestro feature tests
         if: inputs.authenticated
         run: bash src/Mobiles/tests/maestro/authenticated.sh
+      - name: Assemble offline screenshot gallery
+        if: always() && inputs.screenshots != 'none'
+        id: gallery
+        run: python3 src/Mobiles/tests/maestro/gallery.py
+      - name: Upload iOS screenshots
+        if: always() && steps.gallery.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.app }}-ios-screenshots
+          path: ${{ runner.temp }}/ios-gallery/
+          retention-days: 14
+          if-no-files-found: error
       - name: Remove test simulator and local port forwards
         if: always()
         run: |

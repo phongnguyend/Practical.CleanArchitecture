@@ -23,11 +23,3 @@ runs:
         APP_PATH: ${{ inputs.app }}
         MAESTRO_APP_ID: ${{ inputs.id }}
       run: bash "$GITHUB_WORKSPACE/src/Mobiles/tests/maestro/ios.sh"
-    - name: Upload startup screenshot
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ inputs.id }}-startup
-        path: ${{ runner.temp }}/ios-screens/*.png
-        retention-days: 7
-        if-no-files-found: warn

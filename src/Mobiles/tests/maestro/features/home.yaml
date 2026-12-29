@@ -1,6 +1,10 @@
 appId: ${MAESTRO_APP_ID}
 ---
 - assertVisible: ".*Welcome to Classified Ads.*"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-home"
 - tapOn: "Open menu|Menu"
 - assertVisible: "Close menu"
 - assertVisible: "Products"
@@ -9,12 +13,20 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible: "Files"
 - assertVisible: "Configuration Groups"
 - assertVisible: "(?i)Audit logs"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-menu"
 - tapOn: "Close menu"
 - assertNotVisible: "Close menu"
 - assertVisible: ".*Welcome to Classified Ads.*"
 - tapOn: "Open menu|Menu"
 - tapOn: "(?i)Sign out"
 - assertVisible: "Confirm"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "03-sign-out-confirmation"
 - tapOn: "Cancel"
 - assertNotVisible: "Confirm"
 - runFlow:
