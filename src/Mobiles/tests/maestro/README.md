@@ -62,9 +62,9 @@ Use a dedicated test tailnet with no access to production or developer machines.
 
 ## Feature coverage
 
-The runner signs in once and runs the features together in one Maestro session. Each feature relaunches the app with its saved session and verifies Home before interacting. A failed feature can leave a keyboard or dialog open without blocking the remaining features. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
+The runner signs in once and runs the features in one Maestro session. Each feature reuses the signed-in Home screen when the footer is visible. If a previous feature left another screen, the menu or a confirmation open, the next feature restarts the app with its saved session. Home also tests session persistence across a restart, and Products restarts to clear its search. Maestro can retry a launch once. The session checks run outside that retry. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
 
-The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. A failed, skipped or missing result fails the job. Only named screenshots are published. The final screen of each failed feature is captured before the next launch, including Diagnostics.
+The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. If Maestro loses the command trace, the report shows the last logged step and identifies known simulator errors. A failed, skipped or missing result fails the job. Only named screenshots are published. When screenshots are enabled, the suite saves the final screen of each failed feature, including Diagnostics. If no failure images are available, it tries to capture the simulator once at the end as `suite-end.png`.
 
 | Area | Checks |
 | --- | --- |

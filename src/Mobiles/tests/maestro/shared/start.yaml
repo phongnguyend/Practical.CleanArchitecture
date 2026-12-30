@@ -1,0 +1,16 @@
+appId: ${MAESTRO_APP_ID}
+---
+# Login and successful features leave the app on Home. A drawer or sign-out
+# prompt can leave the underlying Home controls in the accessibility tree.
+- runFlow:
+    when:
+      visible: "Close menu|Confirm"
+    file: restart.yaml
+    label: "Navigation: check for an open menu or confirmation"
+- runFlow:
+    when:
+      notVisible:
+        text: ".*Welcome to Classified Ads.*"
+        above: "Open menu|Menu"
+    file: restart.yaml
+    label: "Navigation: check signed-in Home and footer"

@@ -1,7 +1,6 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Capture before the next feature restarts the app. The report keeps this
-# image only for failed features.
+# Capture before the next feature starts. Keep only failed feature images.
 - runFlow:
     when:
       true: ${typeof MAESTRO_SCREENSHOTS !== 'undefined' && MAESTRO_SCREENSHOTS !== 'none'}

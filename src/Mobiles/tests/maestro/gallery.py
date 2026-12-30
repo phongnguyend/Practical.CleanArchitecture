@@ -16,7 +16,7 @@ def captures(temp, mode):
     features = {path.stem for path in (ROOT / "features").glob("*.yaml")}
     if mode in ("all", "failures"):
         for image in sorted((temp / "ios-screens/failures").glob("*.png")):
-            if image.stem in features or image.stem in {"startup", "startup-retry"}:
+            if image.stem in features or image.stem in {"startup", "startup-retry", "suite-end"}:
                 yield "failures", image.stem, image
         auth = temp / "ios-screens/authentication"
         if mode == "all" or (auth / "failed").is_file():

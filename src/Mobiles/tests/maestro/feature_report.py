@@ -8,6 +8,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from screenshot import capture
+
 ROOT = Path(__file__).parent
 FEATURES = sorted(path.stem for path in (ROOT / "features").glob("*.yaml"))
 PASSED = "✅ Passed"
@@ -39,11 +41,14 @@ def elapsed(seconds):
 
 def progress(lines):
     started = {}
+    last_steps = {}
+    current = None
     for line in lines:
         line = ANSI.sub("", line).strip()
         start = START.search(line)
         if start and start[1] in FEATURES:
             name = start[1]
+            current = name
             started[name] = time.monotonic()
             print(f"Running {name}", flush=True)
             continue
@@ -51,6 +56,7 @@ def progress(lines):
         finish = FINISH.search(line)
         if finish and finish[2] in FEATURES:
             status, name, duration = finish.groups()
+            current = None
             since = started.pop(name, None)
             if not duration and since is not None:
                 duration = elapsed(time.monotonic() - since)
@@ -64,12 +70,15 @@ def progress(lines):
         if line.endswith(" RUNNING"):
             for label in LABELS:
                 if line.endswith(f"{label} RUNNING"):
+                    if current:
+                        last_steps[current] = label
                     print(label, flush=True)
                     break
         if "IOSDriverTimeoutException" in line or "iOS driver not ready" in line:
             print("Maestro driver startup timed out", flush=True)
         elif "Invalid Flow" in line or "Flow Syntax Error" in line or "Failed to parse" in line:
             print("Maestro could not parse the flow", flush=True)
+    return last_steps
 
 
 def failed_step(bundle):
@@ -103,17 +112,45 @@ def failed_step(bundle):
     return failure
 
 
-def report(temp, summary, mode):
+def failure_hint(case):
+    # Match known platform errors without exposing exception text or UI data.
+    for node in case.findall("failure") + case.findall("error"):
+        message = node.get("message", "") + " " + (node.text or "")
+        if "NSPOSIXErrorDomain, code=3)" in message:
+            return "Simulator did not return an app process"
+        if "Simulator device failed to launch" in message:
+            return "Simulator could not launch the app"
+        if "IOSDriverTimeoutException" in message or "iOS driver not ready" in message:
+            return "Maestro driver startup timed out"
+        if "java.net.ConnectException" in message:
+            return "Maestro could not establish a connection"
+        if "java.net.SocketTimeoutException" in message:
+            return "Maestro socket timed out"
+    return ""
+
+
+def capture_suite_end(destination, simulator, mode):
+    # XCTest can fail before any onFlowComplete hook runs. Preserve one
+    # simulator image without attributing it to a specific test.
+    if simulator and mode in ("failures", "all"):
+        destination.mkdir(parents=True, exist_ok=True)
+        capture(simulator, destination / "suite-end.png")
+
+
+def report(temp, summary, mode, last_steps=None, simulator=None):
     print("### Authenticated iOS tests", file=summary)
+    destination = temp / "ios-screens" / "failures"
     try:
         cases = ET.parse(temp / "features.xml").findall(".//testcase")
     except (OSError, ET.ParseError):
         print("::error::Maestro did not produce a complete feature report")
         print("- Missing or invalid Maestro report", file=summary)
+        capture_suite_end(destination, simulator, mode)
         return False
 
     passed = True
     output = temp / "maestro-output"
+    saved_image = False
     for name in FEATURES:
         found = [case for case in cases if case.get("name") == name]
         if len(found) != 1:
@@ -133,19 +170,28 @@ def report(temp, summary, mode):
         bundle = next(output.rglob(name), None)
         detail = failed_step(bundle) if bundle else ""
         reason = f" at {detail}" if detail else ""
+        if not detail and last_steps and name in last_steps:
+            reason = f" (last logged step {last_steps[name]})"
+        hint = failure_hint(case)
+        if hint:
+            reason += f" ({hint})"
         print(f"::error::{FAILED} features/{name}.yaml{timing}{reason}")
         print(f"- {FAILED} {name}{timing}{reason}", file=summary)
         if bundle and mode != "none":
             image = bundle / "takeScreenshot" / "feature-end.png"
-            if image.is_file() and not image.is_symlink():
-                destination = temp / "ios-screens" / "failures"
+            if image.is_file() and not image.is_symlink() and image.stat().st_size:
                 destination.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(image, destination / f"{name}.png")
+                saved_image = True
+
+    if not passed and not saved_image:
+        capture_suite_end(destination, simulator, mode)
     return passed
 
 
 if __name__ == "__main__":
-    progress(sys.stdin)
+    last_steps = progress(sys.stdin)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-        if not report(Path(os.environ["RUNNER_TEMP"]), summary, os.environ["MAESTRO_SCREENSHOTS"]):
+        if not report(Path(os.environ["RUNNER_TEMP"]), summary, os.environ["MAESTRO_SCREENSHOTS"],
+                      last_steps, os.environ.get("SIMULATOR_UDID")):
             sys.exit(1)

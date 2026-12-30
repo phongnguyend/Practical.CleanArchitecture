@@ -3,7 +3,7 @@ name: device-tools
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
-- runFlow: ../shared/restart.yaml
+- runFlow: ../shared/start.yaml
 - runFlow: ../shared/playgrounds.yaml
 - runFlow:
     file: ../shared/capture.yaml

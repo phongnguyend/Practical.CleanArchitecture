@@ -3,7 +3,7 @@ name: notification-playgrounds
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
-- runFlow: ../shared/restart.yaml
+- runFlow: ../shared/start.yaml
 - runFlow: ../shared/playgrounds.yaml
 # The first Notifications button is the playground. The other is in the footer.
 - runFlow:

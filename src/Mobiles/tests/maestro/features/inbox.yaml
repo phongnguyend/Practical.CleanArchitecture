@@ -3,7 +3,7 @@ name: inbox
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
-- runFlow: ../shared/restart.yaml
+- runFlow: ../shared/start.yaml
 # The footer can appear in the accessibility tree before its transition
 # finishes. Target the enabled link between Admin and Menu on Home.
 - retry:

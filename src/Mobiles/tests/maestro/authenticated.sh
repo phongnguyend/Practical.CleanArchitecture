@@ -8,7 +8,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1
 python3 login.py
 unset E2E_USERNAME E2E_PASSWORD
 export MAESTRO_SCREENSHOTS="${SCREENSHOT_MODE:-failures}"
-# One suite shares the XCTest driver. Each feature relaunches the app itself.
+# The features share the XCTest driver and return to signed-in Home between tests.
 # pipefail preserves CLI failures even if Maestro wrote a passing report.
 # Suite mode only emits "Running flow" with verbose logging. Keep the raw
 # stream inside the filter and enable it only after unsetting credentials.
