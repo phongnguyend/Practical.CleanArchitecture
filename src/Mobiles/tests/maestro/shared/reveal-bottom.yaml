@@ -1,18 +1,18 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# First bring the last row above the footer. A short drag clears any overlap
-# without trying to center a row at the end of the scroll view.
+# Flutter hides the footer from accessibility during a scroll. Find the row
+# independently, then check its position once the footer returns.
 - scrollUntilVisible:
-    element:
-      text: "${ELEMENT}"
-      above: "Home"
-    label: "Navigation: position row above the footer"
+    element: "${ELEMENT}"
+    label: "Navigation: find row"
 - swipe:
     start: "50%, 70%"
     end: "50%, 50%"
     duration: 600
 - waitForAnimationToEnd
-- assertVisible:
-    text: "${ELEMENT}"
-    above: "Home"
+- extendedWaitUntil:
+    visible:
+      text: "${ELEMENT}"
+      above: "Home"
+    timeout: 5000
     label: "Navigation: verify row above the footer"
