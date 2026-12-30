@@ -1,5 +1,9 @@
 appId: ${MAESTRO_APP_ID}
+name: error-reporting
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow: ../shared/playgrounds.yaml
 - scrollUntilVisible:
     element: "Crashlytics"

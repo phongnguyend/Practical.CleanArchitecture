@@ -126,7 +126,8 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Build iOS simulator app
         run: |
-          flutter build ios --simulator --debug --no-codesign --no-pub --dart-define-from-file=firebase-defines.json --dart-define-from-file=sentry.config.json
+          flutter build ios --simulator --debug --no-pub --dart-define-from-file=firebase-defines.json --dart-define-from-file=sentry.config.json
+          codesign --verify build/ios/iphonesimulator/Runner.app
           tar -czf build/flutter-ios-simulator.tar.gz -C build/ios/iphonesimulator Runner.app
       - name: Upload Sentry debug symbols
         if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'

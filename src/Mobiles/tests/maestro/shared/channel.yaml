@@ -1,41 +1,76 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "${CHANNEL}"
-- assertVisible: "Back to Notifications"
+- runFlow:
+    file: navigate.yaml
+    label: "Channel: open form"
+    env:
+      ACTION: "${CHANNEL}"
+      DESTINATION: "Back to Notifications"
 - assertNotVisible: "Back to Admin"
 - assertVisible: "${FIRST_FIELD}"
 - runFlow:
     file: capture.yaml
     env:
       SHOT: "${CHANNEL}-01-compose"
+# Refresh at the top. Once the form scrolls, the fixed theme button can
+# cover Refresh even though XCTest still reports it as visible.
+- extendedWaitUntil:
+    visible:
+      text: "${REFRESH}"
+      enabled: true
+    timeout: 30000
+    label: "Channel: wait for history"
+- tapOn:
+    text: "${REFRESH}"
+    retryTapIfNoChange: false
+    label: "Channel: refresh history"
+- extendedWaitUntil:
+    visible:
+      text: "${REFRESH}"
+      enabled: true
+    timeout: 30000
+    label: "Channel: finish refresh"
+- assertNotVisible: "Appearance"
+# On the longer forms the submit button can be behind the floating footer
+# while XCTest already reports it as visible. Move it clear before tapping.
 - scrollUntilVisible:
     element: "${SUBMIT}"
+    centerElement: true
+    timeout: 45000
+    label: "Channel: position submit"
+- waitForAnimationToEnd:
+    timeout: 5000
 - extendedWaitUntil:
     visible:
       text: "${SUBMIT}"
       enabled: true
     timeout: 30000
-- tapOn: "${SUBMIT}"
+- tapOn:
+    text: "${SUBMIT}"
+    retryTapIfNoChange: false
+    label: "Channel: validate empty form"
+- assertNotVisible: "Refresh inbox"
 - scrollUntilVisible:
     element: ".*${VALIDATION}.*"
+    label: "Channel: verify validation"
 - assertNotVisible: ".*(Message queued successfully|Notification created).*"
 - runFlow:
     file: capture.yaml
     env:
       SHOT: "${CHANNEL}-02-validation"
-- scrollUntilVisible:
-    element: "${REFRESH}"
-    direction: UP
-- tapOn: "${REFRESH}"
-- scrollUntilVisible:
-    element: "Recent messages"
+- runFlow:
+    file: reveal-bottom.yaml
+    label: "Channel: verify history"
+    env:
+      ELEMENT: "Recent messages"
 - runFlow:
     file: capture.yaml
     env:
       SHOT: "${CHANNEL}-03-history"
-- scrollUntilVisible:
-    element: "Back to Notifications"
-    direction: UP
-- tapOn: "Back to Notifications"
-- assertVisible: "Back to Playgrounds"
+- runFlow:
+    file: back-to-menu.yaml
+    label: "Channel: return to channels"
+    env:
+      ACTION: "Back to Notifications"
+      DESTINATION: "Back to Playgrounds"
 - assertVisible: "Web Push"

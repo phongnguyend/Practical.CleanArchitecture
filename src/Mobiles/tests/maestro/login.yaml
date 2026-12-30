@@ -1,28 +1,43 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "(?i).*sign in.*"
-- extendedWaitUntil:
-    visible: "Continue|Username"
-    timeout: 30000
+# Reuse the app verified by the smoke test. Only bring it forward if needed.
 - runFlow:
     when:
-      visible: "Continue"
+      notVisible: "(?i).*sign in.*"
     commands:
-      - tapOn: "Continue"
+      - launchApp:
+          stopApp: false
+          permissions:
+            all: deny
+          label: "OIDC: bring app to foreground"
 - extendedWaitUntil:
-    visible: "Username"
-    timeout: 30000
-- tapOn:
-    text: "Username"
-    index: 0
-- inputText: ${MAESTRO_USERNAME}
-- tapOn:
-    text: "Password"
-    index: 0
-- inputText: ${MAESTRO_PASSWORD}
-- hideKeyboard:
-    optional: true
-- tapOn: "Login"
-- extendedWaitUntil:
-    visible: ".*Welcome to Classified Ads.*"
+    visible:
+      text: "(?i).*sign in.*"
+      enabled: true
     timeout: 60000
+    label: "OIDC: wait for sign-in button"
+- tapOn:
+    text: "(?i).*sign in.*"
+    enabled: true
+    label: "OIDC: start sign-in"
+# A tap during the app transition can leave the signed-out workspace idle.
+# Retry once only while the original button is enabled and no prompt is open.
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible: ".*Your workspace, anywhere[.].*"
+      notVisible: "(?is).*wants to use.*|Continue|Username|.*authentication did not complete.*|Dismiss error"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: "(?i).*sign in.*"
+              enabled: true
+          commands:
+            - tapOn:
+                text: "(?i).*sign in.*"
+                enabled: true
+                optional: true
+                label: "OIDC: retry idle sign-in"
+- runFlow: shared/browser-login.yaml

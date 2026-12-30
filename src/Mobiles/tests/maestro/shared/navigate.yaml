@@ -1,0 +1,26 @@
+appId: ${MAESTRO_APP_ID}
+---
+# Only for navigation. The clock can change even when a tap was missed.
+# Check the destination before tapping again, especially for the Menu toggle.
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          when:
+            notVisible: "${DESTINATION}"
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  text: "${ACTION}"
+                  enabled: true
+                timeout: 15000
+                label: "Navigation: wait for action"
+            - tapOn:
+                text: "${ACTION}"
+                index: 0
+                retryTapIfNoChange: false
+                label: "Navigation: tap action"
+      - extendedWaitUntil:
+          visible: "${DESTINATION}"
+          timeout: 15000
+          label: "Navigation: verify destination"

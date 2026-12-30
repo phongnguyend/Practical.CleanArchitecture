@@ -1,11 +1,15 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "Open menu|Menu"
-- assertVisible: "Close menu"
+- runFlow: open-menu.yaml
 - scrollUntilVisible:
     element: "${SECTION}"
     direction: DOWN
-- tapOn: "${SECTION}"
+- runFlow:
+    file: navigate.yaml
+    label: "Navigation: open section"
+    env:
+      ACTION: "${SECTION}"
+      DESTINATION: "Refresh"
 - assertNotVisible: "Close menu"
 - extendedWaitUntil:
     visible:

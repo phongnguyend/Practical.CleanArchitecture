@@ -1,0 +1,14 @@
+appId: ${MAESTRO_APP_ID}
+---
+# Safari can expose both the HTML label and the input with the same name.
+- evalScript: ${output.fieldIndex = 0}
+- runFlow:
+    when:
+      visible:
+        text: "${FIELD}"
+        index: 1
+    commands:
+      - evalScript: ${output.fieldIndex = 1}
+- tapOn:
+    text: "${FIELD}"
+    index: ${output.fieldIndex}

@@ -1,5 +1,9 @@
 appId: ${MAESTRO_APP_ID}
+name: roles
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow:
     file: ../shared/section.yaml
     env:

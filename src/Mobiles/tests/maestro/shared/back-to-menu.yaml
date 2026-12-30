@@ -1,0 +1,33 @@
+appId: ${MAESTRO_APP_ID}
+---
+# The first row can still overlap the fixed header when its top is below
+# the title's top. Pull it fully into view before tapping Back.
+- retry:
+    maxRetries: 1
+    commands:
+      - runFlow:
+          when:
+            notVisible: "${DESTINATION}"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  text: "${ACTION}"
+                  below: "CLASSIFIED ADS.*"
+                direction: UP
+                label: "Navigation: position back below the header"
+            - swipe:
+                start: "50%, 30%"
+                end: "50%, 50%"
+                duration: 600
+                label: "Navigation: clear header overlap"
+            - waitForAnimationToEnd
+            - tapOn:
+                text: "${ACTION}"
+                below: "CLASSIFIED ADS.*"
+                enabled: true
+                retryTapIfNoChange: false
+                label: "Navigation: tap back"
+      - extendedWaitUntil:
+          visible: "${DESTINATION}"
+          timeout: 15000
+          label: "Navigation: verify destination"

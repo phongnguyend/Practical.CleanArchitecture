@@ -54,7 +54,7 @@ jobs:
             return String(build.id);
 
   # These two jobs must overlap. The simulator waits for the ready artifact,
-  # and the backend waits for the simulator's completion marker.
+  # and the backend checks the simulator job status for this run attempt.
   backend:
     needs: select-build
     if: inputs.authenticated
@@ -71,12 +71,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: tailscale/github-action@v4
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:mobile-e2e
-          hostname: api-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 11.0.x
@@ -85,9 +79,17 @@ jobs:
       - name: Start Aspire and wait for migrations and authenticated API access
         timeout-minutes: 15
         run: |
-          nohup dotnet run --no-build --project src/ModularMonolith/ClassifiedAds.AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
+          nohup env 'Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics=Information' \
+            dotnet run --no-build --project src/ModularMonolith/ClassifiedAds.AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
           echo $! > artifacts/apphost.pid
           python3 src/e2e/api/scripts/wait-api.py
+      - uses: tailscale/github-action@v4
+        with:
+          args: --accept-dns=false
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:mobile-e2e
+          hostname: api-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Forward the two HTTPS ports on the private network
         run: |
           for port in 44312 44367; do
@@ -101,18 +103,25 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/connection"
           echo "${{ job.status }}" > "$RUNNER_TEMP/connection/status"
-      - uses: actions/upload-artifact@v4
+      - name: Upload backend connection status
+        uses: ./.github/actions/upload-ios-artifact
         if: always()
         with:
           name: backend-${{ github.run_attempt }}
           path: ${{ runner.temp }}/connection/
           retention-days: 1
-      - name: Keep Aspire running until the iOS job finishes
+      - name: Keep Aspire running until the iOS tests finish
         timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash src/Mobiles/tests/maestro/wait-artifact.sh finished
+        run: bash src/Mobiles/tests/maestro/wait-job.sh simulator
+      - name: Report OpenIddict login requests
+        if: always()
+        run: |
+          # Print only method and status. Raw URLs can include OIDC parameters.
+          python3 src/Mobiles/tests/maestro/login_requests.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Stop Aspire and remove test infrastructure
+        timeout-minutes: 3
         if: always()
         run: |
           if [[ -f artifacts/apphost.pid ]]; then
@@ -131,6 +140,7 @@ jobs:
       DEVELOPER_DIR: ${{ inputs.app == 'maui' && '/Applications/Xcode_27.2.app/Contents/Developer' || '/Applications/Xcode_26.2.app/Contents/Developer' }}
       APP: ${{ inputs.app }}
       SCREENSHOT_MODE: ${{ inputs.screenshots }}
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -149,28 +159,56 @@ jobs:
           test "${#apps[@]}" -eq 1
           test -d "${apps[0]}"
           echo "APP_PATH=simulator-build/${apps[0]}" >> "$GITHUB_ENV"
-      - uses: tailscale/github-action@v4
-        if: inputs.authenticated
+      - uses: actions/setup-java@v5
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:mobile-e2e
-          hostname: ios-${{ github.run_id }}-${{ github.run_attempt }}
+          distribution: temurin
+          java-version: '17'
+      - name: Install simulator tools before joining Tailscale
+        env:
+          AUTHENTICATED: ${{ inputs.authenticated }}
+        run: |
+          tools=(mobile-dev-inc/tap/maestro)
+          if [[ "$AUTHENTICATED" == true ]]; then
+            tools+=(socat)
+          fi
+          for attempt in 1 2 3; do
+            if brew install "${tools[@]}"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              exit 1
+            fi
+            sleep "$((attempt * 10))"
+          done
+      - uses: ./.github/actions/ios-smoke
+        timeout-minutes: 26
+        with:
+          app: ${{ env.APP_PATH }}
+          id: com.classifiedads.mobile.${{ inputs.app }}
       - name: Wait for the private backend
         if: inputs.authenticated
         timeout-minutes: 30
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          brew install socat
-          bash src/Mobiles/tests/maestro/wait-artifact.sh backend
+        run: bash src/Mobiles/tests/maestro/wait-job.sh backend
+      - name: Save macOS runner DNS settings
+        if: inputs.authenticated
+        run: python3 src/Mobiles/tests/maestro/runner_dns.py save
+      - uses: tailscale/github-action@v4
+        id: tailnet
+        if: inputs.authenticated
+        with:
+          args: --accept-dns=false
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:mobile-e2e
+          hostname: ios-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Restore macOS runner DNS for public endpoints
+        if: always() && inputs.authenticated && steps.tailnet.outcome != 'skipped'
+        run: python3 src/Mobiles/tests/maestro/runner_dns.py restore
       - name: Connect localhost to the Ubuntu runner
         if: inputs.authenticated
         run: bash src/Mobiles/tests/maestro/connect.sh
-      - uses: ./.github/actions/ios-smoke
-        with:
-          app: ${{ env.APP_PATH }}
-          id: com.classifiedads.mobile.${{ inputs.app }}
       - name: Prepare shared E2E account
         if: inputs.authenticated
         env:
@@ -179,19 +217,8 @@ jobs:
       - name: Run authenticated Maestro feature tests
         if: inputs.authenticated
         run: bash src/Mobiles/tests/maestro/authenticated.sh
-      - name: Assemble offline screenshot gallery
-        if: always() && inputs.screenshots != 'none'
-        id: gallery
-        run: python3 src/Mobiles/tests/maestro/gallery.py
-      - name: Upload iOS screenshots
-        if: always() && steps.gallery.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ inputs.app }}-ios-screenshots
-          path: ${{ runner.temp }}/ios-gallery/
-          retention-days: 14
-          if-no-files-found: error
       - name: Remove test simulator and local port forwards
+        timeout-minutes: 2
         if: always()
         run: |
           if [[ -n "${SIMULATOR_UDID:-}" ]]; then
@@ -202,13 +229,26 @@ jobs:
               kill "$pid" || true
             done < "$RUNNER_TEMP/forward.pids"
           fi
-      - name: Write completion marker
-        if: always() && inputs.authenticated
-        run: echo "${{ job.status }}" > "$RUNNER_TEMP/finished.txt"
-      - name: Signal completion even after a test failure
-        if: always() && inputs.authenticated
-        uses: actions/upload-artifact@v4
+      - name: Disconnect the simulator from Tailscale before uploading artifacts
+        timeout-minutes: 1
+        if: always() && steps.tailnet.outcome == 'success'
+        run: sudo tailscale down
+      - name: Assemble offline screenshot gallery
+        timeout-minutes: 2
+        if: always() && inputs.screenshots != 'none'
+        id: gallery
+        run: python3 src/Mobiles/tests/maestro/gallery.py
+      - name: Upload iOS screenshots
+        id: screenshots
+        timeout-minutes: 3
+        if: always() && steps.gallery.outputs.ready == 'true'
+        uses: ./.github/actions/upload-ios-artifact
         with:
-          name: finished-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/finished.txt
-          retention-days: 1
+          name: ${{ inputs.app }}-ios-screenshots
+          path: ${{ runner.temp }}/ios-gallery/
+          retention-days: 14
+      - name: Link screenshot gallery in run summary
+        if: always() && steps.screenshots.outputs.artifact-url != ''
+        env:
+          GALLERY_URL: ${{ steps.screenshots.outputs.artifact-url }}
+        run: echo "[Download the $APP screenshot gallery]($GALLERY_URL)" >> "$GITHUB_STEP_SUMMARY"

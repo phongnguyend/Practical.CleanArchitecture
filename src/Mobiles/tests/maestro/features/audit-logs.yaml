@@ -1,15 +1,24 @@
 appId: ${MAESTRO_APP_ID}
+name: audit-logs
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
+- runFlow: ../shared/restart.yaml
 - runFlow:
     file: ../shared/section.yaml
     env:
       SECTION: "(?i)Audit logs"
-- tapOn: "Refresh"
+- tapOn:
+    text: "Refresh"
+    retryTapIfNoChange: false
+    label: "Audit: refresh list"
 - extendedWaitUntil:
     visible:
       text: "Refresh"
       enabled: true
     timeout: 30000
+    label: "Audit: finish refresh"
+- assertNotVisible: ".*(Session expired|Network error|Request failed|Connection failure).*"
 - runFlow:
     when:
       visible: "View event details"
@@ -25,19 +34,56 @@ appId: ${MAESTRO_APP_ID}
           direction: UP
       - tapOn: "Hide event details"
       - assertNotVisible: "Hide event details"
-- scrollUntilVisible:
-    element: ".*Page 1.*"
-    direction: DOWN
-- assertVisible:
-    text: "Previous"
-    enabled: false
-- assertVisible: "Next"
+# Empty results already fit on screen. A WebView may expose the page
+# summary as several text nodes and the button labels as enabled children.
+- runFlow:
+    when:
+      visible: "No audit logs found[.]"
+    commands:
+      - runFlow: ../shared/empty-audit-page.yaml
+      - runFlow:
+          when:
+            visible:
+              text: "Previous"
+              enabled: true
+          commands:
+            - tapOn:
+                text: "Previous"
+                retryTapIfNoChange: false
+                label: "Pagination: check empty Previous"
+      - runFlow:
+          when:
+            visible:
+              text: "Next"
+              enabled: true
+          commands:
+            - tapOn:
+                text: "Next"
+                retryTapIfNoChange: false
+                label: "Pagination: check empty Next"
+      - waitForAnimationToEnd
+      - runFlow: ../shared/empty-audit-page.yaml
+- runFlow:
+    when:
+      notVisible: "No audit logs found[.]"
+    commands:
+      - scrollUntilVisible:
+          element: '(?s).*Page\s*1\b.*'
+          label: "Pagination: find first page"
+      - assertVisible:
+          text: "Previous"
+          enabled: false
+          label: "Pagination: verify first boundary"
+      - assertVisible:
+          text: "Next"
+          label: "Pagination: verify next"
 - runFlow:
     file: ../shared/capture.yaml
     env:
       SHOT: "02-pagination"
 - runFlow:
     when:
+      notVisible: "No audit logs found[.]"
       visible:
         text: "Next"
         enabled: true

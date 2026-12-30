@@ -7,3 +7,6 @@ appId: ${MAESTRO_APP_ID}
     visible: ".*Your workspace, anywhere[.].*"
     timeout: 60000
 - assertVisible: "(?i).*sign in.*"
+- assertNotVisible:
+    text: "(?is).*(required entitlement|getValueWithKeyAsync).*"
+    label: "Verify iOS Keychain access (rebuild unsigned simulator archives)"

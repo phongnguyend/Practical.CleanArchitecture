@@ -1,8 +1,21 @@
 appId: ${MAESTRO_APP_ID}
+name: diagnostics
+onFlowComplete:
+  - runFlow: ../shared/finish.yaml
 ---
-- tapOn: "Admin"
-- tapOn: "Diagnostics"
-- assertVisible: "Notification refresh"
+- runFlow: ../shared/restart.yaml
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Navigation: open Admin"
+    env:
+      ACTION: "Admin"
+      DESTINATION: "Playgrounds"
+- runFlow:
+    file: ../shared/navigate.yaml
+    label: "Navigation: open Diagnostics"
+    env:
+      ACTION: "Diagnostics"
+      DESTINATION: "Notification refresh"
 - assertVisible: "Last refresh status"
 - extendedWaitUntil:
     visible: ".*Refreshed.*"
@@ -14,6 +27,10 @@ appId: ${MAESTRO_APP_ID}
 - extendedWaitUntil:
     visible: "Connected"
     timeout: 30000
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "01-overview"
 - scrollUntilVisible:
     element: "Authentication"
 - scrollUntilVisible:
@@ -22,11 +39,20 @@ appId: ${MAESTRO_APP_ID}
     element: "Access token expires"
 - scrollUntilVisible:
     element: "Refresh token status"
-- scrollUntilVisible:
-    element: "Reauthenticate"
-- scrollUntilVisible:
-    element: "Back to Admin"
-    direction: UP
-- tapOn: "Back to Admin"
-- assertVisible: "Playgrounds"
+    label: "Diagnostics: check refresh token status"
+- runFlow:
+    file: ../shared/reveal-bottom.yaml
+    label: "Diagnostics: verify reauthentication"
+    env:
+      ELEMENT: "Reauthenticate"
+- runFlow:
+    file: ../shared/capture.yaml
+    env:
+      SHOT: "02-authentication"
+- runFlow:
+    file: ../shared/back-to-menu.yaml
+    label: "Diagnostics: return to Admin"
+    env:
+      ACTION: "Back to Admin"
+      DESTINATION: "Playgrounds"
 - runFlow: ../shared/home.yaml

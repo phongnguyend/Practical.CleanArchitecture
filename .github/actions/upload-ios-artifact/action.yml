@@ -1,0 +1,61 @@
+name: Upload iOS E2E artifact
+description: Retry an interrupted upload after checking GitHub artifact DNS on the runner
+inputs:
+  name:
+    description: Artifact name
+    required: true
+  path:
+    description: Directory to upload
+    required: true
+  retention-days:
+    description: Days to retain the archive
+    required: true
+outputs:
+  artifact-url:
+    description: Download URL for the uploaded archive
+    value: ${{ steps.retry.outputs.artifact-url || steps.upload.outputs.artifact-url }}
+runs:
+  using: composite
+  steps:
+    - name: Upload ${{ inputs.name }}
+      id: upload
+      continue-on-error: true
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+    - name: Check artifact service DNS before retrying
+      if: steps.upload.outcome == 'failure'
+      uses: actions/github-script@v8
+      with:
+        script: |
+          const { lookup } = require('node:dns').promises;
+          const { setTimeout: delay } = require('node:timers/promises');
+          const url = process.env.ACTIONS_RESULTS_URL;
+          if (!url) {
+            core.warning('Artifact endpoint unavailable for DNS check. Retrying in 10 seconds.');
+            await delay(10000);
+            return;
+          }
+          const host = new URL(url).hostname;
+          for (const seconds of [5, 10, 20]) {
+            await delay(seconds * 1000);
+            try {
+              await lookup(host);
+              core.info(`Resolved ${host} on ${process.platform}. Retrying the upload.`);
+              return;
+            } catch (error) {
+              core.warning(`DNS lookup failed for ${host} on ${process.platform}: ${error.code}`);
+            }
+          }
+    - name: Retry upload of ${{ inputs.name }}
+      id: retry
+      if: steps.upload.outcome == 'failure'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error

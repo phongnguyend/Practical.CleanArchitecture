@@ -10,13 +10,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v4
-      with:
-        distribution: temurin
-        java-version: '17'
-    - name: Install Maestro CLI
-      shell: bash
-      run: brew install mobile-dev-inc/tap/maestro
     - name: Launch on iPhone and verify sign-in screen
       shell: bash
       env:

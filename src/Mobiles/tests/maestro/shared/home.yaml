@@ -1,5 +1,9 @@
 appId: ${MAESTRO_APP_ID}
 ---
-- tapOn: "Home"
-- assertVisible: ".*Welcome to Classified Ads.*"
+- runFlow:
+    file: navigate.yaml
+    label: "Navigation: open Home"
+    env:
+      ACTION: "Home"
+      DESTINATION: ".*Welcome to Classified Ads.*"
 - assertVisible: ".*Practical[.]CleanArchitecture.*"

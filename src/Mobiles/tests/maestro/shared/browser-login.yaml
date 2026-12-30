@@ -1,0 +1,143 @@
+appId: ${MAESTRO_APP_ID}
+env:
+  LOGIN_FORM: "(?i:Username|Remember me|Forgot password[?]|Continue with your Classified Ads account[.])"
+  SERVER_TIMEOUT: "(?is:.*server stopped responding.*)"
+  LOCALHOST_PROMPT: '(?is).*wants to use\s+["\u201c]localhost["\u201d]\s+to sign in.*'
+---
+# The iOS alert title can be visible to XCTest before its buttons are exposed.
+- extendedWaitUntil:
+    visible: "${LOCALHOST_PROMPT}|Continue|${LOGIN_FORM}|${SERVER_TIMEOUT}"
+    timeout: 180000
+    label: "OIDC: wait for browser"
+- runFlow:
+    when:
+      visible: "${LOCALHOST_PROMPT}|Continue"
+    commands:
+      - runFlow:
+          when:
+            true: ${typeof MAESTRO_CAPTURE_LOGIN !== 'undefined' && MAESTRO_CAPTURE_LOGIN === 'true'}
+          commands:
+            - takeScreenshot: "auth-01-browser-prompt"
+      - tapOn:
+          text: "Continue"
+          retryTapIfNoChange: false
+          optional: true
+          label: "OIDC: tap Continue"
+      - waitForAnimationToEnd:
+          timeout: 5000
+      # The portrait CI iPhone places Continue on the right. Never tap by
+      # position on an unrelated permission alert or on the login form.
+      - runFlow:
+          when:
+            visible: "${LOCALHOST_PROMPT}"
+            notVisible: "Username"
+          commands:
+            - tapOn:
+                point: "67%,57%"
+                label: "OIDC: retry localhost Continue"
+      - extendedWaitUntil:
+          notVisible: "${LOCALHOST_PROMPT}"
+          timeout: 45000
+          label: "OIDC: verify localhost prompt closed"
+- extendedWaitUntil:
+    visible: "${LOGIN_FORM}|${SERVER_TIMEOUT}"
+    timeout: 180000
+    label: "OIDC: wait for OpenIddict"
+# Only reload a failed initial GET. Never replay a credential submission.
+- runFlow:
+    when:
+      visible: "${SERVER_TIMEOUT}"
+      notVisible: "Username"
+    commands:
+      - tapOn:
+          text: "(?i)Reload( Page)?"
+          label: "OIDC: reload stalled Safari page"
+      - extendedWaitUntil:
+          visible: "Username"
+          timeout: 180000
+          label: "OIDC: wait for reloaded form"
+# Safari can expose the first field while the browser sheet is still blank.
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 90000
+    label: "OIDC: wait for password field"
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Username"
+    timeout: 60000
+    label: "OIDC: verify login form"
+# Never re-enter credentials into a partially filled or rejected sign-in.
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_RESUME_BROWSER !== 'undefined' && MAESTRO_RESUME_BROWSER === 'true'}
+    commands:
+      - assertNotVisible:
+          text: "${MAESTRO_USERNAME_PATTERN}"
+          label: "OIDC: verify empty username before resuming"
+      - assertNotVisible: "(?is).*invalid username or password.*"
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_CAPTURE_LOGIN !== 'undefined' && MAESTRO_CAPTURE_LOGIN === 'true'}
+    commands:
+      - takeScreenshot: "auth-02-login-form"
+- runFlow:
+    file: login-field.yaml
+    env:
+      FIELD: Username
+    label: "OIDC: enter username"
+- inputText: ${MAESTRO_USERNAME}
+- extendedWaitUntil:
+    visible: "${MAESTRO_USERNAME_PATTERN}"
+    timeout: 30000
+    label: "OIDC: verify username entry"
+# Tap non-interactive text to blur the field. On Safari hideKeyboard can
+# leave the keyboard open or press Return and submit the form.
+- tapOn:
+    text: "Continue with your Classified Ads account[.]"
+    label: "OIDC: dismiss username keyboard"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_CAPTURE_LOGIN !== 'undefined' && MAESTRO_CAPTURE_LOGIN === 'true'}
+    commands:
+      - takeScreenshot: "auth-02-username"
+- runFlow:
+    file: login-field.yaml
+    env:
+      FIELD: Password
+    label: "OIDC: enter password"
+- inputText: ${MAESTRO_PASSWORD}
+- tapOn:
+    text: "Continue with your Classified Ads account[.]"
+    optional: true
+    label: "OIDC: dismiss password keyboard"
+- waitForAnimationToEnd:
+    timeout: 5000
+# The reveal button changes to "Hide password" when the password is visible.
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_CAPTURE_LOGIN !== 'undefined' && MAESTRO_CAPTURE_LOGIN === 'true'}
+      visible: "(?i)Show( password)?"
+    commands:
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "${MAESTRO_USERNAME_PATTERN}"
+            notVisible: "(?i)Hide( password)?"
+          commands:
+            - takeScreenshot: "auth-03-filled-login"
+# A keyboard action can already have completed the browser handoff.
+- runFlow:
+    when:
+      visible: "Login"
+      notVisible: ".*Welcome to Classified Ads.*"
+    commands:
+      - tapOn:
+          text: "Login"
+          enabled: true
+          label: "OIDC: submit login"
+- runFlow:
+    file: login-response.yaml
+    label: "OIDC: wait for login response"

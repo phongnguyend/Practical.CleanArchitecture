@@ -52,10 +52,10 @@ For a local self-signed HTTPS server, export its **public certificate only** and
 npm run build
 npx cap sync ios
 npx cap open ios
-# Unsigned simulator build:
+# Ad hoc simulator build:
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath build/ios CODE_SIGN_IDENTITY="-" build
 ```
 
 Bundle ID: `com.classifiedads.mobile.capacitor`. Install the localhost development certificate in the simulator when using the local HTTPS backend. Device distribution requires normal Apple signing/provisioning. Swift Package Manager dependencies are synchronized by Capacitor.
@@ -91,7 +91,7 @@ CI secrets: `FIREBASE_CAPACITOR_ANDROID_CONFIG_BASE64` and `FIREBASE_CAPACITOR_I
 
 ## CI
 
-[Build Mobile Capacitor](../../../.github/workflows/build-mobile-capacitor.yml) has independent Android (Ubuntu) and iOS (macOS) jobs. Android runs lint, typecheck, unit and isolated mobile browser tests before building a bundled debug APK. iOS builds an unsigned simulator app. Artifacts are retained for 14 days. Authenticated Android device tests run separately because they require the backend and an interactive sign-in session.
+[Build Mobile Capacitor](../../../.github/workflows/build-mobile-capacitor.yml) has independent Android (Ubuntu) and iOS (macOS) jobs. Android runs lint, typecheck, unit and isolated mobile browser tests before building a bundled debug APK. iOS builds an ad hoc signed simulator app. Artifacts are retained for 14 days. Authenticated Android device tests run separately because they require the backend and an interactive sign-in session.
 
 ## Verification
 

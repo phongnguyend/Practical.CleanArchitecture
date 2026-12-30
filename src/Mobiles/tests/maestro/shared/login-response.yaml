@@ -1,0 +1,36 @@
+appId: ${MAESTRO_APP_ID}
+---
+# Safe to run again after a slow browser handoff. Never relaunch or submit credentials here.
+- repeat:
+    times: 2
+    while:
+      notVisible: ".*Welcome to Classified Ads.*"
+    commands:
+      - extendedWaitUntil:
+          visible: "(?is).*(Welcome to Classified Ads|Invalid username or password|Save (this )?password|Sign-in was cancelled|Two-factor authentication).*|Open|Not Now|Don.t Save"
+          timeout: 120000
+          label: "OIDC: wait for iOS callback or Home"
+      - assertNotVisible:
+          text: "(?is).*Invalid username or password.*"
+          label: "OIDC: verify credentials accepted"
+      - runFlow:
+          when:
+            visible: "(?i)Not Now|Don.t Save"
+          commands:
+            - tapOn:
+                text: "(?i)Not Now|Don.t Save"
+                label: "OIDC: dismiss password prompt"
+      - runFlow:
+          when:
+            visible: "Open"
+          commands:
+            - tapOn:
+                text: "Open"
+                label: "OIDC: open callback"
+- extendedWaitUntil:
+    visible: ".*Welcome to Classified Ads.*"
+    timeout: 60000
+    label: "OIDC: verify return to Home"
+- assertVisible:
+    text: "Open menu|Menu"
+    label: "OIDC: verify signed-in navigation"
