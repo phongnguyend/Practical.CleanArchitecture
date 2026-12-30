@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "capacitor": "Capacitor"}
+APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "swift": "Swift", "capacitor": "Capacitor"}
 DIAGNOSTIC_CAPTURES = ("01-overview", "02-authentication")
 AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled-login")
 
@@ -16,7 +16,7 @@ def captures(temp, mode):
     features = {path.stem for path in (ROOT / "features").glob("*.yaml")}
     if mode in ("all", "failures"):
         for image in sorted((temp / "ios-screens/failures").glob("*.png")):
-            if image.stem in features or image.stem in {"startup", "startup-retry"}:
+            if image.stem in features or image.stem in {"startup", "startup-retry", "suite-end"}:
                 yield "failures", image.stem, image
         auth = temp / "ios-screens/authentication"
         if mode == "all" or (auth / "failed").is_file():

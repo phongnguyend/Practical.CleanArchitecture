@@ -1,0 +1,6 @@
+App/Info.plist
+build/
+*.xcodeproj/
+sentry.config.json
+App/GoogleService-Info.plist
+App/push.json

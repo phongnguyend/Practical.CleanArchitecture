@@ -1,0 +1,91 @@
+name: Build Mobile - Swift
+
+on:
+  push:
+    paths:
+      - "src/Mobiles/Swift/**"
+      - "src/Mobiles/tools/prepare_firebase.py"
+      - "src/Mobiles/tools/prepare_sentry.py"
+      - "src/Mobiles/tools/test_prepare_sentry.py"
+      - ".github/workflows/build-mobile-swift.yml"
+  pull_request:
+    paths:
+      - "src/Mobiles/Swift/**"
+      - "src/Mobiles/tools/prepare_firebase.py"
+      - "src/Mobiles/tools/prepare_sentry.py"
+      - "src/Mobiles/tools/test_prepare_sentry.py"
+      - ".github/workflows/build-mobile-swift.yml"
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      FIREBASE_SWIFT_IOS_CONFIG_BASE64:
+        required: false
+      SENTRY_SWIFT_DSN:
+        required: false
+      SENTRY_AUTH_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SENTRY_DSN: ${{ secrets.SENTRY_SWIFT_DSN }}
+  SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+  SENTRY_PROJECT: ${{ vars.SENTRY_SWIFT_PROJECT }}
+  SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT || 'ci' }}
+  SENTRY_RELEASE: mobile-swift@${{ github.sha }}
+  SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+  SENTRY_DISABLE_AUTO_UPLOAD: ${{ (secrets.SENTRY_AUTH_TOKEN == '' || vars.SENTRY_ORG == '' || vars.SENTRY_SWIFT_PROJECT == '') && 'true' || 'false' }}
+
+jobs:
+  ios:
+    name: Swift iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+        working-directory: src/Mobiles/Swift
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare optional Sentry configuration
+        run: python3 ../tools/prepare_sentry.py --app Swift
+      - name: Prepare optional Firebase configuration
+        env:
+          MOBILE_PUSH_ENABLED: ${{ vars.MOBILE_PUSH_ENABLED || 'false' }}
+          FIREBASE_CONFIG_BASE64: ${{ secrets.FIREBASE_SWIFT_IOS_CONFIG_BASE64 }}
+        run: python3 ../tools/prepare_firebase.py --app Swift --platform ios
+      - name: Generate Xcode project and test
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          phones = [p for runtime, group in devices.items() if "iOS-" in runtime
+                    for p in group if p["name"].startswith("iPhone")]
+          print(next((p for p in phones if p["name"] == "iPhone 17"), phones[0])["udid"])')
+          xcodebuild test -scheme ClassifiedAds -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -parallel-testing-enabled NO
+      - name: Build and package signed simulator app
+        run: |
+          xcodebuild build -scheme ClassifiedAds -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          output=build/Build/Products/Release-iphonesimulator
+          codesign --verify "$output/ClassifiedAds.app"
+          tar -czf swift-ios-simulator.tar.gz -C "$output" ClassifiedAds.app
+      - name: Upload Sentry debug symbols
+        if: env.SENTRY_DISABLE_AUTO_UPLOAD == 'false'
+        run: npx --yes @sentry/cli@3.8.2 debug-files upload build/Build/Products/Release-iphonesimulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swift-ios-simulator
+          path: src/Mobiles/Swift/swift-ios-simulator.tar.gz
+          if-no-files-found: error
+          retention-days: 14

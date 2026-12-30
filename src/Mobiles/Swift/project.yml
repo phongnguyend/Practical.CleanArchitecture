@@ -1,0 +1,70 @@
+name: ClassifiedAds
+options:
+  bundleIdPrefix: com.classifiedads.mobile
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  AppAuth:
+    url: https://github.com/openid/AppAuth-iOS.git
+    from: 2.0.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    from: 13.0.0
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa.git
+    from: 8.50.0
+settings:
+  SWIFT_VERSION: "5.0"
+  TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  ClassifiedAds:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: sentry.config.json
+        optional: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.classifiedads.mobile.swift
+      "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": App/Swift.entitlements
+      OTHER_LDFLAGS: "$(inherited) -ObjC"
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Classified Ads Swift
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [classifiedads.swift]
+        UILaunchScreen: {}
+        FirebaseMessagingAutoInitEnabled: false
+        NSFaceIDUsageDescription: Unlock your Classified Ads workspace.
+        NSContactsUsageDescription: Browse and edit contacts in the Contacts playground.
+        NSCalendarsFullAccessUsageDescription: Read and manage events in the Calendar playground.
+        NSCalendarsUsageDescription: Read and manage events in the Calendar playground.
+        NSCameraUsageDescription: Take pictures, record video and scan QR codes.
+        NSMicrophoneUsageDescription: Record audio and video in Media.
+        NSLocationWhenInUseUsageDescription: Show your position on the map.
+    dependencies:
+      - package: AppAuth
+      - package: Firebase
+        product: FirebaseCrashlytics
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: Sentry
+  ClassifiedAdsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: ClassifiedAds
+schemes:
+  ClassifiedAds:
+    build:
+      targets:
+        ClassifiedAds: all
+    test:
+      targets: [ClassifiedAdsTests]

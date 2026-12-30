@@ -11,7 +11,7 @@ const context = {
   sha: 'current',
 };
 
-function select(choice, runs) {
+function select(choice, runs, app = 'flutter') {
   const actions = {
     listArtifactsForRepo: 'repo',
     listWorkflowRunArtifacts: 'run',
@@ -30,7 +30,7 @@ function select(choice, runs) {
   const github = {
     rest: { actions },
     paginate: async (list, query) => {
-      assert.equal(query.name, 'flutter-ios-simulator');
+      assert.equal(query.name, app + '-ios-simulator');
       assert.equal(list, query.run_id ? 'run' : 'repo');
       return Object.entries(runs)
         .filter(([id]) => !query.run_id || id === query.run_id)
@@ -43,7 +43,7 @@ function select(choice, runs) {
         }));
     },
   };
-  return selectBuild(github, context, 'flutter', choice);
+  return selectBuild(github, context, app, choice);
 }
 
 test('latest chooses the newest available successful same-branch build', async () => {
@@ -78,4 +78,12 @@ test('new requires the artifact from this run', async () => {
 test('rejects unknown modes or missing artifacts before starting the backend', async () => {
   await assert.rejects(select('latest', {}), /No usable/);
   await assert.rejects(select('invalid', {}), /numeric workflow run ID/);
+});
+
+test('Swift chooses its signed simulator build and excludes other app workflows', async () => {
+  const build = await select('latest', {
+    1: { run: { path: '.github/workflows/build-mobile-swift.yml' } },
+    2: {},
+  }, 'swift');
+  assert.equal(build.id, 1);
 });

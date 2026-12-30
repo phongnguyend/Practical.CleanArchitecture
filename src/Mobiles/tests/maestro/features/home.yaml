@@ -3,7 +3,7 @@ name: home
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
-- runFlow: ../shared/restart.yaml
+- runFlow: ../shared/start.yaml
 - assertVisible: ".*Welcome to Classified Ads.*"
 - runFlow:
     file: ../shared/capture.yaml

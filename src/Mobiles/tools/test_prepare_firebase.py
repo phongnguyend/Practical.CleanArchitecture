@@ -54,6 +54,8 @@ class FirebaseConfigurationTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         prepare(app, platform, root=root, mobile_push=True)
                     self.assertTrue(prepare(app, platform, root=root, mobile_push=True, encoded=base64.b64encode(config(platform, identifier))))
+                    if app == "Swift":
+                        self.assertEqual(json.loads((root / "Swift/App/push.json").read_text()), {"enabled": True})
                     if app == "Flutter":
                         self.assertTrue(json.loads((root / app / "firebase-defines.json").read_text())["PUSH_NOTIFICATIONS_ENABLED"])
 

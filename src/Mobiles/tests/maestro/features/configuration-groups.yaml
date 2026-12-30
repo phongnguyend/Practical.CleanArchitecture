@@ -3,7 +3,7 @@ name: configuration-groups
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
-- runFlow: ../shared/restart.yaml
+- runFlow: ../shared/start.yaml
 - runFlow:
     file: ../shared/section.yaml
     env:

@@ -70,7 +70,7 @@ public static class MobilePushEndpoints
         {
             return Results.Forbid();
         }
-        var apps = new[] { "Kotlin", "Flutter", "ReactNative", "MAUI", "Capacitor" };
+        var apps = new[] { "Kotlin", "Flutter", "ReactNative", "MAUI", "Capacitor", "Swift" };
         if (!apps.Contains(request.App, StringComparer.Ordinal) || (request.Platform != "android" && request.Platform != "ios")
             || string.IsNullOrWhiteSpace(request.Token) || request.Token.Length > 2048 || request.Token.Any(char.IsWhiteSpace))
         {

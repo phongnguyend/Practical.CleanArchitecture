@@ -1,10 +1,10 @@
 # Firebase Crashlytics
 
-Crashlytics is optional in Flutter, Kotlin, React Native, MAUI, and Capacitor. Without configuration, the apps continue using the existing API and Identity Server and do not initialize reporting. Firebase Auth and Analytics are not required or installed by this integration.
+Crashlytics is optional in Flutter, Kotlin, React Native, MAUI, Swift, and Capacitor. Without configuration, the apps continue using the existing API and Identity Server and do not initialize reporting. Firebase Auth and Analytics are not required or installed by this integration.
 
 ## Create the Firebase apps
 
-Create a Firebase project and open **Crashlytics** in the console. Register these nine apps in Project settings. Separate development and production Firebase projects are recommended. Use the identifiers exactly, including case.
+Create a Firebase project and open **Crashlytics** in the console. Register these ten apps in Project settings. Separate development and production Firebase projects are recommended. Use the identifiers exactly, including case.
 
 | App | Platform | Package / bundle identifier |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Create a Firebase project and open **Crashlytics** in the console. Register thes
 | Capacitor | iOS | `com.classifiedads.mobile.capacitor` |
 | MAUI | Android | `com.classifiedads.mobile.maui` |
 | MAUI | iOS | `com.classifiedads.mobile.maui` |
+| Swift | iOS | `com.classifiedads.mobile.swift` |
 
 Download each registration's `google-services.json` (Android) or `GoogleService-Info.plist` (iOS). These are client configuration files, not service-account credentials. Do not use service-account JSON here. Generated configuration is ignored by Git.
 
@@ -29,7 +30,7 @@ python src/Mobiles/tools/prepare_firebase.py --app ReactNative --platform ios --
 python src/Mobiles/tools/prepare_firebase.py --app MAUI --platform ios --config C:/Downloads/maui-GoogleService-Info.plist --require-config
 ```
 
-Repeat with the other registered platforms. Supported app names are `Flutter`, `Kotlin`, `ReactNative`, `MAUI`, and `Capacitor`; Kotlin supports Android only. Wrong app IDs, invalid files, and missing required values fail validation. No configuration contents are printed.
+Repeat with the other registered platforms. Supported app names are `Flutter`, `Kotlin`, `ReactNative`, `MAUI`, `Swift` and `Capacitor`. Kotlin supports Android only. Swift supports iOS only. Wrong app IDs, invalid files, and missing required values fail validation. No configuration contents are printed.
 
 | App | Android destination | iOS destination |
 | --- | --- | --- |
@@ -37,6 +38,7 @@ Repeat with the other registered platforms. Supported app names are `Flutter`, `
 | Flutter | `Flutter/android/app/google-services.json` | `Flutter/ios/Runner/GoogleService-Info.plist` |
 | React Native | `ReactNative/google-services.json` | `ReactNative/GoogleService-Info.plist` |
 | Capacitor | `Capacitor/android/app/google-services.json` | `Capacitor/ios/App/App/GoogleService-Info.plist` |
+| Swift | iOS only | `Swift/App/GoogleService-Info.plist` |
 | MAUI | `MAUI/App/google-services.json` | `MAUI/App/GoogleService-Info.plist` |
 
 Paths in this table are relative to `src/Mobiles`. For Flutter, the script also writes `Flutter/firebase-defines.json` with options for the **selected platform**. Run it again when switching between Android and iOS. Flutter initializes Firebase with these explicit options; its plist is retained for symbol uploads, rather than requiring an absent plist in every Xcode build.
@@ -128,6 +130,10 @@ Configuration preparation is tested with `python -m unittest discover -s src/Mob
 
 References: [Android setup](https://firebase.google.com/docs/crashlytics/android/get-started), [Flutter setup](https://firebase.google.com/docs/crashlytics/flutter/get-started), [React Native Firebase](https://rnfirebase.io/crashlytics/usage), [MAUI binding](https://github.com/TobiasBuchholz/Plugin.Firebase/blob/master/docs/crashlytics.md).
 
+## Swift
+
+Register the iOS app and configure `FIREBASE_SWIFT_IOS_CONFIG_BASE64` with its client plist. The preparation tool generates `Swift/App/push.json` for this build. See [Swift setup](Swift/README.md) for simulator tests and device signing.
+
 ## Capacitor
 
 See [Capacitor Crashlytics setup](Capacitor/README.md#firebase-crashlytics). Run the preparation script with `--app Capacitor`, then rebuild and `npx cap sync`. Use CI secrets `FIREBASE_CAPACITOR_ANDROID_CONFIG_BASE64` and `FIREBASE_CAPACITOR_IOS_CONFIG_BASE64`. Native plugin inclusion depends on each platform configuration file; omit those files for UI test builds. JavaScript reports contain sanitized categories; native crashes use the native SDK. iOS Release device builds upload dSYMs through the Swift Package Manager Crashlytics run script.
@@ -161,6 +167,7 @@ For mobile builds, supply the existing app-specific Firebase configuration files
 - Flutter: `PUSH_NOTIFICATIONS_ENABLED` in the generated `firebase-defines.json`.
 - React Native: generated `push.config.json` or `PUSH_NOTIFICATIONS_ENABLED=true`; rebuild the development client.
 - MAUI: `-p:EnableMobilePush=true`.
+- Swift uses the generated `push.json`. Regenerate the Xcode project after preparation.
 - Capacitor: `VITE_PUSH_NOTIFICATIONS_ENABLED=true`; rebuild and sync native projects.
 
 For iOS, enable Push Notifications on each App ID and upload its APNs key to Firebase. Signed device builds and matching entitlements are required for real-device verification. Never put the APNs private key in the app. Android 13+ and iOS request notification permission only when the user chooses **Enable notifications**.

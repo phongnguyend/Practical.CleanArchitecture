@@ -19,6 +19,10 @@ on:
         description: MAUI
         type: boolean
         default: true
+      swift:
+        description: Swift
+        type: boolean
+        default: true
       build-run:
         description: "Simulator builds on this branch: latest to reuse or new to rebuild"
         type: choice
@@ -55,6 +59,7 @@ jobs:
               reactnative: 'React Native',
               capacitor: 'Capacitor',
               maui: 'MAUI',
+              swift: 'Swift',
             };
             const selected = Object.entries(apps).filter(([app]) => options[app]);
             if (selected.length === 0) {

@@ -21,9 +21,9 @@ class FeatureReportTests(unittest.TestCase):
             for name in feature_report.FEATURES
         }
 
-    def run_report(self, mode="failures"):
+    def run_report(self, mode="failures", **options):
         ET.ElementTree(self.results).write(self.temp / "features.xml", encoding="utf-8")
-        return feature_report.report(self.temp, self.summary, mode)
+        return feature_report.report(self.temp, self.summary, mode, **options)
 
     def fail_feature(self, name):
         self.cases[name].set("status", "ERROR")
@@ -67,6 +67,50 @@ class FeatureReportTests(unittest.TestCase):
         self.assertIn("- ✅ Passed audit-logs (1m 8s)", self.summary.getvalue())
         self.assertIn("- ❌ Failed roles (516ms)", self.summary.getvalue())
         self.assertIn("::error::❌ Failed features/roles.yaml (516ms)", self.log.getvalue())
+
+    @patch("feature_report.capture")
+    def test_launch_failures_without_traces_report_safe_steps_and_one_simulator_capture(self, capture):
+        lines = []
+        for name, case in self.cases.items():
+            lines.extend([
+                f"Running flow {name}",
+                "[ INFO] Navigation: restart app RUNNING",
+                "private label RUNNING",
+                f"[Failed] {name} (5s) (private data)",
+            ])
+            case.set("status", "ERROR")
+            ET.SubElement(case, "failure", message="private (domain=NSPOSIXErrorDomain, code=3): private")
+        steps = feature_report.progress(lines)
+        self.assertFalse(self.run_report(last_steps=steps, simulator="phone"))
+        self.assertEqual(self.summary.getvalue().count("last logged step Navigation: restart app"), len(self.cases))
+        self.assertIn("Simulator did not return an app process", self.summary.getvalue())
+        self.assertNotIn("private", self.summary.getvalue() + self.log.getvalue())
+        capture.assert_called_once_with("phone", self.temp / "ios-screens/failures/suite-end.png")
+
+    @patch("feature_report.capture")
+    def test_missing_junit_still_captures_the_final_screen(self, capture):
+        self.assertFalse(feature_report.report(self.temp, self.summary, "all", simulator="phone"))
+        capture.assert_called_once_with("phone", self.temp / "ios-screens/failures/suite-end.png")
+
+    @patch("feature_report.capture")
+    def test_only_capture_suite_end_when_needed_and_enabled(self, capture):
+        self.assertTrue(self.run_report(simulator="phone"))
+        self.fail_feature("home")
+        self.assertFalse(self.run_report(simulator="phone"))
+        self.assertFalse(self.run_report("none", simulator="phone"))
+        capture.assert_not_called()
+
+    def test_last_step_does_not_carry_over_to_the_next_feature(self):
+        steps = feature_report.progress([
+            "Running flow roles", "Navigation: restart app RUNNING", "[Passed] roles (20s)",
+            "Running flow home", "[Failed] home (3s)",
+        ])
+        self.cases["home"].set("status", "ERROR")
+        ET.SubElement(self.cases["home"], "error").text = "java.net.SocketTimeoutException: private"
+        self.assertFalse(self.run_report(last_steps=steps))
+        self.assertNotIn("restart app", self.summary.getvalue())
+        self.assertIn("Maestro socket timed out", self.summary.getvalue())
+        self.assertNotIn("private", self.summary.getvalue() + self.log.getvalue())
 
     def test_all_features_must_run_once_and_succeed(self):
         self.assertTrue(self.run_report())

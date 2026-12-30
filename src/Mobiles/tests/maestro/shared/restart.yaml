@@ -1,11 +1,14 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Relaunch the installed app without clearing the signed-in account or Keychain.
-- launchApp:
-    stopApp: true
-    permissions:
-      all: deny
-    label: "Navigation: restart app"
+# Retry only the simulator launch. A lost session must still fail the Home check.
+- retry:
+    maxRetries: 1
+    commands:
+      - launchApp:
+          stopApp: true
+          permissions:
+            all: deny
+          label: "Navigation: restart app"
 - extendedWaitUntil:
     visible: ".*Welcome to Classified Ads.*"
     timeout: 45000

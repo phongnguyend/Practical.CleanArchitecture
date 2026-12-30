@@ -52,6 +52,13 @@ class GalleryTests(unittest.TestCase):
             ("failures", "diagnostics"), ("failures", "products"),
         ])
 
+    def test_suite_end_fallback_uses_the_failure_gallery(self):
+        image = self.temp / "ios-screens/failures/suite-end.png"
+        image.write_bytes(b"fixture")
+        for mode in ("all", "failures"):
+            self.assertIn(("failures", "suite-end", image), list(gallery.captures(self.temp, mode)))
+        self.assertEqual(list(gallery.captures(self.temp, "none")), [])
+
     def test_login_checkpoint_modes_and_allowlist(self):
         auth = self.temp / "ios-screens/authentication"
         auth.mkdir()

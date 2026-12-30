@@ -1,11 +1,11 @@
 # iOS simulator tests with Maestro
 
-The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor and MAUI. Kotlin is Android-only. The Android UI Automator suite is unchanged.
+The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor, MAUI and Swift. Kotlin is Android-only. The Android UI Automator suite is unchanged.
 
 ## Run from Windows
 
 1. In GitHub Actions choose **E2E Mobile iOS - Multiple Apps** or an individual app's workflow. Open **Run workflow** and select a trusted branch.
-2. In **Multiple Apps**, check the apps you want to test. All four are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
+2. In **Multiple Apps**, check the apps you want to test. All five are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
 3. Choose `latest` to reuse each app's newest available simulator archive on the selected branch or `new` to rebuild the selected apps. Individual workflows also accept a numeric Actions run ID to pin a specific build. Allow two concurrent runners per app for authenticated tests.
 4. Choose **Capture iOS screenshots** and click **Run workflow**. Download the `<app>-ios-screenshots` artifact from each app's run summary, extract the entire ZIP, and open `index.html` in your browser. The gallery works offline. Select a thumbnail to enlarge it, use the arrow keys to browse, and press Escape to close. Select the caption to open the original PNG.
 
@@ -62,9 +62,9 @@ Use a dedicated test tailnet with no access to production or developer machines.
 
 ## Feature coverage
 
-The runner signs in once and runs the features together in one Maestro session. Each feature relaunches the app with its saved session and verifies Home before interacting. A failed feature can leave a keyboard or dialog open without blocking the remaining features. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
+The runner signs in once and runs the features in one Maestro session. Each feature reuses the signed-in Home screen when the footer is visible. If a previous feature left another screen, the menu or a confirmation open, the next feature restarts the app with its saved session. Home also tests session persistence across a restart, and Products restarts to clear its search. Maestro can retry a launch once. The session checks run outside that retry. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
 
-The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. A failed, skipped or missing result fails the job. Only named screenshots are published. The final screen of each failed feature is captured before the next launch, including Diagnostics.
+The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. If Maestro loses the command trace, the report shows the last logged step and identifies known simulator errors. A failed, skipped or missing result fails the job. Only named screenshots are published. When screenshots are enabled, the suite saves the final screen of each failed feature, including Diagnostics. If no failure images are available, it tries to capture the simulator once at the end as `suite-end.png`.
 
 | Area | Checks |
 | --- | --- |
