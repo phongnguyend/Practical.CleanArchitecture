@@ -17,10 +17,10 @@ struct ClassifiedAdsApp: App {
                     Button {
                         theme = (theme + 1) % 3
                     } label: {
-                        Image(systemName: ["circle.lefthalf.filled", "sun.max", "moon"][theme])
-                            .frame(width: 44, height: 44)
-                    }.accessibilityLabel("Change theme")
-                }.padding(.horizontal)
+                        Image(systemName: ["desktopcomputer", "sun.max", "moon"][theme])
+                    }.buttonStyle(WorkspaceButtonStyle(iconOnly: true))
+                        .accessibilityLabel("Change theme")
+                }.padding(.horizontal).padding(.vertical, 6)
                     .opacity(session.scrolling ? 0 : 1)
                     .allowsHitTesting(!session.scrolling)
                 Divider()
@@ -38,7 +38,7 @@ struct ClassifiedAdsApp: App {
                             session.login()
                         } label: {
                             Label("Sign in", systemImage: "arrow.up.right.square").frame(maxWidth: .infinity)
-                        }.buttonStyle(.borderedProminent).controlSize(.large).disabled(session.busy)
+                        }.buttonStyle(WorkspaceButtonStyle(prominent: true)).disabled(session.busy)
                         if session.busy {
                             ProgressView()
                         }
@@ -69,10 +69,35 @@ struct ClassifiedAdsApp: App {
     }
 }
 
+struct WorkspaceButtonStyle: ButtonStyle {
+    var iconOnly = false
+    var tile = false
+    var prominent = false
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: tile ? 16 : 10)
+        let danger = configuration.role == .destructive
+        let accent: Color = danger ? .red : .indigo
+        let tinted = tile || danger
+        let surface = tinted ? accent.opacity(0.09) : Color(uiColor: .secondarySystemGroupedBackground)
+        let border = tinted ? accent.opacity(0.28) : Color(uiColor: .separator)
+        return configuration.label
+            .font(iconOnly ? .body : .subheadline.weight(.semibold))
+            .foregroundStyle(prominent ? Color.white : (danger ? Color.red : Color.primary))
+            .multilineTextAlignment(.center)
+            .padding(iconOnly ? 0 : 10)
+            .frame(minWidth: 44, maxWidth: iconOnly ? 44 : .infinity, minHeight: tile ? 100 : (iconOnly ? 44 : 48))
+            .background(prominent ? accent : surface, in: shape)
+            .overlay(shape.strokeBorder(prominent ? Color.clear : border, lineWidth: 1))
+            .contentShape(shape)
+            .opacity(enabled ? (configuration.isPressed ? 0.65 : 1) : 0.45)
+    }
+}
+
 struct Workspace: View {
     @EnvironmentObject var session: Session
     @State var menu = false
-    @State var confirm = false
     @AppStorage("biometric") var biometric = false
 
     var body: some View {
@@ -91,7 +116,9 @@ struct Workspace: View {
                                 Text("Swift · " + context.date.formatted(date: .numeric, time: .standard)).foregroundStyle(.secondary)
                             }
                             Text("Developed by Phong Nguyen · @phongnguyend")
-                            Link("Practical.CleanArchitecture", destination: URL(string: "https://github.com/phongnguyend/Practical.CleanArchitecture")!)
+                            Link(destination: URL(string: "https://github.com/phongnguyend/Practical.CleanArchitecture")!) {
+                                Label("Practical.CleanArchitecture", systemImage: "arrow.up.right.square")
+                            }.buttonStyle(WorkspaceButtonStyle())
                             Divider()
                             Toggle("Biometric login", isOn: Binding(get: { biometric }, set: { on in
                                 if on {
@@ -135,7 +162,14 @@ struct Workspace: View {
                             Text(name).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
                         }.frame(maxWidth: .infinity).padding(.vertical, 10)
                             .foregroundStyle(session.section == name ? Color.indigo : .primary)
-                    }.accessibilityLabel(name)
+                    }
+                    .overlay(alignment: .top) {
+                        if session.section == name {
+                            Capsule().fill(Color.indigo).frame(height: 3).padding(.horizontal, 6)
+                        }
+                    }
+                    .accessibilityLabel(name)
+                    .accessibilityAddTraits(session.section == name ? .isSelected : [])
                 }
             }
             .opacity(session.scrolling ? 0 : 1)
@@ -144,40 +178,13 @@ struct Workspace: View {
         .accessibilityHidden(menu)
         .overlay {
             if menu {
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Menu").font(.title2.bold())
-                            Spacer()
-                            Button("Close menu", systemImage: "xmark") { menu = false }.labelStyle(.iconOnly)
-                        }
-                        ScrollView {
-                            ForEach(Resource.allCases.filter { $0 != .entries && session.permissions.contains($0.permission) }, id: \.self) { item in
-                                Button {
-                                    session.section = item.rawValue
-                                    menu = false
-                                } label: {
-                                    Label(item.rawValue, systemImage: item.icon).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
-                                }
-                            }
-                        }
-                        Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                            confirm = true
-                        }.buttonStyle(.bordered)
-                    }.padding().frame(maxWidth: 310).background(.background)
-                    Color.black.opacity(0.25).onTapGesture { menu = false }
-                }
-            }
-        }
-        .alert("Sign out?", isPresented: $confirm) {
-            Button("Cancel", role: .cancel) {}
-            Button("Confirm", role: .destructive) {
-                Task { await session.logout() }
+                WorkspaceMenu(isPresented: $menu)
             }
         }
         .overlay(alignment: .top) {
             if let toast = session.toast {
                 Text(toast).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .opacity(menu ? 0 : 1).allowsHitTesting(false)
                     .task(id: toast) {
                         try? await Task.sleep(for: .seconds(4))
                         if !Task.isCancelled {
@@ -196,5 +203,116 @@ struct Workspace: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .pushOpen)) { _ in session.openPush() }
         .onReceive(NotificationCenter.default.publisher(for: .pushToken)) { _ in session.syncPush() }
+    }
+}
+
+private struct WorkspaceMenu: View {
+    @EnvironmentObject private var session: Session
+    @Binding var isPresented: Bool
+    @State private var confirm = false
+    @State private var signingOut = false
+
+    private var destinations: [Resource] {
+        Resource.allCases.filter { $0 != .entries && session.permissions.contains($0.permission) }
+    }
+
+    var body: some View {
+        GeometryReader { bounds in
+            ZStack(alignment: .leading) {
+                Color.black.opacity(0.32)
+                    .ignoresSafeArea(edges: .bottom)
+                    .onTapGesture { isPresented = false }
+                    .accessibilityHidden(true)
+
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("Menu").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Button {
+                            isPresented = false
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.subheadline.bold())
+                                .frame(width: 32, height: 32)
+                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }.accessibilityLabel("Close menu")
+                    }
+                    .padding(.leading, 20)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 8)
+
+                    Divider()
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(destinations, id: \.self) { item in
+                                destination(item)
+                            }
+                        }.padding(12)
+                    }.scrollBounceBehavior(.basedOnSize)
+
+                    Divider()
+                    Button(role: .destructive) {
+                        confirm = true
+                    } label: {
+                        Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Color(uiColor: .systemRed))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.3))
+                            }
+                            .contentShape(Rectangle())
+                    }.padding(16)
+                }
+                .buttonStyle(.plain)
+                .frame(width: min(360, bounds.size.width * 0.86), height: bounds.size.height)
+                .background(Color(uiColor: .systemBackground).ignoresSafeArea(edges: .bottom))
+                .shadow(color: .black.opacity(0.08), radius: 12, x: 4)
+            }
+            .disabled(signingOut)
+            .accessibilityAction(.escape) { isPresented = false }
+        }
+        .alert("Sign out of Classified Ads?", isPresented: $confirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Confirm", role: .destructive) {
+                signingOut = true
+                Task { await session.logout() }
+            }
+        } message: {
+            Text("You will need to sign in again to access your workspace on this device.")
+        }
+    }
+
+    private func destination(_ item: Resource) -> some View {
+        let selected = session.section == item.rawValue
+        return Button {
+            session.section = item.rawValue
+            isPresented = false
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: item.icon)
+                    .frame(width: 24)
+                    .foregroundStyle(selected ? Color.indigo : .secondary)
+                Text(item.rawValue)
+                    .font(.body.weight(selected ? .semibold : .regular))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark").font(.caption.bold())
+                }
+            }
+            .foregroundStyle(selected ? Color.indigo : .primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            .background(selected ? Color.indigo.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(item.rawValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

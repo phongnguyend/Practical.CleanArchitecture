@@ -29,10 +29,10 @@ struct Inbox: View {
                     Spacer()
                     Button("Refresh inbox", systemImage: "arrow.clockwise") {
                         Task { await load() }
-                    }.labelStyle(.iconOnly)
+                    }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true))
                 }
                 if Services.pushAvailable {
-                    Button(enabled ? "Disable notifications" : "Enable notifications") {
+                    Button(enabled ? "Disable notifications" : "Enable notifications", systemImage: enabled ? "bell.slash" : "bell") {
                         session.perform {
                             if enabled {
                                 try await session.disablePush()
@@ -40,11 +40,11 @@ struct Inbox: View {
                                 try await session.enablePush()
                             }
                         }
-                    }
+                    }.buttonStyle(WorkspaceButtonStyle(prominent: !enabled))
                     if test {
-                        Button("Send test notification") {
+                        Button("Send test notification", systemImage: "paperplane") {
                             session.perform { try await session.request("notifications/test", "POST") }
-                        }
+                        }.buttonStyle(WorkspaceButtonStyle())
                     }
                 }
                 Messages(items: items, inbox: true)
@@ -63,29 +63,52 @@ struct Messages: View {
     var inbox = false
     @State private var read = Set<String>()
 
-    func day(_ row: Row) -> String {
+    func timestamp(_ row: Row) -> Date? {
         let text = row.string("createdAt")
         let date = try? Date(text, strategy: .iso8601)
         let precise = try? Date(text, strategy: .iso8601.time(includingFractionalSeconds: true))
-        return (date ?? precise)?.formatted(date: .abbreviated, time: .omitted) ?? String(text.prefix(10))
+        return date ?? precise
+    }
+
+    func day(_ row: Row) -> String {
+        timestamp(row)?.formatted(.dateTime.weekday().month().day().year()) ?? String(row.string("createdAt").prefix(10))
     }
 
     var body: some View {
         if items.isEmpty {
             Text("No messages yet.").foregroundStyle(.secondary)
         }
+        let days = items.map(day)
+        let counts = Dictionary(grouping: days, by: { $0 }).mapValues { $0.count }
         ForEach(items.indices, id: \.self) { index in
             let item = items[index]
             let id = item.string("id")
             let unread = inbox && item.string("readAt").isEmpty && !read.contains(id)
-            if index == 0 || day(items[index - 1]) != day(item) {
-                Text(day(item)).font(.subheadline.bold()).foregroundStyle(.secondary)
+            let dateLabel = days[index]
+            if index == 0 || days[index - 1] != dateLabel {
+                HStack {
+                    Text(dateLabel).font(.subheadline.bold()).accessibilityAddTraits(.isHeader)
+                    Rectangle().fill(Color(uiColor: .separator)).frame(height: 1)
+                    Text(String(counts[dateLabel, default: 0]))
+                        .font(.caption.bold()).padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+                }.foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text(item.string("title")).font(.headline)
+                let title = item.string("title").isEmpty ? item.string("subject") : item.string("title")
+                if !title.isEmpty {
+                    Text(title).font(.headline)
+                }
                 Text(item.string("body"))
+                HStack {
+                    if let date = timestamp(item) {
+                        Text(date, style: .time)
+                    }
+                    if inbox {
+                        Text(unread ? "Unread" : "Read")
+                    }
+                }.font(.caption).foregroundStyle(.secondary)
                 if inbox {
-                    Text(unread ? "Unread" : "Read").font(.caption)
                     if unread {
                         Button("Mark as read", systemImage: "eye") {
                             session.perform {
@@ -93,7 +116,7 @@ struct Messages: View {
                                 read.insert(id)
                                 session.refreshCount()
                             }
-                        }.buttonStyle(.bordered)
+                        }.buttonStyle(WorkspaceButtonStyle())
                     }
                 } else {
                     Text(item.string("recipient") + " " + item.string("status")).font(.caption)
@@ -145,7 +168,7 @@ struct Composer: View {
         Group {
             Button(channel == .inbox ? "Refresh messages" : "Refresh queue", systemImage: "arrow.clockwise") {
                 session.perform { try await refresh() }
-            }
+            }.buttonStyle(WorkspaceButtonStyle())
             if channel != .inbox {
                 Text("Provider: " + queue.string("provider") + " · Queued messages may be delivered.").font(.caption)
             }
@@ -161,8 +184,10 @@ struct Composer: View {
             TextField("Message", text: $message, axis: .vertical).lineLimit(3...6)
             Button(channel == .inbox ? "Create notification" : "Queue message", systemImage: "paperplane") {
                 session.perform { try await submit() }
-            }.buttonStyle(.borderedProminent).disabled(busy)
-            Text(status)
+            }.buttonStyle(WorkspaceButtonStyle(prominent: true)).disabled(busy)
+            if !status.isEmpty {
+                Text(status)
+            }
             Divider()
             Text("Recent messages").font(.headline)
             Messages(items: queue.rows())

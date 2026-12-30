@@ -15,36 +15,45 @@ enum Channel: String, CaseIterable {
 
 struct Admin: View {
     @State private var route: [String] = []
-    let tools = ["Notifications", "Calendar", "Contacts", "Location", "Media", "Crashlytics", "Sentry"]
-    let icons = ["bell", "calendar", "person.crop.rectangle", "location", "camera", "ladybug", "waveform.path.ecg"]
     var current: String { route.last ?? "Admin" }
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         if !route.isEmpty {
                             Button("Back to " + (route.dropLast().last ?? "Admin"), systemImage: "arrow.left") {
                                 route.removeLast()
-                            }.labelStyle(.iconOnly).buttonStyle(.bordered)
+                            }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true))
                         }
-                        Text(current).font(.title2.bold())
+                        Text(current).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                         Spacer()
                     }.id("top")
-                    Divider()
                     switch current {
                     case "Admin":
                         link("Playgrounds", "square.grid.2x2")
                         link("Diagnostics", "stethoscope")
                     case "Playgrounds":
-                        ForEach(tools.indices, id: \.self) { index in
-                            link(tools[index], icons[index])
-                        }
+                        link("Notifications", "bell")
+                        heading("Device tools")
+                        link("Calendar", "calendar")
+                        link("Contacts", "person.crop.rectangle")
+                        link("Media", "camera")
+                        link("Location", "location")
+                        heading("Error reporting")
+                        link("Crashlytics", "ladybug")
+                        link("Sentry", "waveform.path.ecg")
                     case "Notifications":
-                        ForEach(Channel.allCases, id: \.self) { channel in
-                            link(channel.rawValue, channel == .email ? "envelope" : "bubble.left")
-                        }
+                        Text("Choose a channel to compose a message and review its history.")
+                            .foregroundStyle(.secondary)
+                        heading("Push notifications")
+                        link(Channel.web.rawValue, "globe")
+                        link(Channel.mobile.rawValue, "iphone")
+                        heading("Messages")
+                        link(Channel.inbox.rawValue, "tray")
+                        link(Channel.email.rawValue, "envelope")
+                        link(Channel.sms.rawValue, "bubble.left")
                     case "Diagnostics":
                         Diagnostics()
                     case "Sentry", "Crashlytics":
@@ -69,39 +78,55 @@ struct Admin: View {
         }.background(Color(uiColor: .systemGroupedBackground))
     }
 
-    func link(_ name: String, _ icon: String) -> some View {
-        Button {
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.headline).padding(.top, 4).accessibilityAddTraits(.isHeader)
+    }
+
+    private func link(_ name: String, _ icon: String) -> some View {
+        Button(name, systemImage: icon) {
             route.append(name)
-        } label: {
-            HStack {
-                Label(name, systemImage: icon).font(.headline)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }.padding().background(.background, in: RoundedRectangle(cornerRadius: 14))
-        }.accessibilityLabel(name)
+        }.buttonStyle(WorkspaceButtonStyle())
+    }
+}
+
+private extension View {
+    func diagnosticCard() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
 struct Diagnostics: View {
     @EnvironmentObject var session: Session
     var body: some View {
-        Group {
-            Text("Notification refresh").font(.headline)
-            Text("Last refresh status")
-            Text(session.refreshStatus).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Notification refresh", systemImage: "bell").font(.headline)
+            status("Last refresh status", session.refreshStatus)
             time("Last refresh started", session.started)
             time("Last refresh finished", session.finished)
-            Divider()
-            Text("SignalR").font(.headline)
-            Text(session.connection)
-            Divider()
-            Text("Authentication").font(.headline)
+        }.diagnosticCard()
+        VStack(alignment: .leading, spacing: 12) {
+            Label("SignalR", systemImage: "antenna.radiowaves.left.and.right").font(.headline)
+            status("Connection status", session.connection)
+        }.diagnosticCard()
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Authentication", systemImage: "lock.shield").font(.headline)
             let token = session.auth?.lastTokenResponse
             time("Access token issued", issued(token?.accessToken))
             time("Access token expires", token?.accessTokenExpirationDate)
-            Text("Refresh token status")
-            Text(session.auth?.refreshToken == nil ? "Unavailable" : "Available")
-            Button("Reauthenticate") { session.login() }.buttonStyle(.borderedProminent)
+            status("Refresh token status", session.auth?.refreshToken == nil ? "Not issued" : "Available")
+            Button("Reauthenticate", systemImage: "arrow.up.right.square") {
+                session.login()
+            }.buttonStyle(WorkspaceButtonStyle(prominent: true))
+        }.diagnosticCard()
+    }
+
+    private func status(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
         }
     }
 
@@ -119,14 +144,13 @@ struct Diagnostics: View {
     }
 
     @ViewBuilder func time(_ title: String, _ date: Date?) -> some View {
-        Text(title)
         if let date {
             TimelineView(.periodic(from: .now, by: 1)) { tick in
-                Text(RelativeDateTimeFormatter().localizedString(for: date, relativeTo: tick.date)).foregroundStyle(.secondary)
+                status(title, RelativeDateTimeFormatter().localizedString(for: date, relativeTo: tick.date))
             }
-            Text(date.formatted()).font(.caption)
+            Text(date.formatted()).font(.caption).foregroundStyle(.secondary)
         } else {
-            Text("Unavailable")
+            status(title, "Unavailable")
         }
     }
 }
@@ -139,7 +163,7 @@ struct Reports: View {
         sentry ? Services.config("sentry.config")["SENTRY_ENABLED"] as? Bool == true : FirebaseApp.app() != nil
     }
     var body: some View {
-        Button(sentry ? "Record non-fatal test event" : "Record non-fatal test report") {
+        Button(sentry ? "Record non-fatal test event" : "Record non-fatal test report", systemImage: "doc.text") {
             let error = Problem("Classified Ads Swift test event")
             if sentry {
                 SentrySDK.capture(error: error)
@@ -147,15 +171,22 @@ struct Reports: View {
                 Crashlytics.crashlytics().record(error: error)
             }
             status = "Recorded"
-        }.buttonStyle(.borderedProminent).disabled(!enabled)
-        Button("Trigger test crash", role: .destructive) { confirm = true }
-            .buttonStyle(.bordered).disabled(!enabled)
+        }.buttonStyle(WorkspaceButtonStyle(prominent: true)).disabled(!enabled)
+        Button(role: .destructive) {
+            confirm = true
+        } label: {
+            Label("Trigger test crash", systemImage: "exclamationmark.triangle")
+        }.buttonStyle(WorkspaceButtonStyle()).disabled(!enabled)
             .alert("Crash this app now?", isPresented: $confirm) {
                 Button("Cancel", role: .cancel) {}
                 Button("Confirm crash", role: .destructive) {
                     fatalError("Classified Ads Swift test crash")
                 }
             }
-        Text(enabled ? status : "Not configured for this build.")
+        if !enabled {
+            Label("Not configured for this build.", systemImage: "info.circle").foregroundStyle(.secondary)
+        } else if !status.isEmpty {
+            Label(status, systemImage: "checkmark.circle")
+        }
     }
 }

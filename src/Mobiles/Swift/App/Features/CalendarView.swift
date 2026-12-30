@@ -41,26 +41,35 @@ struct CalendarView: View {
 
     var body: some View {
         HStack {
-            Button("Refresh", systemImage: "arrow.clockwise") { execute("load") }
-            Spacer()
-            Button("Today") { selected = Date() }
-            Menu(mode) {
+            Button("Refresh", systemImage: "arrow.clockwise") {
+                execute("load")
+            }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true))
+            Button("Today", systemImage: "calendar") {
+                selected = Date()
+            }.buttonStyle(WorkspaceButtonStyle())
+            Menu(mode, systemImage: "chevron.down") {
                 ForEach(["Compact", "Stacked", "Details", "List"], id: \.self) { name in
                     Button(name) { mode = name }
                 }
-            }
+            }.buttonStyle(WorkspaceButtonStyle())
         }.onAppear { execute("load") }
             .onChange(of: month.start) { execute("load") }
         if !issue.isEmpty {
             Text(issue).foregroundStyle(.red)
         }
         if result["allowed"] as? Bool != true {
-            Button("Allow calendar access") { execute("allow") }
-            Button("Open settings") { execute("settings") }
+            Button("Allow calendar access", systemImage: "calendar") {
+                execute("allow")
+            }.buttonStyle(WorkspaceButtonStyle(prominent: true))
+            Button("Open settings", systemImage: "gearshape") {
+                execute("settings")
+            }.buttonStyle(WorkspaceButtonStyle())
         } else if result.rows("sources").isEmpty {
             Text("No writable calendar. Enable one on this phone.")
         } else {
-            Button("Add event", systemImage: "plus") { editor = Document(row: [:]) }
+            Button("Add event", systemImage: "plus") {
+                editor = Document(row: [:])
+            }.buttonStyle(WorkspaceButtonStyle(prominent: true))
         }
         HStack {
             Button("Previous month", systemImage: "chevron.left") { selected = calendar.date(byAdding: .month, value: -1, to: selected)! }
@@ -68,7 +77,7 @@ struct CalendarView: View {
             Text(selected.formatted(.dateTime.month(.wide).year())).font(.headline)
             Spacer()
             Button("Next month", systemImage: "chevron.right") { selected = calendar.date(byAdding: .month, value: 1, to: selected)! }
-        }.labelStyle(.iconOnly)
+        }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true))
         if mode != "List" {
             grid
         }
@@ -86,7 +95,7 @@ struct CalendarView: View {
                     Text(Self.date(item, "start").formatted())
                     Text(item.string("calendar") + " · " + item.string("location")).font(.caption)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding().background(.background, in: RoundedRectangle(cornerRadius: 12))
-            }
+            }.buttonStyle(.plain)
         }.sheet(item: $editor) { doc in
             EventEditor(item: doc.row, sources: result.rows("sources"), day: selected, commit: execute)
         }
@@ -110,21 +119,38 @@ struct CalendarView: View {
                 } else {
                     let day = calendar.date(byAdding: .day, value: i, to: month.start)!
                     let matches = events.filter { occurs($0, on: day) }
+                    let isSelected = calendar.isDate(day, inSameDayAs: selected)
                     Button {
                         selected = day
                     } label: {
                         VStack(spacing: 3) {
-                            Text("\(i + 1)").padding(5).background(calendar.isDate(day, inSameDayAs: selected) ? Color.indigo.opacity(0.22) : .clear, in: Circle())
+                            Text("\(i + 1)")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minWidth: 32, minHeight: 32)
+                                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                .background(isSelected ? Color.indigo : .clear, in: Circle())
+                                .overlay {
+                                    if calendar.isDateInToday(day) {
+                                        Circle().strokeBorder(Color.indigo)
+                                    }
+                                }
                             if mode == "Details" {
                                 Text(matches.first?.string("title") ?? " ").font(.caption2).lineLimit(1)
                             } else {
                                 Text(String(repeating: "•", count: min(matches.count, mode == "Stacked" ? 3 : 1))).font(.caption2)
                             }
                         }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
         }
+        .padding(.vertical, 12)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
