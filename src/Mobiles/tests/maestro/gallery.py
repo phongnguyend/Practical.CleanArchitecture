@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "capacitor": "Capacitor"}
+APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "swift": "Swift", "capacitor": "Capacitor"}
 DIAGNOSTIC_CAPTURES = ("01-overview", "02-authentication")
 AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled-login")
 

@@ -1,11 +1,11 @@
 # iOS simulator tests with Maestro
 
-The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor and MAUI. Kotlin is Android-only. The Android UI Automator suite is unchanged.
+The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor, MAUI and Swift. Kotlin is Android-only. The Android UI Automator suite is unchanged.
 
 ## Run from Windows
 
 1. In GitHub Actions choose **E2E Mobile iOS - Multiple Apps** or an individual app's workflow. Open **Run workflow** and select a trusted branch.
-2. In **Multiple Apps**, check the apps you want to test. All four are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
+2. In **Multiple Apps**, check the apps you want to test. All five are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
 3. Choose `latest` to reuse each app's newest available simulator archive on the selected branch or `new` to rebuild the selected apps. Individual workflows also accept a numeric Actions run ID to pin a specific build. Allow two concurrent runners per app for authenticated tests.
 4. Choose **Capture iOS screenshots** and click **Run workflow**. Download the `<app>-ios-screenshots` artifact from each app's run summary, extract the entire ZIP, and open `index.html` in your browser. The gallery works offline. Select a thumbnail to enlarge it, use the arrow keys to browse, and press Escape to close. Select the caption to open the original PNG.
 

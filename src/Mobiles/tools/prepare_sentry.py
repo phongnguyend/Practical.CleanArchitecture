@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
-APPS = ("Kotlin", "Flutter", "ReactNative", "MAUI", "Capacitor")
+APPS = ("Kotlin", "Flutter", "ReactNative", "MAUI", "Capacitor", "Swift")
 
 def configuration(env):
     dsn = env.get("SENTRY_DSN", "").strip()

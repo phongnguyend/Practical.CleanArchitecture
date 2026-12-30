@@ -1,0 +1,46 @@
+name: E2E Mobile iOS - Swift
+
+on:
+  workflow_dispatch:
+    inputs:
+      build-run:
+        description: "Simulator build on this branch: latest, a run ID, or new to rebuild"
+        type: string
+        default: latest
+      screenshots:
+        description: Capture iOS screenshots
+        type: choice
+        options: [all, failures, none]
+        default: all
+      authenticated:
+        description: Start the disposable backend and run authenticated feature tests
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    if: inputs.build-run == 'new'
+    uses: ./.github/workflows/build-mobile-swift.yml
+    secrets:
+      FIREBASE_SWIFT_IOS_CONFIG_BASE64: ${{ secrets.FIREBASE_SWIFT_IOS_CONFIG_BASE64 }}
+      SENTRY_SWIFT_DSN: ${{ secrets.SENTRY_SWIFT_DSN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+  test:
+    needs: build
+    if: >-
+      always() && !cancelled() &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.build-run != 'new'))
+    uses: ./.github/workflows/e2e-mobile-ios-shared.yml
+    with:
+      app: swift
+      screenshots: ${{ inputs.screenshots }}
+      build-run: ${{ inputs.build-run || 'latest' }}
+      authenticated: ${{ inputs.authenticated }}
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}

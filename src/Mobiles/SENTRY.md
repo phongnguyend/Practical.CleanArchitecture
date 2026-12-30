@@ -1,10 +1,10 @@
 # Sentry for mobile apps
 
-Sentry is optional in Kotlin, Flutter, React Native, MAUI, and Capacitor. It is independent of Firebase Crashlytics: either provider, both, or neither can be configured. No Sentry account is required to build or run the apps. Missing configuration leaves Sentry uninitialized.
+Sentry is optional in Kotlin, Flutter, React Native, MAUI, Swift, and Capacitor. It is independent of Firebase Crashlytics: either provider, both, or neither can be configured. No Sentry account is required to build or run the apps. Missing configuration leaves Sentry uninitialized.
 
 ## Create projects later
 
-Create one Sentry project per framework (Kotlin/Android, Flutter, React Native, .NET MAUI, and Capacitor/React). Android and iOS can share the framework project's DSN. Kotlin has only an Android target.
+Create one Sentry project per framework (Kotlin/Android, Flutter, React Native, .NET MAUI, Swift/iOS, and Capacitor/React). Android and iOS can share the framework project's DSN. Kotlin has only an Android target.
 
 Record each project's **client DSN**, organization slug, and project slug. The client DSN is public app configuration. The **organization auth token** is a build secret for symbol uploads: never put it in app settings, source control, or `EXPO_PUBLIC_*` variables.
 
@@ -16,7 +16,7 @@ Each app folder contains a committed `sentry.config.json.sample`. Copy it to the
 Copy-Item src/Mobiles/Flutter/sentry.config.json.sample src/Mobiles/Flutter/sentry.config.json
 ```
 
-Repeat for `Kotlin`, `ReactNative`, `MAUI`, or `Capacitor` using that folder. Then replace the placeholder DSN with the project's HTTPS client DSN (`https://PUBLIC_KEY@HOST/PROJECT_ID`) and adjust `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`:
+Repeat for `Kotlin`, `ReactNative`, `MAUI`, `Swift`, or `Capacitor` using that folder. Then replace the placeholder DSN with the project's HTTPS client DSN (`https://PUBLIC_KEY@HOST/PROJECT_ID`) and adjust `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`:
 
 ```json
 {
@@ -123,3 +123,7 @@ Official setup references: [Android](https://docs.sentry.io/platforms/android/),
 - Capacitor: TypeScript, lint, 10 unit tests, and 16 browser UI tests passed.
 - Four shared Sentry configuration tests passed; all six workflow YAML files were checked.
 - iOS compilation was not run on this Windows host. Event delivery, symbol uploads, and simultaneous native crash delivery to both providers remain unverified until Sentry projects and credentials are supplied.
+
+## Swift
+
+Use `SENTRY_SWIFT_DSN` and `SENTRY_SWIFT_PROJECT` for the [Swift app](Swift/README.md). The simulator build uploads debug symbols when the shared upload token and organization are configured.

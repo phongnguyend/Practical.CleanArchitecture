@@ -1,6 +1,6 @@
 # Mobile applications
 
-Five independent mobile clients for the API used by `src/UIs`:
+Six independent mobile clients for the API used by `src/UIs`:
 
 | Project | Toolkit | Platforms |
 | --- | --- | --- |
@@ -9,12 +9,13 @@ Five independent mobile clients for the API used by `src/UIs`:
 | [ReactNative](ReactNative/README.md) | React Native / Expo | Android, iOS |
 | [Capacitor](Capacitor/README.md) | React + Capacitor | Android, iOS |
 | [MAUI](MAUI/README.md) | .NET MAUI native controls | Android, iOS |
+| [Swift](Swift/README.md) | SwiftUI | iOS |
 
-All five include browser OIDC login with PKCE, secure session storage/refresh, logout, persisted System/Light/Dark appearance, search, paging, loading/error states, confirmation dialogs, editors, expandable JSON inspection/copy, and foreground SignalR notifications.
+All six include browser OIDC login with PKCE, secure session storage/refresh, logout, persisted System/Light/Dark appearance, search, paging, loading/error states, confirmation dialogs, editors, expandable JSON inspection/copy, and foreground SignalR notifications.
 
 ## Features
 
-| Area | Available in all five apps |
+| Area | Mobile features |
 | --- | --- |
 | Products | Name filtering, image visibility, ratings, readable details, create/edit/delete, highlighted audit history, confirmed CSV import, CSV/PDF exports |
 | Files | List/details, multipart upload with encryption choice, metadata edit with read-only filename/encryption, delete, download/share, highlighted audit history |
@@ -100,6 +101,7 @@ Download artifacts from the completed workflow run; retention is 14 days. The iO
 | `ClassifiedAds.Mobile.Kotlin` | `classifiedads.kotlin:/oauthredirect` | `classifiedads.kotlin:/logout` |
 | `ClassifiedAds.Mobile.ReactNative` | `classifiedads.rn:/oauthredirect` | `classifiedads.rn:/logout` |
 | `ClassifiedAds.Mobile.Capacitor` | `classifiedads.capacitor:/oauthredirect` | `classifiedads.capacitor:/logout` |
+| `ClassifiedAds.Mobile.Swift` | `classifiedads.swift:/oauthredirect` | `classifiedads.swift:/logout` |
 | `ClassifiedAds.Mobile.MAUI` | `classifiedads.maui:/oauthredirect` | `classifiedads.maui:/logout` |
 
 Native integrations provide authentication, secure storage, file picking/sharing, and SignalR. Dialogs, JSON viewers, and notifications use framework UI primitives.

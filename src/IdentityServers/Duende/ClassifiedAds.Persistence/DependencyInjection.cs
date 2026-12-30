@@ -374,7 +374,7 @@ public static class DependencyInjection
             });
         }
 
-        foreach (var (name, scheme) in new[] { ("Flutter", "classifiedads.flutter"), ("Kotlin", "classifiedads.kotlin"), ("ReactNative", "classifiedads.rn"), ("MAUI", "classifiedads.maui"), ("Capacitor", "classifiedads.capacitor") })
+        foreach (var (name, scheme) in new[] { ("Flutter", "classifiedads.flutter"), ("Kotlin", "classifiedads.kotlin"), ("ReactNative", "classifiedads.rn"), ("MAUI", "classifiedads.maui"), ("Capacitor", "classifiedads.capacitor"), ("Swift", "classifiedads.swift") })
         {
             var clientId = $"ClassifiedAds.Mobile.{name}";
             if (!context.Clients.Any(x => x.ClientId == clientId))

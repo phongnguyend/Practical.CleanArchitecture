@@ -22,6 +22,7 @@ Edit the app's public `map-providers.json` before building. Each nonempty HTTPS 
 | Kotlin | `Mobiles/Kotlin/app/src/main/assets/map-providers.json` |
 | Flutter | `Mobiles/Flutter/assets/map-providers.json` |
 | React Native | `Mobiles/ReactNative/map-providers.json` |
+| Swift | `Mobiles/Swift/App/map-providers.json` |
 | MAUI | `Mobiles/MAUI/App/Resources/Raw/map-providers.json` |
 
 These URLs are public. Keep private keys, signing secrets and Azure subscription keys off the client. In production use an HTTPS image proxy that limits requests, validates the parameters, forwards them to a fixed upstream with server-side credentials and returns the original image with attribution intact. This repository does not provision a proxy. Existing URL query parameters are preserved. The client sends a GET without the Classified Ads bearer token.

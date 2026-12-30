@@ -21,6 +21,7 @@ APPS = {
         "android": ("com.classifiedads.mobile.capacitor", "android/app/google-services.json"),
         "ios": ("com.classifiedads.mobile.capacitor", "ios/App/App/GoogleService-Info.plist"),
     },
+    "Swift": {"ios": ("com.classifiedads.mobile.swift", "App/GoogleService-Info.plist")},
     "MAUI": {
         "android": ("com.classifiedads.mobile.maui", "App/google-services.json"),
         "ios": ("com.classifiedads.mobile.maui", "App/GoogleService-Info.plist"),
@@ -70,6 +71,9 @@ def prepare(app, platform, source=None, root=ROOT, encoded=None, required=False,
     if content is not None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
+    if app == "Swift":
+        target.parent.mkdir(parents=True, exist_ok=True)
+        (target.parent / "push.json").write_text(json.dumps({"enabled": mobile_push}) + "\n", encoding="utf-8")
     if app == "Flutter":
         defines = root / app / "firebase-defines.json"
         defines.parent.mkdir(parents=True, exist_ok=True)
@@ -88,6 +92,8 @@ def main():
     parser.add_argument("--config", type=Path)
     parser.add_argument("--require-config", action="store_true")
     args = parser.parse_args()
+    if args.platform not in APPS[args.app]:
+        parser.error("Unsupported platform for " + args.app)
     mobile_push = os.environ.get("MOBILE_PUSH_ENABLED", "false").lower() == "true"
     try:
         enabled = prepare(args.app, args.platform, args.config,
