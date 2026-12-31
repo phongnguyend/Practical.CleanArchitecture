@@ -17,7 +17,7 @@
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@capacitor-firebase/crashlytics": "^8.7.0",
-    "@capacitor-firebase/messaging": "^8.7.0",
+    "@capacitor-firebase/messaging": "^9.0.0",
     "@capacitor/android": "^9.0.0",
     "@capacitor/app": "^9.0.0",
     "@capacitor/browser": "^9.0.0",
@@ -39,7 +39,7 @@
     "@types/node": "^26.6.11",
     "axios": "^1.22.0",
     "bootstrap": "^5.3.9",
-    "firebase": "^12.19.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.87.0",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
