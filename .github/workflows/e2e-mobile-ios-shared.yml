@@ -59,7 +59,8 @@ jobs:
     needs: select-build
     if: inputs.authenticated
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    # Allow 30 minutes for a later macOS start, 60 for the simulator and 5 for cleanup.
+    timeout-minutes: 95
     env:
       DOTNET_ENVIRONMENT: Development
       ASPNETCORE_ENVIRONMENT: Development
@@ -112,7 +113,6 @@ jobs:
           path: ${{ runner.temp }}/connection/
           retention-days: 1
       - name: Keep Aspire running until the iOS tests finish
-        timeout-minutes: 45
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash src/Mobiles/tests/maestro/wait-job.sh simulator
