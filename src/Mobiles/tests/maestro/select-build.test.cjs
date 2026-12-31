@@ -11,7 +11,7 @@ const context = {
   sha: 'current',
 };
 
-function select(choice, runs, app = 'flutter') {
+function select(choice, runs, app = 'flutter', platform = 'ios', artifact = app + '-ios-simulator') {
   const actions = {
     listArtifactsForRepo: 'repo',
     listWorkflowRunArtifacts: 'run',
@@ -30,7 +30,7 @@ function select(choice, runs, app = 'flutter') {
   const github = {
     rest: { actions },
     paginate: async (list, query) => {
-      assert.equal(query.name, app + '-ios-simulator');
+      assert.equal(query.name, artifact);
       assert.equal(list, query.run_id ? 'run' : 'repo');
       return Object.entries(runs)
         .filter(([id]) => !query.run_id || id === query.run_id)
@@ -43,7 +43,7 @@ function select(choice, runs, app = 'flutter') {
         }));
     },
   };
-  return selectBuild(github, context, app, choice);
+  return selectBuild(github, context, app, choice, platform);
 }
 
 test('latest chooses the newest available successful same-branch build', async () => {
@@ -86,4 +86,19 @@ test('Swift chooses its signed simulator build and excludes other app workflows'
     2: {},
   }, 'swift');
   assert.equal(build.id, 1);
+});
+
+test('Android selects each APK and excludes iOS manual runs', async () => {
+  for (const [app, suffix] of Object.entries({
+    flutter: 'debug', kotlin: 'debug', capacitor: 'debug', reactnative: 'release-ci', maui: '',
+  })) {
+    const name = [app, 'android', suffix].filter(Boolean).join('-');
+    const runs = {
+      1: { run: { path: `.github/workflows/build-mobile-${app}.yml` } },
+      2: { run: { path: `.github/workflows/e2e-mobile-ios-${app}.yml`, event: 'workflow_dispatch' } },
+    };
+    const selected = await select('latest', runs, app, 'android', name);
+    assert.equal(selected.id, 1);
+    assert.equal(selected.artifactName, name);
+  }
 });

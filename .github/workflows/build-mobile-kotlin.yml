@@ -18,6 +18,7 @@ on:
       - "src/Mobiles/tools/test_prepare_firebase.py"
       - ".github/workflows/build-mobile-kotlin.yml"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

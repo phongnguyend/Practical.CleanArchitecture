@@ -7,7 +7,8 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-APPS = {"flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "swift": "Swift", "capacitor": "Capacitor"}
+PLATFORM = os.environ.get("MOBILE_PLATFORM", "ios")
+APPS = {"kotlin": "Kotlin", "flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "swift": "Swift", "capacitor": "Capacitor"}
 DIAGNOSTIC_CAPTURES = ("01-overview", "02-authentication")
 AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled-login")
 
@@ -15,17 +16,17 @@ AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled
 def captures(temp, mode):
     features = {path.stem for path in (ROOT / "features").glob("*.yaml")}
     if mode in ("all", "failures"):
-        for image in sorted((temp / "ios-screens/failures").glob("*.png")):
+        for image in sorted((temp / f"{PLATFORM}-screens/failures").glob("*.png")):
             if image.stem in features or image.stem in {"startup", "startup-retry", "suite-end"}:
                 yield "failures", image.stem, image
-        auth = temp / "ios-screens/authentication"
+        auth = temp / f"{PLATFORM}-screens/authentication"
         if mode == "all" or (auth / "failed").is_file():
             for name in ("00-before-credentials", *AUTH_CAPTURES):
                 image = auth / (name + ".png")
                 if image.is_file():
                     yield "authentication", name, image
     if mode == "all":
-        startup = temp / "ios-screens/startup/sign-in.png"
+        startup = temp / f"{PLATFORM}-screens/startup/sign-in.png"
         if startup.is_file():
             yield "startup", "sign-in", startup
         for feature in sorted(features):
@@ -42,7 +43,7 @@ def title(slug):
 
 
 def build(temp, mode, app):
-    gallery = temp / "ios-gallery"
+    gallery = temp / f"{PLATFORM}-gallery"
     groups = {}
     for group, name, image in captures(temp, mode):
         if image.is_symlink() or not image.stat().st_size:
@@ -52,8 +53,14 @@ def build(temp, mode, app):
         shutil.copyfile(image, path)
         thumb = gallery / "thumbnails" / group / (name + ".jpg")
         thumb.parent.mkdir(exist_ok=True, parents=True)
-        subprocess.run(["sips", "-Z", "660", "-s", "format", "jpeg", str(path),
-                        "--out", str(thumb)], check=True, stdout=subprocess.DEVNULL)
+        if PLATFORM == "android":
+            from PIL import Image
+            with Image.open(path) as original:
+                original.thumbnail((660, 660))
+                original.convert("RGB").save(thumb)
+        else:
+            subprocess.run(["sips", "-Z", "660", "-s", "format", "jpeg", str(path),
+                            "--out", str(thumb)], check=True, stdout=subprocess.DEVNULL)
         groups.setdefault(group, []).append(
             f'<a class="card" href="{path.relative_to(gallery).as_posix()}" '
             f'data-label="{title(group)} / {title(name)}">'
@@ -71,6 +78,8 @@ def build(temp, mode, app):
     template = (ROOT / "gallery.html").read_text(encoding="utf-8")
     html = (template.replace("{{app}}", escape(APPS[app])).replace("{{count}}", str(count))
             .replace("{{nav}}", "".join(nav)).replace("{{sections}}", "".join(sections)))
+    if PLATFORM == "android":
+        html = html.replace("iOS", "Android")
     (gallery / "index.html").write_text(html, encoding="utf-8")
     return count
 
@@ -81,5 +90,5 @@ if __name__ == "__main__":
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             print("ready=true", file=output)
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-            print(f"Download **{os.environ['APP']}-ios-screenshots**, extract it and open "
+            print(f"Download **{os.environ['APP']}-{PLATFORM}-screenshots**, extract it and open "
                   f"`index.html` to review {total} screenshots.", file=summary)

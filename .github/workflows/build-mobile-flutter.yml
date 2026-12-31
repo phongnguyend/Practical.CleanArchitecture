@@ -18,6 +18,9 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      android-only:
+        type: boolean
+        default: false
       ios-only:
         type: boolean
         default: false
@@ -92,6 +95,7 @@ jobs:
           retention-days: 14
 
   ios:
+    if: ${{ !inputs.android-only }}
     name: Flutter iOS
     runs-on: macos-15
     timeout-minutes: 45

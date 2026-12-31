@@ -138,8 +138,9 @@ def capture_suite_end(destination, simulator, mode):
 
 
 def report(temp, summary, mode, last_steps=None, simulator=None):
-    print("### Authenticated iOS tests", file=summary)
-    destination = temp / "ios-screens" / "failures"
+    platform = os.environ.get("MOBILE_PLATFORM", "ios")
+    print("### Authenticated " + ("Android" if platform == "android" else "iOS") + " tests", file=summary)
+    destination = temp / f"{platform}-screens" / "failures"
     try:
         cases = ET.parse(temp / "features.xml").findall(".//testcase")
     except (OSError, ET.ParseError):

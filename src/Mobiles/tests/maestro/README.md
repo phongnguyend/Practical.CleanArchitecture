@@ -1,8 +1,21 @@
-# iOS simulator tests with Maestro
+# Mobile UI tests with Maestro
+
+## Android on GitHub Actions
+
+Run **E2E Mobile Android - Multiple Apps** manually on a trusted branch. Choose Kotlin, Flutter, React Native, Capacitor or MAUI. Each selected app runs in a separate workflow. You can also open an individual app workflow directly.
+
+- Choose **latest** to reuse a successful same-branch APK, or **new** to build only Android first. An individual workflow also accepts a successful build run ID. The manual workflows must exist on the default branch before dispatch.
+- Leave authenticated tests enabled for all 12 feature flows. The job starts ModularMonolith and OpenIddict, waits for migrations and API readiness, then signs in with the seeded E2E credentials. Disable this option for a signed-out smoke check only.
+- Choose **all**, **failures** or **none** for screenshots. Extract the app's Android screenshots artifact and open index.html. The gallery can include the OpenIddict form, seeded username and a masked password checkpoint when the expected username and Show password control are visible. Raw login logs and automatic failure screenshots are excluded.
+- Each job runs on Ubuntu with KVM. The API 33 Google APIs emulator uses Chrome and ADB reverse for ports 44312 and 44367. The runner temporarily overlays the emulator trust store with the existing roots and the job's public HTTPS certificate. This setup requires a disposable rootable emulator and never changes the APK. No Tailscale secrets are needed.
+
+Android and iOS share the feature flows, navigation helpers, feature reporting and screenshot gallery. Both platforms use the same Python login runner, OpenIddict form and callback checks. Android starts Chrome through android-login.yaml and iOS handles Safari consent through ios-login.yaml. The runner retries an explicit driver startup failure once before any login stage, can resume an open browser before typing, and checks a delayed callback without resubmitting credentials. The existing Android UI Automator tests remain available separately.
+
+## iOS simulator tests
 
 The **E2E Mobile iOS** workflows test Flutter, React Native, Capacitor, MAUI and Swift. Kotlin is Android-only. The Android UI Automator suite is unchanged.
 
-## Run from Windows
+### Run from Windows
 
 1. In GitHub Actions choose **E2E Mobile iOS - Multiple Apps** or an individual app's workflow. Open **Run workflow** and select a trusted branch.
 2. In **Multiple Apps**, check the apps you want to test. All five are selected by default. Leave authenticated tests enabled for the full suite or clear that checkbox for a signed-out smoke test without Tailscale or a backend.
@@ -88,7 +101,7 @@ Install the [Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-ma
 export MAESTRO_APP_ID=com.classifiedads.mobile.flutter
 maestro test startup.yaml
 # With MAESTRO_USERNAME and MAESTRO_PASSWORD supplied securely and the login screen open
-maestro test login.yaml
+maestro test ios-login.yaml
 maestro test features
 # Or run one feature after signing in
 maestro test features/products.yaml

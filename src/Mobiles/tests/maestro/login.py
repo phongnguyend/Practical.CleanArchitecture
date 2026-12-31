@@ -1,4 +1,4 @@
-"""Run the iOS login flow without printing raw UI content or credentials."""
+"""Run Android and iOS login flows without printing raw UI content or credentials."""
 import json
 import os
 import re
@@ -18,12 +18,14 @@ LOGIN_SECONDS = 720
 STALL_SECONDS = 240
 RECOVERY_SECONDS = 210
 ROOT = Path(__file__).parent
-START = "login.yaml"
+IOS_START = "ios-login.yaml"
+ANDROID_START = "android-login.yaml"
+FORM = "shared/login-form.yaml"
 BROWSER = "shared/browser-login.yaml"
 RESPONSE = "shared/login-response.yaml"
 BROWSER_WAITS = {
     "OIDC: wait for browser", "OIDC: wait for OpenIddict",
-    "OIDC: wait for password field", "OIDC: verify login form",
+    "OIDC: wait for username field", "OIDC: wait for password field", "OIDC: verify login form",
 }
 PROMPT_STAGES = {
     "OIDC: tap Continue", "OIDC: retry localhost Continue", "OIDC: verify localhost prompt closed",
@@ -37,6 +39,7 @@ class LoginResult:
     screen: str
     reason: str
     startup_failed: bool
+    retry_driver: bool
     resume_browser: bool
 
 
@@ -47,12 +50,13 @@ def diagnosis(screen):
         (("invalid username or password",), "OpenIddict rejected the submitted credentials."),
         (("fill out this field", "required field", "please fill in"), "A required login field is empty."),
         (("two-factor authentication", "authenticator code"), "OpenIddict requested a second factor."),
-        (("save password", "save this password"), "The iOS password prompt is still open."),
+        (("welcome to chrome", "use without an account"), "Chrome first-run setup is blocking sign-in."),
+        (("save password", "save this password"), "The password prompt is still open."),
         (("open in \u201cclassified ads", "open this page in"), "iOS is waiting for the application callback."),
         (("required entitlement", "getvaluewithkeyasync", "deletevaluewithkeyasync", "setvaluewithkeyasync", "errsecmissingentitlement"), "Keychain access failed. Rebuild the simulator app."),
         (("invalid_request", "invalid_client", "invalid_grant"), "OpenIddict returned a protocol error."),
-        (("certificate", "ssl error", "secure connection", "tls handshake"), "The simulator could not establish a trusted TLS connection."),
-        (("network request failed", "network connection was lost", "connection refused", "timed out"), "A network request failed during sign-in."),
+        (("net::err_cert", "connection is not private", "certificate", "ssl error", "secure connection", "tls handshake"), "The device could not establish a trusted TLS connection."),
+        (("err_connection_refused", "err_connection_reset", "network request failed", "network connection was lost", "connection refused", "timed out"), "A network request failed during sign-in."),
         (("discovery document", "fetchdiscoveryasync"), "The app could not load OpenID discovery."),
         (("wants to use", "wants to sign in"), "iOS is still displaying the browser sign-in prompt."),
         (("server stopped responding",), "Safari reported that the server stopped responding."),
@@ -106,7 +110,8 @@ def save_checkpoints(directory, target):
 
 
 def run_flow(device, flow, seconds, credentials, checkpoints=None):
-    sequence = [START, BROWSER, RESPONSE]
+    android = os.environ.get("MOBILE_PLATFORM") == "android"
+    sequence = [ANDROID_START, FORM, RESPONSE] if android else [IOS_START, BROWSER, FORM, RESPONSE]
     files = sequence[sequence.index(flow):]
     stages = [stage for name in files for stage in re.findall(r'label: "(OIDC: [^"]+)"', (ROOT / name).read_text())]
     with TemporaryDirectory(prefix="maestro-login-") as directory:
@@ -119,7 +124,7 @@ def run_flow(device, flow, seconds, credentials, checkpoints=None):
         # communicate() retains partial output across timeouts. Print only
         # known labels, never Maestro output containing typed credentials.
         started = progress = time.monotonic()
-        # Each Maestro invocation may need a fresh XCTest driver. Start the
+        # Each Maestro invocation may need a fresh driver. Start the
         # flow budget only when the first known command appears.
         deadline = started + DRIVER_SECONDS + 60
         seen = set()
@@ -162,20 +167,26 @@ def run_flow(device, flow, seconds, credentials, checkpoints=None):
 
         success = not timed_out and process.returncode == 0
         screen = "" if success else failed_screen(directory)
-        submitted = "OIDC: wait for login response" in seen or "OIDC: wait for iOS callback or Home" in seen
+        submitted = not seen.isdisjoint({"OIDC: submit login", "OIDC: wait for login response",
+                                        "OIDC: wait for app callback or Home"})
         # Only a failure on the first pass, before the first input command, may
-        # reconnect to Safari. The recovery flow cannot open another sign-in.
+        # reconnect to the browser. The recovery flow cannot open another sign-in.
         before_input = False
-        if flow == START and not success and last:
+        if flow == sequence[0] and not success and last:
             first_input = stages.index("OIDC: enter username")
             before_input = seen.isdisjoint(stages[first_input:])
         if checkpoints is not None:
             save_checkpoints(directory, checkpoints)
-            if before_input and not timed_out:
+            if before_input and not timed_out and not android:
                 capture(os.environ["SIMULATOR_UDID"], checkpoints / "00-before-credentials.png")
-        driver_timeout = "IOSDriverTimeoutException" in output or "iOS driver not ready in time" in output
+        driver_timeout = not seen and any(marker in output.casefold() for marker in (
+            "iosdrivertimeoutexception", "ios driver not ready in time",
+            "androiddrivertimeoutexception", "android driver not ready in time",
+            "unable to start instrumentation", "failed to start maestro driver",
+        ))
         if driver_timeout:
-            reason = "Maestro timed out starting the iOS driver."
+            platform = "Android" if android else "iOS"
+            reason = f"Maestro timed out starting the {platform} driver."
         elif last:
             reason = f"Last stage was '{last}'."
         else:
@@ -189,13 +200,17 @@ def run_flow(device, flow, seconds, credentials, checkpoints=None):
             submitted=submitted,
             screen=screen,
             reason=reason,
+            retry_driver=driver_timeout,
             startup_failed=driver_timeout or (timed_out and not seen),
             resume_browser=before_input and reconnect and not driver_timeout,
         )
 
 
 def main():
-    device = ["maestro", "--device", os.environ["SIMULATOR_UDID"]]
+    android = os.environ.get("MOBILE_PLATFORM") == "android"
+    device = ["maestro"] if android else ["maestro", "--device", os.environ["SIMULATOR_UDID"]]
+    start = ANDROID_START if android else IOS_START
+    browser = FORM if android else BROWSER
     credentials = {
         "MAESTRO_USERNAME": os.environ.pop("E2E_USERNAME"),
         "MAESTRO_PASSWORD": os.environ.pop("E2E_PASSWORD"),
@@ -203,14 +218,17 @@ def main():
     credentials["MAESTRO_USERNAME_PATTERN"] = re.escape(credentials["MAESTRO_USERNAME"])
     checkpoints = None
     if os.environ.get("SCREENSHOT_MODE") in ("all", "failures"):
-        checkpoints = Path(os.environ["RUNNER_TEMP"]) / "ios-screens/authentication"
+        checkpoints = Path(os.environ["RUNNER_TEMP"]) / ("android-screens" if android else "ios-screens") / "authentication"
         credentials["MAESTRO_CAPTURE_LOGIN"] = "true"
     terminal = ("invalid username or password", "two-factor authentication", "authenticator code",
                 "fill out this field", "sign-in was cancelled", "required entitlement")
-    result = run_flow(device, START, LOGIN_SECONDS, credentials, checkpoints)
+    result = run_flow(device, start, LOGIN_SECONDS, credentials, checkpoints)
+    if result.retry_driver and not result.screen:
+        print("OIDC: retrying driver startup once before sign-in", flush=True)
+        result = run_flow(device, start, LOGIN_SECONDS, credentials, checkpoints)
     if result.resume_browser and not any(message in result.screen.casefold() for message in terminal):
         print("OIDC: reconnecting once to the open browser before entering credentials", flush=True)
-        result = run_flow(device, BROWSER, LOGIN_SECONDS, dict(credentials, MAESTRO_RESUME_BROWSER="true"), checkpoints)
+        result = run_flow(device, browser, LOGIN_SECONDS, dict(credentials, MAESTRO_RESUME_BROWSER="true"), checkpoints)
     if result.success:
         return
 

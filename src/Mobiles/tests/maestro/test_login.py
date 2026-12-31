@@ -143,7 +143,7 @@ class LoginTests(unittest.TestCase):
         self.inspect.return_value.stdout = "Welcome to Classified Ads"
         login.main()
         self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list],
-                         ["login.yaml", login.RESPONSE])
+                         ["ios-login.yaml", login.RESPONSE])
         self.assertNotIn("MAESTRO_PASSWORD", self.launch.call_args.kwargs["env"])
 
     def test_late_callback_recovers_without_resubmitting_credentials(self):
@@ -154,7 +154,7 @@ class LoginTests(unittest.TestCase):
         self.launch.side_effect = [self.process, recovery]
         login.main()
         first, second = self.launch.call_args_list
-        self.assertEqual(first.args[0][-1], "login.yaml")
+        self.assertEqual(first.args[0][-1], "ios-login.yaml")
         self.assertEqual(second.args[0][-1], "shared/login-response.yaml")
         for key in ("MAESTRO_USERNAME", "MAESTRO_PASSWORD", "E2E_USERNAME", "E2E_PASSWORD"):
             self.assertNotIn(key, second.kwargs["env"])
@@ -249,13 +249,15 @@ class LoginTests(unittest.TestCase):
         with patch("login.failed_screen", return_value="Username Password Remember me"):
             login.main()
         start, resume = self.launch.call_args_list
-        self.assertEqual(start.args[0][-1], login.START)
+        self.assertEqual(start.args[0][-1], login.IOS_START)
         self.assertEqual(resume.args[0][-1], login.BROWSER)
         self.assertEqual(resume.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
         browser = (login.ROOT / login.BROWSER).read_text()
         self.assertNotIn("launchApp", browser)
         self.assertNotIn("OIDC: start sign-in", browser)
-        self.assertLess(browser.index("verify empty username"), browser.index("inputText"))
+        self.assertIn("runFlow: login-form.yaml", browser)
+        form = (login.ROOT / login.FORM).read_text()
+        self.assertLess(form.index("verify empty username"), form.index("inputText"))
         self.inspect.assert_not_called()
 
     def test_stalled_openiddict_wait_reconnects_to_browser_once(self):
@@ -292,7 +294,7 @@ class LoginTests(unittest.TestCase):
         resumed.communicate.return_value = ("OIDC: verify signed-in navigation", None)
         self.launch.side_effect = [self.process, resumed]
         login.main()
-        self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list], [login.START, login.BROWSER])
+        self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list], [login.IOS_START, login.BROWSER])
         self.assertEqual(self.launch.call_args.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
         self.inspect.assert_not_called()
 
@@ -321,11 +323,12 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(self.launch.call_count, 2)
         self.assertEqual(self.launch.call_args.args[0][-1], login.BROWSER)
 
-    def test_driver_error_skips_new_driver_launch(self):
+    def test_driver_error_retries_once_then_skips_hierarchy(self):
         self.process.returncode = 1
         self.process.communicate.return_value = ("IOSDriverTimeoutException", None)
         with self.assertRaisesRegex(SystemExit, "starting the iOS driver"):
             login.main()
+        self.assertEqual(self.launch.call_count, 2)
         self.inspect.assert_not_called()
 
     def test_stalled_login_and_unreachable_driver(self):
@@ -339,3 +342,63 @@ class LoginTests(unittest.TestCase):
             login.main()
         kill.assert_called_once()
         self.inspect.assert_not_called()
+
+    def android(self):
+        os.environ.pop("SIMULATOR_UDID")
+        os.environ["MOBILE_PLATFORM"] = "android"
+
+    def test_android_driver_retry_before_login(self):
+        self.android()
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("Android driver not ready in time", None)
+        retry = Mock(returncode=0)
+        retry.communicate.return_value = ("OIDC: verify signed-in navigation", None)
+        self.launch.side_effect = [self.process, retry]
+        login.main()
+        for call in self.launch.call_args_list:
+            self.assertEqual(call.args[0][:2], ["maestro", "test"])
+            self.assertEqual(call.args[0][-1], login.ANDROID_START)
+
+    def test_android_form_reconnect_and_auth_gallery(self):
+        self.android()
+        os.environ["SCREENSHOT_MODE"] = "all"
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: wait for username field", None)
+        resumed = Mock(returncode=0)
+
+        def complete(timeout):
+            args = self.launch.call_args.args[0]
+            folder = Path(args[args.index("--test-output-dir") + 1])
+            (folder / "auth-02-login-form.png").write_bytes(b"form")
+            (folder / "raw-login.png").write_bytes(b"private")
+            return "OIDC: enter username user secret", None
+
+        resumed.communicate.side_effect = complete
+        self.launch.side_effect = [self.process, resumed]
+        login.main()
+        self.assertEqual(self.launch.call_args.args[0][-1], login.FORM)
+        self.assertEqual(self.launch.call_args.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
+        target = self.temp / "android-screens/authentication"
+        self.assertEqual(list(target.iterdir()), [target / "02-login-form.png"])
+        self.assertNotIn("secret", self.stdout.getvalue())
+
+    def test_android_driver_error_after_input_does_not_replay_credentials(self):
+        self.android()
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: enter password\nAndroidDriverTimeoutException", None)
+        self.inspect.return_value.stdout = "net::ERR_CERT_AUTHORITY_INVALID"
+        with self.assertRaisesRegex(SystemExit, "trusted TLS"):
+            login.main()
+        self.launch.assert_called_once()
+
+    def test_android_callback_recovery_has_no_credentials(self):
+        self.android()
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: submit login", None)
+        callback = Mock(returncode=0)
+        callback.communicate.return_value = ("OIDC: verify signed-in navigation", None)
+        self.launch.side_effect = [self.process, callback]
+        login.main()
+        self.assertEqual(self.launch.call_args.args[0][-1], login.RESPONSE)
+        self.assertNotIn("MAESTRO_PASSWORD", self.launch.call_args.kwargs["env"])
+        self.assertNotIn("E2E_PASSWORD", self.launch.call_args.kwargs["env"])
