@@ -39,7 +39,7 @@ struct LocationView: View {
 
     var body: some View {
         Button("Find my location", systemImage: "location", action: location.find)
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(WorkspaceButtonStyle(prominent: true))
             .onReceive(location.$point) { point in
                 if let point {
                     center = MKMapPoint(point)
@@ -57,7 +57,9 @@ struct LocationView: View {
             }
             map(point).frame(height: 370).fullScreenCover(isPresented: $expanded) { map(point) }
             Text("Accuracy ±\(Int(location.accuracy)) m · \(point.latitude), \(point.longitude)").font(.caption)
-            Button("Open in Maps") { MKMapItem(placemark: MKPlacemark(coordinate: point)).openInMaps() }
+            Button("Open in Maps", systemImage: "map") {
+                MKMapItem(placemark: MKPlacemark(coordinate: point)).openInMaps()
+            }.buttonStyle(WorkspaceButtonStyle())
         }
     }
 
@@ -106,7 +108,9 @@ struct LocationView: View {
                         Button("Zoom in", systemImage: "plus") { change(1) }
                         Text("\(zoom)").bold()
                         Button("Zoom out", systemImage: "minus") { change(-1) }
-                    }.labelStyle(.iconOnly).buttonStyle(.bordered).padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14)).padding(8)
+                    }.labelStyle(.iconOnly)
+                        .buttonStyle(WorkspaceButtonStyle(iconOnly: true))
+                        .padding(8).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14)).padding(8)
                 }
                 .overlay(alignment: .bottomLeading) {
                     if provider == .osm {

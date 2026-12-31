@@ -11,6 +11,9 @@ appId: ${MAESTRO_APP_ID}
       ACTION: "${SECTION}"
       DESTINATION: "Refresh"
 - assertNotVisible: "Close menu"
+- assertVisible:
+    text: "${SECTION}"
+    label: "Navigation: verify section title"
 - extendedWaitUntil:
     visible:
       text: "Refresh"

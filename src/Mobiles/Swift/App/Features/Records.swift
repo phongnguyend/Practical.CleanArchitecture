@@ -96,10 +96,13 @@ struct Paging: View {
         VStack {
             Text("Page \(page) · \(total) records").font(.caption)
             HStack {
-                Button("Previous") { page -= 1 }.disabled(page <= 1)
-                Spacer()
-                Button("Next") { page += 1 }.disabled(page * size >= total)
-            }.buttonStyle(.bordered)
+                Button("Previous", systemImage: "arrow.left") {
+                    page -= 1
+                }.disabled(page <= 1)
+                Button("Next", systemImage: "arrow.right") {
+                    page += 1
+                }.disabled(page * size >= total)
+            }.buttonStyle(WorkspaceButtonStyle())
         }
     }
 }
@@ -161,27 +164,30 @@ struct Records: View {
 
     var body: some View {
         List {
-            if resource == .entries {
-                Button("Back to groups", systemImage: "arrow.left") { dismiss() }
-            }
             HStack {
+                if resource == .entries {
+                    Button("Back to groups", systemImage: "arrow.left") {
+                        dismiss()
+                    }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true))
+                }
                 Text(resource == .entries ? "Configuration Entries (\(group.string("name")))" : resource.rawValue).font(.title2.bold())
                 Spacer()
                 Button("Refresh", systemImage: "arrow.clockwise") {
                     Task { await load() }
-                }.labelStyle(.iconOnly).disabled(loading)
+                }.labelStyle(.iconOnly).buttonStyle(WorkspaceButtonStyle(iconOnly: true)).disabled(loading)
             }
             if resource != .audit || !items.isEmpty {
-                TextField("Search records", text: $query).onChange(of: query) { page = 1 }
+                TextField("Search records", text: $query).textFieldStyle(.roundedBorder).onChange(of: query) { page = 1 }
             }
             if resource == .products {
                 Toggle("Show images", isOn: $showImages)
             }
             if resource == .products || resource == .entries {
                 HStack {
-                    Button(resource == .products ? "Import CSV" : "Import Excel") { confirmImport = true }
-                    Spacer()
-                    Menu("Export") {
+                    Button(resource == .products ? "Import CSV" : "Import Excel", systemImage: "square.and.arrow.down") {
+                        confirmImport = true
+                    }
+                    Menu("Export", systemImage: "square.and.arrow.up") {
                         if resource == .products {
                             Button("CSV") { export("exportascsv", "Products.csv") }
                             Button("PDF") { export("exportaspdf", "Products.pdf") }
@@ -189,7 +195,7 @@ struct Records: View {
                             Button("Excel") { export("ExportAsExcel", "ConfigurationEntries.xlsx") }
                         }
                     }
-                }.buttonStyle(.borderless)
+                }.buttonStyle(WorkspaceButtonStyle())
             }
             if let download {
                 ShareLink(item: download)
@@ -210,7 +216,7 @@ struct Records: View {
         .task(id: path) { await load() }
         .refreshable { await load() }
         .overlay(alignment: .bottomTrailing) {
-            if resource != .audit || !items.isEmpty {
+            if resource != .audit {
                 Button {
                     edit = Document(row: [:])
                 } label: {
@@ -279,14 +285,19 @@ struct Records: View {
                 if resource.fields.count > 1 && row["isSensitive"] as? Bool != true {
                     Text(row.string(resource.fields[1])).foregroundStyle(.secondary)
                 }
+                Button(resource == .groups ? "View entries" : "Details", systemImage: "eye") {
+                    selected = Document(row: row)
+                }.buttonStyle(WorkspaceButtonStyle())
                 HStack {
-                    Button(resource == .groups ? "View entries" : "Details") {
-                        selected = Document(row: row)
-                    }
-                    Spacer()
-                    Button("Edit") { edit = Document(row: row) }
-                    Button("Delete", role: .destructive) { removing = row }
-                }.buttonStyle(.borderless)
+                    Button("Edit", systemImage: "pencil") {
+                        edit = Document(row: row)
+                    }.buttonStyle(WorkspaceButtonStyle(prominent: true))
+                    Button(role: .destructive) {
+                        removing = row
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }.buttonStyle(WorkspaceButtonStyle())
+                }
             }
         }
     }

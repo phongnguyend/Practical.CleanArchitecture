@@ -11,7 +11,9 @@ struct AuditCard: View {
             Text(action).bold().foregroundStyle(color)
             Text(row.string("createdDateTime")).font(.caption)
             Text(row.string("userName")).font(.caption)
-            Button(expanded ? "Hide event details" : "View event details") { expanded.toggle() }
+            Button(expanded ? "Hide event details" : "View event details", systemImage: expanded ? "chevron.up" : "chevron.down") {
+                expanded.toggle()
+            }
             if expanded {
                 Text("Full data").font(.headline)
                 let raw = row["log"] ?? row
@@ -21,7 +23,7 @@ struct AuditCard: View {
                 Text(text).font(.caption.monospaced()).textSelection(.enabled)
                 Button("Copy JSON", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
             }
-        }.buttonStyle(.borderless)
+        }.buttonStyle(WorkspaceButtonStyle())
     }
 }
 
@@ -43,7 +45,7 @@ struct Details: View {
                 LabeledContent(Resource.label(key), value: key == "value" && detail["isSensitive"] as? Bool == true ? "••••" : detail.string(key))
             }
             if resource == .files {
-                Button("Download") {
+                Button("Download", systemImage: "arrow.down.doc") {
                     session.perform { download = try await session.download(path + "/download", row.string("fileName")) }
                 }
                 if let download {
@@ -57,7 +59,7 @@ struct Details: View {
                 Section("Account") {
                     SecureField("New password", text: $password)
                     SecureField("Confirm password", text: $confirmation)
-                    Button("Set password") {
+                    Button("Set password", systemImage: "key") {
                         session.perform {
                             try await session.request(path + "/password", "PUT", ["id": row.string("id"), "password": password])
                             password = ""
@@ -65,12 +67,12 @@ struct Details: View {
                             session.toast = "Password updated"
                         }
                     }.disabled(password.isEmpty || password != confirmation)
-                    Button("Send reset email") { emailAction = "passwordresetemail" }
-                    Button("Send confirmation email") { emailAction = "emailaddressconfirmation" }
+                    Button("Send reset email", systemImage: "envelope") { emailAction = "passwordresetemail" }
+                    Button("Send confirmation email", systemImage: "envelope.badge") { emailAction = "emailaddressconfirmation" }
                 }
             }
             if [.products, .files, .users].contains(resource) {
-                Button("Audit logs") {
+                Button("Audit logs", systemImage: "clock.arrow.circlepath") {
                     session.perform { history = try await session.request(path + "/auditlogs").rows() }
                 }
                 ForEach(history.indices, id: \.self) { index in
@@ -79,6 +81,7 @@ struct Details: View {
             }
         }
         .navigationTitle(row.string(resource.fields[0]))
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             detail = row
             session.perform { detail = try await session.request(path) }
@@ -132,7 +135,7 @@ struct Membership: View {
 
     var body: some View {
         Section(role ? "Role users" : "Assigned roles") {
-            Button(role ? "Refresh users" : "Refresh roles") { refresh() }
+            Button(role ? "Refresh users" : "Refresh roles", systemImage: "arrow.clockwise") { refresh() }
             ForEach(assigned.indices, id: \.self) { i in
                 let item = assigned[i]
                 HStack {
@@ -157,7 +160,7 @@ struct Membership: View {
             Button("Cancel", role: .cancel) {}
         }
         if role {
-            Button(grants.isEmpty ? "Manage permissions" : "Reload permissions") {
+            Button(grants.isEmpty ? "Manage permissions" : "Reload permissions", systemImage: "checklist") {
                 session.perform {
                     grants = try await session.request(path + "/permissions")
                     selection = Set(grants["permissions"] as? [String] ?? [])
@@ -181,7 +184,7 @@ struct Membership: View {
                 }
             }
             if !groups.isEmpty {
-                Button("Save permissions") {
+                Button("Save permissions", systemImage: "checkmark") {
                     session.perform {
                         let keys = Array(selection)
                         try await session.request(path + "/permissions", "PUT", ["permissions": keys, "expectedPermissions": grants["permissions"] ?? []])

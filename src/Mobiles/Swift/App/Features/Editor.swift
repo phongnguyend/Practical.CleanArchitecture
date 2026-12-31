@@ -20,10 +20,12 @@ struct Editor: View {
         NavigationStack {
             Form {
                 if !problem.isEmpty {
-                    Text(problem).foregroundStyle(.red)
+                    Label(problem, systemImage: "exclamationmark.circle").foregroundStyle(.red)
                 }
                 if resource == .files && id.isEmpty {
-                    Button(file?.lastPathComponent ?? "Choose file", systemImage: "paperclip") { picking = true }
+                    Button(file?.lastPathComponent ?? "Choose file", systemImage: "paperclip") {
+                        picking = true
+                    }.buttonStyle(WorkspaceButtonStyle())
                 }
                 ForEach(resource.fields, id: \.self) { field in
                     let input = Binding<String>(get: { values.string(field) }, set: { text in
