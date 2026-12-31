@@ -1,6 +1,6 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Flutter hides the footer from accessibility during a scroll. Find the row
+# The footer hides during a scroll. Find the row
 # independently, then check its position once the footer returns.
 - scrollUntilVisible:
     element: "${ELEMENT}"

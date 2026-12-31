@@ -7,6 +7,7 @@ import com.classifiedads.mobile.uitests.features.notifications.NotificationsUiTe
 import org.junit.runners.Suite;
 import com.classifiedads.mobile.uitests.features.home.HomeUiTests;
 import com.classifiedads.mobile.uitests.features.products.ProductsUiTests;
+import com.classifiedads.mobile.uitests.features.files.FilesUiTests;
 import com.classifiedads.mobile.uitests.features.users.UsersUiTests;
 import com.classifiedads.mobile.uitests.features.roles.RolesUiTests;
 import com.classifiedads.mobile.uitests.features.configuration.ConfigurationGroupsUiTests;
@@ -16,6 +17,7 @@ import com.classifiedads.mobile.uitests.features.navigation.NavigationUiTests;
 @Suite.SuiteClasses({
     MAUIUiTest.Home.class,
     MAUIUiTest.Products.class,
+    MAUIUiTest.Files.class,
     MAUIUiTest.Users.class,
     MAUIUiTest.Roles.class,
     MAUIUiTest.Configuration.class,
@@ -31,6 +33,11 @@ public class MAUIUiTest {
     }
     public static class Products extends ProductsUiTests {
         public Products() {
+            super("maui", "com.classifiedads.mobile.maui", ".MainActivity");
+        }
+    }
+    public static class Files extends FilesUiTests {
+        public Files() {
             super("maui", "com.classifiedads.mobile.maui", ".MainActivity");
         }
     }

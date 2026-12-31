@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -18,6 +21,7 @@ fun Sheet(
     title: String,
     close: () -> Unit,
     footer: @Composable FlowRowScope.() -> Unit,
+    error: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = close) {
@@ -40,6 +44,19 @@ fun Sheet(
                     content = content,
                 )
                 HorizontalDivider()
+                if (error.isNotEmpty()) {
+                    key(error) {
+                        Text(
+                            error,
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                                .heightIn(max = 96.dp)
+                                .verticalScroll(rememberScrollState())
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
                 FlowRow(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),

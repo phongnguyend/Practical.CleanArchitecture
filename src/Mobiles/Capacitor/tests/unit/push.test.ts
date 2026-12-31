@@ -7,7 +7,58 @@ vi.mock("@capacitor-firebase/messaging", () => ({ FirebaseMessaging: { getToken:
 vi.mock("../../src/containers/Auth/authService", () => ({ isAuthenticated: vi.fn(() => false), getAccessToken: vi.fn() }));
 vi.mock("../../src/core/auth/secure-store", () => ({ secureStore: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() } }));
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
-import { consumePush, enablePush, initializePush, pushTarget, syncPush, acknowledgePushOpen } from "../../src/core/push";
+import { consumePush, enablePush, initializePush, pushApi, pushTarget, syncPush, acknowledgePushOpen } from "../../src/core/push";
+
+describe("notification requests on older WebViews", () => {
+  beforeEach(() => {
+    vi.stubGlobal("AbortSignal", {});
+    vi.useFakeTimers();
+    return () => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    };
+  });
+
+  it("refreshes the unread count without AbortSignal.any or AbortSignal.timeout", async () => {
+    const caller = new AbortController();
+    const fetch = vi.fn().mockResolvedValue(new Response('{"unreadCount":4}'));
+    vi.stubGlobal("fetch", fetch);
+    await expect(pushApi("unread-count", "GET", undefined, caller.signal)).resolves.toEqual({ unreadCount: 4 });
+    caller.abort();
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("skips a refresh that has already been cancelled", async () => {
+    const caller = new AbortController();
+    caller.abort();
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    await expect(pushApi("unread-count", "GET", undefined, caller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["caller", "timeout"])("aborts a pending refresh on %s cancellation", async reason => {
+    const caller = new AbortController();
+    const fetch = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_, reject) => {
+      const signal = options.signal!;
+      signal.addEventListener("abort", () => reject(signal.reason));
+    }));
+    vi.stubGlobal("fetch", fetch);
+    const request = pushApi("unread-count", "GET", undefined, caller.signal);
+    const rejected = expect(request).rejects.toMatchObject({ name: reason === "caller" ? "AbortError" : "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledOnce();
+    if (reason === "caller") {
+      caller.abort();
+    } else {
+      vi.advanceTimersByTime(20_000);
+    }
+    await rejected;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
 
 describe("mobile push", () => {
   beforeEach(() => vi.clearAllMocks());

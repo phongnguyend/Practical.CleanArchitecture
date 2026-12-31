@@ -81,6 +81,22 @@ def progress(lines):
     return last_steps
 
 
+def product_search_hint(bundle, number):
+    # Maestro names each hierarchy with a one-based step index. Never log the
+    # hierarchy, its filename (which can contain input), or the command text.
+    stem = f"step-{number + 1:03d}"
+    folder = bundle / "screen-hierarchy"
+    path = next(folder.glob(f"{stem}-*.json"), folder / f"{stem}.json")
+    try:
+        tree = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "UI snapshot unavailable"
+    snapshot = json.dumps(tree, ensure_ascii=False)
+    message = "present" if "No records found" in snapshot else "absent"
+    total = "present" if "Page 1 · 0 records" in snapshot else "absent"
+    return f"UI snapshot (empty message {message}, zero count {total})"
+
+
 def failed_step(bundle):
     try:
         entries = json.loads((bundle / "commands.json").read_text(encoding="utf-8"))
@@ -109,6 +125,10 @@ def failed_step(bundle):
         action = kind if re.fullmatch(r"[a-zA-Z]+", kind) else "command"
         step = f"step {number} ({action})" if isinstance(number, int) else action
         failure = " / ".join([*labels.values(), step])
+        if isinstance(number, int) and label in LABELS and label.startswith((
+            "Products: verify empty search", "Products: verify filtered total",
+        )):
+            failure += f" / {product_search_hint(bundle, number)}"
     return failure
 
 

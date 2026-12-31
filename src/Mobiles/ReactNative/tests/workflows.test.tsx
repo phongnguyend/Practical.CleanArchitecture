@@ -43,8 +43,9 @@ jest.mock("../src/core/auth/session", () => ({
   unlockSession: jest.fn(),
 }));
 let mockSection = "products";
+let mockAdminPage: string | undefined;
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({ section: mockSection }),
+  useLocalSearchParams: () => ({ section: mockSection, adminPage: mockAdminPage }),
   router: { setParams: jest.fn() },
 }));
 jest.mock("react-native-safe-area-context", () => {
@@ -95,6 +96,7 @@ const file = {
 };
 beforeEach(() => {
   mockSection = "products";
+  mockAdminPage = undefined;
   jest.mocked(networkApi).mockImplementation(async (path) => {
     if (path === "me/permissions") {
       return Object.values(PermissionKeys).map((key) => ({ key }));
@@ -203,6 +205,40 @@ test("Footer provides quick access to Home, Admin, Notifications and Menu", asyn
   expect(screen.getByRole("button", { name: "Home" }).props.accessibilityState.selected).toBe(true);
 });
 
+test("Web Push keeps Back available as the workspace bars hide and return", async () => {
+  mockSection = "admin";
+  mockAdminPage = "webpush";
+  jest.useFakeTimers();
+  try {
+    await render(<App />);
+    await screen.findByText("Recent messages");
+    const body = screen.getByTestId("workspace-body");
+    const header = "CLASSIFIED ADS (React Native)";
+    expect(screen.getByText(header)).toBeTruthy();
+    await fireEvent(body, "scrollBeginDrag");
+    await fireEvent.scroll(body, {
+      nativeEvent: {
+        contentOffset: { y: 100 },
+        contentSize: { height: 980 },
+        layoutMeasurement: { height: 640 },
+      },
+    });
+    await fireEvent(body, "scrollEndDrag");
+    expect(screen.queryByText(header)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Back to Notifications" })).toBeEnabled();
+    await act(async () => {
+      jest.advanceTimersByTime(1200);
+    });
+    expect(screen.getByText(header)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Home" })).toBeEnabled();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Notifications" }));
+    expect(router.setParams).toHaveBeenCalledWith({ adminPage: "notification" });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test("Notifications remains a valid route without a navigation tab", async () => {
   mockSection = "notifications";
   await render(<App />);
@@ -215,6 +251,19 @@ test("Notifications remains a valid route without a navigation tab", async () =>
   expect(screen.getByRole("alert")).toHaveTextContent("Transient notice");
   expect(screen.getAllByText("Transient notice")).toHaveLength(1);
   expect(screen.queryByRole("tab", { name: "Notifications" })).toBeNull();
+});
+
+test("Users shows one required message and clears it on cancel", async () => {
+  mockSection = "users";
+  await render(<App />);
+  await screen.findByText("tester");
+  expect(screen.getByLabelText("Search records")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Add new"));
+  await fireEvent.press(screen.getByText("Save"));
+  await screen.findByText("Username is required.");
+  await fireEvent.press(screen.getByText("Cancel"));
+  expect(screen.queryByText("Username is required.")).toBeNull();
+  expect(screen.getByText("tester")).toBeTruthy();
 });
 
 test("Role form validates before posting its own payload", async () => {

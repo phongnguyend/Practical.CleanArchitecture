@@ -1,7 +1,7 @@
 param(
     [ValidateSet('All', 'Flutter', 'Kotlin', 'ReactNative', 'MAUI', 'Capacitor')]
     [string]$App = 'All',
-    [ValidateSet('All', 'Home', 'Products', 'Users', 'Roles', 'Configuration', 'Navigation', 'Notifications', 'Admin', 'Biometrics')]
+    [ValidateSet('All', 'Home', 'Products', 'Files', 'Users', 'Roles', 'Configuration', 'Navigation', 'Notifications', 'Admin', 'Biometrics')]
     [string]$Feature = 'All',
     [switch]$IncludeCrud,
     [switch]$IncludePdf,

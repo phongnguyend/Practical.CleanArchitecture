@@ -1,10 +1,16 @@
 name: Prepare UI test backend
 description: Prepare HTTPS, local tools, migrations and builds for ModularMonolith and OpenIddict
+inputs:
+  report-login-requests:
+    description: Enable request diagnostics in the disposable OpenIddict service
+    default: 'false'
 runs:
   using: composite
   steps:
     - name: Prepare HTTPS and test directories
       shell: bash
+      env:
+        REPORT_LOGIN_REQUESTS: ${{ inputs.report-login-requests }}
       run: |
         mkdir -p artifacts "$RUNNER_TEMP/classifiedads/files" "$RUNNER_TEMP/classifiedads/temp" "$RUNNER_TEMP/downloads"
         echo "Storage__Local__Path=$RUNNER_TEMP/classifiedads/files" >> "$GITHUB_ENV"
@@ -25,6 +31,9 @@ runs:
         identity_path = Path('src/IdentityServers/OpenIddict/ClassifiedAds.IdentityServer/appsettings.json')
         identity_settings = json.loads(identity_path.read_text(encoding='utf-8-sig'))
         identity_settings['ConnectionStrings']['ClassifiedAds'] = identity_settings['ConnectionStrings']['ClassifiedAds'].replace('Database=ClassifiedAds;', 'Database=ClassifiedAds.ModularMonolith.Identity;')
+        # Aspire does not forward arbitrary parent environment variables to its resources.
+        if os.environ['REPORT_LOGIN_REQUESTS'] == 'true':
+            identity_settings['Logging']['LogLevel']['Microsoft.AspNetCore.Hosting.Diagnostics'] = 'Information'
         identity_path.write_text(json.dumps(identity_settings, indent=2), encoding='utf-8')
         PY
 

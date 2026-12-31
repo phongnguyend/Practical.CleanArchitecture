@@ -3,6 +3,7 @@ package com.classifiedads.mobile.uitests.support;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -51,7 +52,7 @@ public abstract class MobileUiTestSupport {
         // Leaving a feature disposes its local form/search state in all apps.
         // Keep cold starts explicit in persistence tests instead of reloading Metro per case.
         if (packageName.equals(device.getCurrentPackageName()) && find("Open menu") != null
-            && find("Save") == null && find("Confirm") == null && find("Back") == null) {
+            && find("Close menu") == null && find("Save") == null && find("Confirm") == null && find("Back") == null) {
             if (find("Practical.CleanArchitecture") == null) {
                 navigate("Home");
                 waitFor("Home navigation completes", () -> find("Practical.CleanArchitecture") != null);
@@ -86,18 +87,96 @@ public abstract class MobileUiTestSupport {
             }, app.equals("reactnative") ? 120_000 : timeout);
     }
 
-    protected void requiredField(String section, String message) {
+    protected void openRecordList(String section) {
         navigate(section);
+        awaitLabel(section);
         ready();
-        click("Add new");
-        awaitLabel("Save");
+        awaitLabel("Search records");
+    }
+
+    protected void submitEmptyEditor(String action, String message) {
+        click(action);
+        awaitLabel("Cancel");
         click("Save");
-        waitFor("Validation completes", () -> find("Save") != null && button("Save").isEnabled());
-        scrollToText(message);
-        assertNotNull("Invalid form remains open", find("Save"));
+        // Scrolling here would hide a layout regression on small screens.
+        waitFor(message + " must be visible above Cancel and Save without scrolling", () -> {
+            UiObject2 error = find(message);
+            UiObject2 cancel = find("Cancel");
+            UiObject2 save = find("Save");
+            if (error == null || cancel == null || save == null) {
+                return false;
+            }
+            UiObject2 cancelButton = actionable(cancel);
+            UiObject2 saveButton = actionable(save);
+            return cancelButton.isEnabled() && saveButton.isEnabled()
+                && error.getVisibleBounds().bottom <= Math.min(cancelButton.getVisibleBounds().top,
+                    saveButton.getVisibleBounds().top);
+        });
+    }
+
+    protected void cancelEmptyEditor(String action) {
         click("Cancel");
-        waitFor("Invalid editor can be cancelled", () -> find("Save") == null);
+        waitFor("Cancel returns to the list without a discard prompt", () ->
+            find("Save") == null && find("Confirm") == null && find(action) != null);
         ready();
+    }
+
+    protected void requiredField(String action, String message) {
+        submitEmptyEditor(action, message);
+        cancelEmptyEditor(action);
+    }
+
+    protected void scrollToPage(int page, String itemLabel) {
+        String prefix = "Page " + page + " \u00b7 ";
+        scrollToText(prefix);
+        waitFor("Page " + page + " and the total " + itemLabel + " in one label", () ->
+            findPattern(Pattern.quote(prefix) + "[0-9]+ " + Pattern.quote(itemLabel)) != null);
+    }
+
+    private boolean pagingButtonsVisible(int footerTop) {
+        for (String label : new String[]{"Previous", "Next"}) {
+            UiObject2 node = find(label);
+            if (node == null) {
+                return false;
+            }
+            Rect bounds = actionable(node).getVisibleBounds();
+            if (bounds.height() < dp(48) - 2 || bounds.bottom > footerTop) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    protected void assertFirstPageControls(String itemLabel) {
+        int footerTop = button("Open menu").getVisibleBounds().top;
+        scrollToPage(1, itemLabel);
+        scrollToControl("Next");
+        // Accessibility scrolling can leave buttons partly covered by the footer.
+        for (int attempt = 0; attempt < 5 && !pagingButtonsVisible(footerTop); attempt++) {
+            UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
+                .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
+            if (content == null) {
+                break;
+            }
+            Rect bounds = content.getVisibleBounds();
+            int margin = bounds.height() / 5;
+            device.swipe(bounds.centerX(), bounds.bottom - margin, bounds.centerX(), bounds.top + margin, 30);
+            device.waitForIdle();
+            refreshAccessibility();
+        }
+        // Check the final layout with the navigation bars fully restored.
+        waitFor("Footer returns to its original position", () -> {
+            UiObject2 menu = find("Open menu");
+            return menu != null && Math.abs(actionable(menu).getVisibleBounds().top - footerTop) <= dp(2);
+        });
+        // WebView accessibility bounds can lag behind the final scroll animation.
+        waitFor("Pagination buttons are fully visible", () -> pagingButtonsVisible(footerTop));
+        Rect previous = button("Previous").getVisibleBounds();
+        Rect next = button("Next").getVisibleBounds();
+        assertTrue("Pagination buttons have equal widths", Math.abs(previous.width() - next.width()) <= dp(2));
+        assertTrue("Pagination buttons align vertically", Math.abs(previous.top - next.top) <= dp(2));
+        assertTrue("Pagination buttons have a 12dp gap", next.left - previous.right >= dp(12) - 2);
+        assertFalse("Previous is disabled on page one", button("Previous").isEnabled());
     }
 
     protected void navigate(String title) {
@@ -113,9 +192,9 @@ public abstract class MobileUiTestSupport {
     }
 
     protected void products() {
-        navigate("Products");
-        ready();
+        openRecordList("Products");
     }
+
     protected String fieldText(int index) {
         refreshAccessibility();
         UiObject2 field = fields().get(index);
@@ -332,7 +411,10 @@ public abstract class MobileUiTestSupport {
     protected UiObject2 actionable(UiObject2 node) {
         UiObject2 original = node;
         while (node != null) {
-            if (node.isClickable()) return node;
+            // Disabled buttons can expose enabled child text without a click action.
+            if (node.isClickable() || "android.widget.Button".equals(node.getClassName())) {
+                return node;
+            }
             node = node.getParent();
         }
         return original;

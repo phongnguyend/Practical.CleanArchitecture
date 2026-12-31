@@ -1,7 +1,6 @@
 package com.classifiedads.mobile.uitests.features.notifications;
 
 import androidx.test.uiautomator.By;
-import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.classifiedads.mobile.uitests.support.MobileUiTestSupport;
@@ -177,25 +176,9 @@ public abstract class NotificationsUiTests extends MobileUiTestSupport {
         waitFor("Inbox refresh completes", () -> find("Refresh inbox") != null
             && button("Refresh inbox").isEnabled()
             && !device.hasObject(By.clazz("android.widget.ProgressBar")));
-        scrollToText("Page 1");
-        assertFalse("Inbox loaded successfully", contains("Unable to load notifications") || contains("Notification request failed") || contains("Request failed"));
-        scrollToText("Previous");
-        assertFalse("Previous is disabled on page one", button("Previous").isEnabled());
-        scrollToText("Next");
-        if (button("Previous").getVisibleBounds().height() < dp(40) || button("Next").getVisibleBounds().height() < dp(40)) {
-            UiObject2 content = device.findObjects(By.scrollable(true).pkg(packageName)).stream()
-                .filter(node -> node.getVisibleBounds().height() > node.getVisibleBounds().width())
-                .max(Comparator.comparingInt(node -> node.getVisibleBounds().height())).orElse(null);
-            assertNotNull("Scrollable notification inbox", content);
-            content.scroll(Direction.DOWN, .5f);
-        }
-        assertTrue("Previous is fully visible", button("Previous").getVisibleBounds().height() >= dp(40));
-        assertTrue("Next is fully visible", button("Next").getVisibleBounds().height() >= dp(40));
-        android.graphics.Rect previousBounds = button("Previous").getVisibleBounds();
-        android.graphics.Rect nextBounds = button("Next").getVisibleBounds();
-        assertTrue("Paging buttons share the same row", Math.abs(previousBounds.top - nextBounds.top) <= dp(2));
-        assertTrue("Paging buttons have equal widths", Math.abs(previousBounds.width() - nextBounds.width()) <= dp(2));
-        assertTrue("Paging buttons have at least 12dp spacing", nextBounds.left - previousBounds.right >= dp(12) - 1);
+        assertFalse("Inbox loaded successfully", contains("Unable to load notifications")
+            || contains("Notification request failed") || contains("Request failed"));
+        assertFirstPageControls("notifications");
         assertNull("The saved inbox has no local clear action", find("Clear notifications"));
         assertFalse("No second history underneath the inbox", contains("Live messages appear here"));
         assertFalse("Only the saved inbox reports an empty state", contains("No notifications yet"));

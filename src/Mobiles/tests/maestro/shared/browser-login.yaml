@@ -1,17 +1,22 @@
 appId: ${MAESTRO_APP_ID}
 env:
   LOGIN_FORM: "(?i:Username|Remember me|Forgot password[?]|Continue with your Classified Ads account[.])"
+  CONNECTION_ERROR: "(?is:.*(error fetching discovery document|error loading discovery document|tls error|secure connection to fail|err_cert_|connection is not private|certificate is invalid).*)"
   SERVER_TIMEOUT: "(?is:.*server stopped responding.*)"
   LOCALHOST_PROMPT: '(?is).*wants to use\s+["\u201c]localhost["\u201d]\s+to sign in.*'
 ---
 # The iOS alert title can be visible to XCTest before its buttons are exposed.
 - extendedWaitUntil:
-    visible: "${LOCALHOST_PROMPT}|Continue|${LOGIN_FORM}|${SERVER_TIMEOUT}"
+    visible: "${LOCALHOST_PROMPT}|Continue|${LOGIN_FORM}|${SERVER_TIMEOUT}|${CONNECTION_ERROR}"
     timeout: 180000
     label: "OIDC: wait for browser"
+- assertNotVisible:
+    text: "${CONNECTION_ERROR}"
+    label: "OIDC: verify discovery connection"
 - runFlow:
     when:
       visible: "${LOCALHOST_PROMPT}|Continue"
+      notVisible: "${LOGIN_FORM}"
     commands:
       - runFlow:
           when:
@@ -21,6 +26,7 @@ env:
       - tapOn:
           text: "Continue"
           retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 1500
           optional: true
           label: "OIDC: tap Continue"
       - waitForAnimationToEnd:
@@ -34,15 +40,25 @@ env:
           commands:
             - tapOn:
                 point: "67%,57%"
+                waitToSettleTimeoutMs: 1500
                 label: "OIDC: retry localhost Continue"
       - extendedWaitUntil:
           notVisible: "${LOCALHOST_PROMPT}"
           timeout: 45000
           label: "OIDC: verify localhost prompt closed"
+      - runFlow:
+          when:
+            true: ${typeof MAESTRO_CAPTURE_LOGIN !== 'undefined' && MAESTRO_CAPTURE_LOGIN === 'true'}
+            notVisible: "${LOGIN_FORM}"
+          commands:
+            - takeScreenshot: "auth-01-prompt-closed"
 - extendedWaitUntil:
-    visible: "${LOGIN_FORM}|${SERVER_TIMEOUT}"
+    visible: "${LOGIN_FORM}|${SERVER_TIMEOUT}|${CONNECTION_ERROR}"
     timeout: 180000
     label: "OIDC: wait for OpenIddict"
+- assertNotVisible:
+    text: "${CONNECTION_ERROR}"
+    label: "OIDC: verify browser connection"
 # Only reload a failed initial GET. Never replay a credential submission.
 - runFlow:
     when:

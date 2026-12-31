@@ -6,10 +6,12 @@ class DialogShell extends StatelessWidget {
     required this.title,
     required this.body,
     required this.footer,
+    this.error = '',
   });
   final String title;
   final Widget body;
   final List<Widget> footer;
+  final String error;
   @override
   Widget build(BuildContext context) => Dialog(
     child: ConstrainedBox(
@@ -33,6 +35,26 @@ class DialogShell extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
+          if (error.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 96),
+                child: SingleChildScrollView(
+                  key: ValueKey(error),
+                  primary: false,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      error,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Wrap(

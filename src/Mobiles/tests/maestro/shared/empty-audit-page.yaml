@@ -9,16 +9,6 @@ appId: ${MAESTRO_APP_ID}
 - assertVisible:
     text: "Next"
     label: "Pagination: verify next"
-# Match both native summaries and WKWebView's separate Page, 1, 0, records nodes.
 - assertVisible:
-    text: '(?s)\s*Page(\s*1\b.*)?\s*'
-    label: "Pagination: verify page label"
-- assertVisible:
-    text: '(?s)\s*(Page\s*)?1\b.*'
-    label: "Pagination: verify page one"
-- assertVisible:
-    text: '(?s)(.*\D)?0\s*(records)?\s*'
-    label: "Pagination: verify zero"
-- assertVisible:
-    text: '(?s)\s*((.*\D)?0\s*)?records\s*'
-    label: "Pagination: verify record label"
+    text: "Page 1 · 0 records"
+    label: "Pagination: verify first page and zero records"

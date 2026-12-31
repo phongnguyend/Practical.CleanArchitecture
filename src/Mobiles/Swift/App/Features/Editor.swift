@@ -19,9 +19,6 @@ struct Editor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !problem.isEmpty {
-                    Label(problem, systemImage: "exclamationmark.circle").foregroundStyle(.red)
-                }
                 if resource == .files && id.isEmpty {
                     Button(file?.lastPathComponent ?? "Choose file", systemImage: "paperclip") {
                         picking = true
@@ -30,6 +27,7 @@ struct Editor: View {
                 ForEach(resource.fields, id: \.self) { field in
                     let input = Binding<String>(get: { values.string(field) }, set: { text in
                         dirty = true
+                        problem = ""
                         values[field] = text
                     })
                     if field == "value" && values["isSensitive"] as? Bool == true {
@@ -46,6 +44,15 @@ struct Editor: View {
                     })).disabled(resource == .files && !id.isEmpty)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !problem.isEmpty {
+                    Label(problem, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(.bar)
+                }
+            }
             .navigationTitle((id.isEmpty ? "Add " : "Edit ") + resource.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -56,7 +63,7 @@ struct Editor: View {
                         } else {
                             dismiss()
                         }
-                    }
+                    }.disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }.disabled(saving)
@@ -73,8 +80,11 @@ struct Editor: View {
                 }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
-                file = try? result.get()
-                dirty = true
+                if case .success(let selected) = result {
+                    file = selected
+                    problem = ""
+                    dirty = true
+                }
             }
         }
     }

@@ -103,12 +103,11 @@ export default function ConfigurationGroups({
             </button>
           </PageHeader>
           <div className="card-body">
-            <label htmlFor="group-search" className="form-label">
-              Search groups
-            </label>
             <input
               id="group-search"
               className="form-control mb-3"
+              aria-label="Search records"
+              placeholder="Search records"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);

@@ -9,7 +9,9 @@ Run **E2E Mobile Android - Multiple Apps** manually on a trusted branch. Choose 
 - Choose **all**, **failures** or **none** for screenshots. Extract the app's Android screenshots artifact and open index.html. The gallery can include the OpenIddict form, seeded username and a masked password checkpoint when the expected username and Show password control are visible. Raw login logs and automatic failure screenshots are excluded.
 - Each job runs on Ubuntu with KVM. The API 33 Google APIs emulator uses Chrome and ADB reverse for ports 44312 and 44367. The runner temporarily overlays the emulator trust store with the existing roots and the job's public HTTPS certificate. This setup requires a disposable rootable emulator and never changes the APK. No Tailscale secrets are needed.
 
-Android and iOS share the feature flows, navigation helpers, feature reporting and screenshot gallery. Both platforms use the same Python login runner, OpenIddict form and callback checks. Android starts Chrome through android-login.yaml and iOS handles Safari consent through ios-login.yaml. The runner retries an explicit driver startup failure once before any login stage, can resume an open browser before typing, and checks a delayed callback without resubmitting credentials. The existing Android UI Automator tests remain available separately.
+All six apps use the same Maestro steps. Both runners call `authenticated.sh` to run `login.yaml` and the 12 flows in `features/`. The browser flow handles the localhost consent prompt when it appears. The runner retries a driver startup failure once. Before typing, it can recover once by resuming the open form or restarting sign-in after a discovery failure or a stalled browser handoff. It checks a delayed callback without resubmitting credentials. The Android UI Automator tests remain available separately.
+
+When changing controls, keep the accessible names and actions consistent across apps. Record lists use `Search records`. Empty editors show the first required-field message with `Cancel` and `Save` in view. Use `new` for the first run after an app change so an older binary does not expose stale labels.
 
 ## iOS simulator tests
 
@@ -30,7 +32,9 @@ The **E2E Mobile iOS** workflows run only when started manually. Completing a **
 
 The macOS runner needs Homebrew and an installed iPhone runtime for the chosen Xcode. MAUI retains the existing `xcode-27` runner with Xcode 27.2. Other apps use macOS 15 with Xcode 26.2.
 
-The authenticated flow checks the OpenIddict form and assets through the HTTPS tunnel. The backend job summary lists completed login requests when request logs are available. The readiness probe also issues a GET. Look for a POST to confirm submission. All simulator steps allow five minutes for Maestro driver startup. The login runner allows another minute for the first stage to appear. From that stage it checks progress every ten seconds, with a four-minute stall limit and a twelve-minute login limit. The browser prompt and OpenIddict form each have a three-minute wait. If Maestro stalls at the iOS Continue prompt or while waiting for the browser or form before typing, the runner can reconnect once to the existing browser sheet. It checks for an empty form before entering credentials. Safari can reload once if the server stops responding before credential entry. Callback recovery has a separate 210-second limit and never resubmits credentials.
+The macOS runner checks the OpenIddict discovery document, form and assets through the HTTPS tunnel. The backend summary shows method, route and status for discovery, authorization, login and token requests. Readiness checks also issue GETs. Look for a GET to `/connect/authorize` to confirm that the browser reached OpenIddict, then a POST to `/Account/Login` to confirm submission. The summary omits query strings.
+
+The login runner allows five minutes for the Maestro driver and another minute for the first stage to appear. It checks progress every ten seconds, with a four-minute stall limit and a twelve-minute login limit per attempt. Each browser and form wait allows three minutes. If the app reports a discovery transport error or the driver stalls after the consent prompt closes, the runner can relaunch the signed-out app once. A visible login form is reused. Recovery checks for an empty username before typing. Certificate warnings stop sign-in. Callback recovery has a separate 210-second limit and never resubmits credentials.
 
 The smoke test allows five minutes for the iOS driver to start and seven minutes total per Maestro attempt. On timeout or a simulator launch failure with POSIX error 3, it captures the screen if enabled, restarts the simulator and retries once. Assertion failures stop the test immediately. The entire smoke step, including simulator setup and recovery, has a 26-minute limit.
 
@@ -44,7 +48,7 @@ The smoke test allows five minutes for the iOS driver to start and seven minutes
 
 Simulator screenshots retry once after a 15-second timeout, with 30 seconds for the retry. A missed capture produces a warning and leaves the test result unchanged.
 
-The gallery groups PNGs by feature with failures first. Artifacts expire after 14 days. The **Authentication** section can include the screen at an early failure before credential entry, the iOS browser prompt, OpenIddict form, verified username and filled form before submission. The filled form shows the seeded username. Capture requires the expected username and the **Show password** control indicating a masked password. If iOS does not expose those labels, the filled screenshot is skipped. In `all` mode, **Diagnostics** includes an overview of notification refresh and SignalR, plus the Authentication section showing token status and timestamps. The apps do not display token values. Raw Maestro logs and debug screenshots are excluded. Feature screenshots can show seeded test data. Use only disposable data and choose `none` if it should not be published.
+The gallery groups PNGs by feature with failures first. Artifacts expire after 14 days. The **Authentication** section can include the screen at an early failure before credential entry, the iOS browser prompt, the loading screen after the prompt closes, the OpenIddict form, verified username and filled form before submission. The filled form shows the seeded username. Capture requires the expected username and the **Show password** control indicating a masked password. If iOS does not expose those labels, the filled screenshot is skipped. In `all` mode, **Diagnostics** includes an overview of notification refresh and SignalR, plus the Authentication section showing token status and timestamps. The apps do not display token values. Raw Maestro logs and debug screenshots are excluded. Feature screenshots can show seeded test data. Use only disposable data and choose `none` if it should not be published.
 
 ## Private network setup for authenticated runs
 
@@ -75,7 +79,9 @@ Use a dedicated test tailnet with no access to production or developer machines.
 
 ## Feature coverage
 
-The runner signs in once and runs the features in one Maestro session. Each feature reuses the signed-in Home screen when the footer is visible. If a previous feature left another screen, the menu or a confirmation open, the next feature restarts the app with its saved session. Home also tests session persistence across a restart, and Products restarts to clear its search. Maestro can retry a launch once. The session checks run outside that retry. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
+Both Android and iOS sign in once and run the features in one Maestro session. You can change the [execution order](features/config.yml) at any time.
+
+Each feature reuses the signed-in Home screen when the footer is visible. If a previous feature left another screen, the menu or a confirmation open, the next feature restarts the app with its saved session. Home also tests session persistence across a restart, and Products restarts to clear its search. Maestro can retry a launch once. The session checks run outside that retry. Navigation checks the destination before repeating a missed tap once. The suite never retries a form submission.
 
 The live log prints the name as each feature starts, then its result and duration (for example, `Running roles` followed by `✅ Passed roles (1m 12s)` or `❌ Failed roles (42s)`). The job summary uses the same icons and lists durations from the JUnit report. Failures include the command number and test labels when available. If Maestro loses the command trace, the report shows the last logged step and identifies known simulator errors. A failed, skipped or missing result fails the job. Only named screenshots are published. When screenshots are enabled, the suite saves the final screen of each failed feature, including Diagnostics. If no failure images are available, it tries to capture the simulator once at the end as `suite-end.png`.
 
@@ -101,7 +107,7 @@ Install the [Maestro CLI](https://docs.maestro.dev/maestro-cli/how-to-install-ma
 export MAESTRO_APP_ID=com.classifiedads.mobile.flutter
 maestro test startup.yaml
 # With MAESTRO_USERNAME and MAESTRO_PASSWORD supplied securely and the login screen open
-maestro test ios-login.yaml
+maestro test login.yaml
 maestro test features
 # Or run one feature after signing in
 maestro test features/products.yaml

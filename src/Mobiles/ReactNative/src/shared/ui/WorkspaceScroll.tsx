@@ -1,17 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, View, useAnimatedValue, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 
-export const WorkspaceScroll = createContext<(() => void) | undefined>(undefined);
-
-export const WorkspaceLayout = createContext({ header: 0, footer: 0, scrolling: false });
-
-export function useBarPadding(bottom = 32) {
-  const { header, footer } = useContext(WorkspaceLayout);
-  return { paddingTop: header + 16, paddingBottom: footer + bottom };
-}
+export const WorkspaceScroll = createContext<{ scrolling: boolean; hide?: () => void }>({ scrolling: false });
 
 export function useWorkspaceScroll() {
-  const hide = useContext(WorkspaceScroll);
+  const { hide } = useContext(WorkspaceScroll);
   const moving = useRef(false);
   const begin = () => {
     moving.current = true;
@@ -26,7 +19,7 @@ export function useWorkspaceScroll() {
     onMomentumScrollBegin: begin,
     onMomentumScrollEnd: end,
     onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
-      // Layout updates from restoring the bars also emit native scroll events.
+      // Ignore native scroll events triggered by layout changes.
       if (moving.current && nativeEvent.contentSize.height > nativeEvent.layoutMeasurement.height) {
         hide?.();
       }
@@ -37,8 +30,6 @@ export function useWorkspaceScroll() {
 export function useWorkspaceBars(page: string) {
   const progress = useAnimatedValue(0);
   const [scrolling, setScrolling] = useState(false);
-  const [header, measureHeader] = useState(0);
-  const [footer, measureFooter] = useState(0);
   const restore = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     progress.setValue(0);
@@ -61,24 +52,29 @@ export function useWorkspaceBars(page: string) {
       Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: true }).start();
     }, 900);
   }, [progress]);
-  return { progress, hide, measureHeader, measureFooter, space: { header, footer, scrolling } };
+  return { progress, hide, scrolling };
 }
 
-export function WorkspaceBar({ progress, top, children, measure }: {
+export function WorkspaceBar({ progress, top, children, scrolling }: {
   progress: Animated.Value;
   top?: boolean;
-  measure: (height: number) => void;
+  scrolling: boolean;
   children: ReactNode;
 }) {
   const [height, setHeight] = useState(0);
   const translateY = Animated.multiply(progress, top ? -height : height);
+  // Keep the bar's slot in the layout even while its contents slide away.
+  // A missing or delayed measurement must never put controls under a bar.
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, top: top ? 0 : undefined, bottom: top ? undefined : 0, zIndex: 2, overflow: "hidden" }} pointerEvents="box-none">
-      <Animated.View onLayout={event => {
-        setHeight(event.nativeEvent.layout.height);
-        measure(event.nativeEvent.layout.height);
-      }}
-        style={{ transform: [{ translateY }] }}>
+    <View
+      style={{ flexShrink: 0, overflow: "hidden" }}
+      accessibilityElementsHidden={scrolling}
+      importantForAccessibility={scrolling ? "no-hide-descendants" : "auto"}
+    >
+      <Animated.View
+        onLayout={event => setHeight(event.nativeEvent.layout.height)}
+        style={{ transform: [{ translateY }] }}
+      >
         {children}
       </Animated.View>
     </View>

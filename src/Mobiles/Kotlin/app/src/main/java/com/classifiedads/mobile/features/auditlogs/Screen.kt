@@ -34,7 +34,7 @@ fun AuditLogsScreen(api: Api) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader("Audit logs", busy = busy, refresh = { refresh++ })
-        TextInput("Search current records", search, { search = it })
+        TextInput("Search records", search, { search = it })
         if (busy) {
             LinearProgressIndicator()
         }

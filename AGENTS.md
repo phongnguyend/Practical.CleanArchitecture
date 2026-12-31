@@ -23,6 +23,14 @@ if (context.User.Identity?.IsAuthenticated != true)
 - Store temporary build, test, and troubleshooting logs in the existing repository-root `.tmp` folder. Do not scatter `.log` files across project folders or create another folder for temporary diagnostic logs.
 - Remove temporary diagnostic files created for a task after verification when they are no longer needed. Preserve unrelated files and existing test-runner report locations.
 
+# Mobile UI consistency and shared tests
+
+- When adding or changing a shared feature, review Kotlin, Swift, Flutter, React Native, MAUI, and Capacitor together. Keep screen structure, navigation, action placement, visible labels, accessible names, validation messages, and behavior consistent across apps.
+- Use the same [Maestro flows](src/Mobiles/tests/maestro/README.md), interaction steps, and assertions on Android and iOS. If an app requires a different selector or an extra step, fix the app first. Avoid app-specific or OS-specific branches, alternative labels, and coordinate-based workarounds for app controls.
+- Keep platform-specific setup in the device runners. Handle system prompts in shared flows only when the prompt is visible.
+- For example, use `Search records` for record searches. After submitting an empty editor, keep the first validation message, `Cancel`, and `Save` visible together on small screens.
+- Verify changes with the affected shared flows across all supported apps and platforms. Use builds that include the UI changes and report any combinations you could not verify.
+
 # Local mobile builds and UI tests
 
 - Build only one mobile project at a time. Wait for its build process to finish before starting another mobile build, including builds started in background sessions.

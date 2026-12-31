@@ -31,7 +31,7 @@ From the repository root (PowerShell):
 ./src/Mobiles/tests/Run-UiTests.ps1 -App Kotlin -Feature Products -TestMethod productValidationAndPopupActionSpacing
 
 # Run one feature across all apps:
-./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Users
+./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Files
 
 # PDF export across all five apps (requires the HTML-to-PDF service):
 ./src/Mobiles/tests/Run-UiTests.ps1 -App All -Feature Products -TestMethod productPdfExportCreatesValidFileAndOpensShareSheet -IncludePdf
@@ -85,13 +85,15 @@ Each app has a JUnit suite (`FlutterUiTest`, `KotlinUiTest`, `ReactNativeUiTest`
 | --- | --- |
 | `features/home/` | App-specific title, home layout, sign-out cancellation, theme/session persistence |
 | `features/products/` | Search, unsaved changes, validation, optional CRUD/history |
+| `features/files/` | Open Upload file, verify required name validation and cancel without selecting a file |
 | `features/users/` | User form validation |
 | `features/roles/` | Role form validation; with `-IncludeCrud`, assign a temporary user, view assigned roles, cancel/confirm removal, and clean up fixtures |
 | `features/configuration/` | Configuration form validation |
-| `features/navigation/` | Resource lists, audit-log refresh, event detail expansion/collapse and notification-hub connection |
+| `features/navigation/` | Resource lists, audit-log refresh, paging, event details and inbox navigation |
+| `features/notifications/` | Inbox refresh, paging, read status and optional push delivery |
 | `support/` | App launch, selectors, waits, scrolling and diagnostic capture; no test cases |
 
-Use `-Feature Home`, `Products`, `Users`, `Roles`, `Configuration`, or `Navigation` to select a group. The default `All` runs the entire app suite. `-TestMethod` requires a feature group.
+Use `-Feature` with `Home`, `Products`, `Files`, `Users`, `Roles`, `Configuration`, `Navigation`, `Notifications`, or `Admin` to select a group. The default `All` runs these groups. Select `Biometrics` separately on an enrolled emulator. `-TestMethod` requires a feature group.
 
 The scenarios cover:
 
@@ -103,12 +105,13 @@ The scenarios cover:
 - Add and Upload actions stay in the lower-right corner above the footer as record lists scroll. The configuration entry validation test opens the editor with the floating button. Calendar checks Add event and cancels the editor without saving when a writable calendar is available.
 - Products, files, users, roles and configuration: navigation, completed API loading, paging/status, and visible API errors.
 - Audit logs: open Audit logs from the drawer, load and refresh the page, check equal-width pagination buttons, 12dp spacing and 48dp touch targets, verify disabled Previous on page one, move forward/back when another page exists, and return Home.
-- Notifications: use the footer bell, wait for the live hub connection and return Home. Message delivery is a separate scenario and is not covered by this navigation check.
+- With an empty audit log, verify `No audit logs found.`, `Page 1 · 0 records` and both disabled paging controls. Only the scrolling and event detail scenarios require audit events.
+- Open the inbox from the footer bell, refresh it and verify the notification total and paging controls. Connection status belongs in Diagnostics.
 - Product editor: required-name validation, Cancel/Save spacing, cancellation without saving.
 - Product search: unmatched query, empty-state actions, refresh preserving the query, clearing the filter and returning to page one.
 - Unsaved product draft: cancel discarding to keep the draft, confirm discarding, then verify a new editor is empty.
-- Role, user and configuration editors: required name, username and key validation; invalid editors remain open and can be cancelled.
-- Sign-out confirmation: cancel and verify the authenticated session survives relaunch and can still open products.
+- Submit empty product, file upload, role, user and configuration entry forms. The first validation message, Cancel and Save must be visible together without scrolling. Cancel must restore the list and its floating action.
+- Verify the `Sign out of this device?` prompt. Cancel must return to Home with the drawer closed. Relaunch and open Products to confirm the session persists.
 - Dark/light appearance and authenticated session persistence across force-stop/relaunch. The theme test restores System afterward.
 - Optional CRUD: create a unique product, edit its description, verify update history, delete it and assert its disappearance. Cleanup only confirms deletion when the dialog names that exact fixture. Normal backend audit entries remain.
 
@@ -177,7 +180,7 @@ The runner keeps the latest 10 dated artifact runs by default (`-KeepArtifactRun
 
 ### Common mobile interaction contract
 
-All five apps use the same feature scenarios. Keep screen structure in this order: heading, Refresh/Add actions, secondary actions, search, records, and pagination. Actions use 48dp touch targets with 12dp gaps and responsive equal-width columns.
+All five Android apps use the same feature scenarios. Keep Refresh in the heading and float Add or Upload above the footer on the right. Place secondary actions and the `Search records` field before the list. Show the current page and total together above Previous and Next. Paging actions use 48dp touch targets with 12dp gaps and equal-width columns.
 
 Record cards expose View, Edit, and Delete. Details return with Back; editors use Cancel and Save; destructive confirmations use Cancel and Confirm. Configuration groups use View entries, Edit, and Delete, with Save for their editor. Product exports use Export CSV and Export PDF. Role membership uses Search users, Select <username>, Assign user, and a Confirm/Cancel removal dialog. Audit cards toggle between View event details and Hide event details. Playground validation appears after the form actions.
 

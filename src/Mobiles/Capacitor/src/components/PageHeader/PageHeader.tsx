@@ -6,6 +6,7 @@ export default function PageHeader({
   back,
   backLabel,
   onRefresh,
+  busy,
   children,
   secondaryActions,
 }: {
@@ -13,12 +14,13 @@ export default function PageHeader({
   back?: () => void;
   backLabel?: string;
   onRefresh?: () => unknown;
+  busy?: boolean;
   children?: ReactNode;
   secondaryActions?: ReactNode;
 }) {
   return (
     <div className="card-header mobile-page-header">
-      <ScreenHeader title={title} back={back} backLabel={backLabel} onRefresh={onRefresh} />
+      <ScreenHeader title={title} back={back} backLabel={backLabel} onRefresh={onRefresh} busy={busy} />
       {children && <div className="floating-create">{children}</div>}
       {secondaryActions && <ActionGroup>{secondaryActions}</ActionGroup>}
     </div>

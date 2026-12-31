@@ -8,6 +8,9 @@ import {
 } from "react";
 import ActionGroup from "../ActionGroup/ActionGroup";
 import Pagination from "../Pagination/Pagination";
+
+const emptyMessage = "No records found";
+
 type Element = ReactElement<{
   children?: ReactNode;
   className?: string;
@@ -55,7 +58,7 @@ export default function PagedTable({
       {searchable && (
         <input
           className="form-control mb-3"
-          aria-label="Filter records"
+          aria-label="Search records"
           placeholder="Search records"
           value={filter}
           onChange={(event) => {
@@ -64,7 +67,9 @@ export default function PagedTable({
           }}
         />
       )}
-      {rows.length === 0 && <p role="status">No records found</p>}
+      {rows.length === 0 && (
+        <p role="status" aria-label={emptyMessage}>{emptyMessage}</p>
+      )}
       <table className="table mobile-records">
         {header}
         <tbody>

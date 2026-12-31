@@ -309,7 +309,7 @@ const ListConfigurationEntries = (props: any) => {
               />
               <span className="invalid-feedback">
                 {controls["key"].error.required ? (
-                  <span>Key is required</span>
+                  <span>Key is required.</span>
                 ) : null}
               </span>
             </div>

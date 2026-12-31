@@ -21,6 +21,7 @@ onFlowComplete:
 - runFlow:
     file: ../shared/required.yaml
     env:
+      CREATE_ACTION: "Add new"
       ERROR_TEXT: Key is required
 - tapOn: "Back to groups"
 - assertVisible: "Add group"

@@ -11,6 +11,7 @@ final class ContractsTests: XCTestCase {
     }
 
     func testAuditPagingAndSectionPermissions() {
+        XCTAssertEqual(Resource.audit.rawValue, "Audit logs")
         XCTAssertEqual(Resource.audit.path(group: "", page: 3), "auditlogentries/paged?page=3&pageSize=5")
         XCTAssertEqual(Resource.audit.permission, "GetAuditLogs")
         XCTAssertEqual(Resource.users.permission, "GetUsers")
@@ -20,9 +21,10 @@ final class ContractsTests: XCTestCase {
     }
 
     func testRequiredMessagesMatchSharedFlows() {
-        for (resource, name) in [(Resource.products, "Name"), (.users, "Username"), (.roles, "Name"), (.entries, "Key"), (.files, "Name")] {
+        for (resource, name) in [(Resource.products, "Name"), (.users, "Username"), (.roles, "Name"),
+                                 (.groups, "Group name"), (.entries, "Key"), (.files, "Name")] {
             XCTAssertThrowsError(try resource.validate([:])) { error in
-                XCTAssertEqual(error.localizedDescription, name + " is required")
+                XCTAssertEqual(error.localizedDescription, name + " is required.")
             }
         }
     }

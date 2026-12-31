@@ -3,10 +3,17 @@ import UniformTypeIdentifiers
 
 enum Resource: String, CaseIterable {
     case products = "Products", files = "Files", users = "Users", roles = "Roles"
-    case groups = "Configuration Groups", entries = "Configuration Entries", audit = "Audit Logs"
+    case groups = "Configuration Groups", entries = "Configuration Entries", audit = "Audit logs"
 
     var permission: String {
-        "Get" + (self == .groups ? Resource.entries : self).rawValue.replacingOccurrences(of: " ", with: "")
+        switch self {
+        case .audit:
+            return "GetAuditLogs"
+        case .groups, .entries:
+            return "GetConfigurationEntries"
+        default:
+            return "Get" + rawValue
+        }
     }
 
     var icon: String {
@@ -59,7 +66,8 @@ enum Resource: String, CaseIterable {
             required.append("value")
         }
         for field in required where values.string(field).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            throw Problem(Self.label(field) + " is required")
+            let name = self == .groups ? "Group name" : Self.label(field)
+            throw Problem(name + " is required.")
         }
         if [.products, .files, .users].contains(self) && values.string(fields[0]).count < 3 {
             throw Problem(Self.label(fields[0]) + " must have at least 3 characters.")

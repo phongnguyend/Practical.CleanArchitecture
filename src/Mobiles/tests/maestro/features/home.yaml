@@ -15,7 +15,7 @@ onFlowComplete:
 - assertVisible: "Users"
 - assertVisible: "Files"
 - assertVisible: "Configuration Groups"
-- assertVisible: "(?i)Audit logs"
+- assertVisible: "Audit logs"
 - runFlow:
     file: ../shared/capture.yaml
     env:
@@ -24,7 +24,8 @@ onFlowComplete:
 - assertNotVisible: "Close menu"
 - assertVisible: ".*Welcome to Classified Ads.*"
 - runFlow: ../shared/open-menu.yaml
-- tapOn: "(?i)Sign out"
+- tapOn: "Sign out"
+- assertVisible: "Sign out of this device[?]"
 - assertVisible: "Confirm"
 - runFlow:
     file: ../shared/capture.yaml
@@ -32,10 +33,6 @@ onFlowComplete:
       SHOT: "03-sign-out-confirmation"
 - tapOn: "Cancel"
 - assertNotVisible: "Confirm"
-- runFlow:
-    when:
-      visible: "Close menu"
-    commands:
-      - tapOn: "Close menu"
+- assertNotVisible: "Close menu"
 - assertVisible: ".*Welcome to Classified Ads.*"
 - runFlow: ../shared/restart.yaml

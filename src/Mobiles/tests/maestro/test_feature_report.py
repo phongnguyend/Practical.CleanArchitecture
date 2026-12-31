@@ -35,6 +35,19 @@ class FeatureReportTests(unittest.TestCase):
         (bundle / "screenshot-failure.png").write_bytes(b"raw")
         return bundle
 
+    def test_maestro_config_lists_every_feature_once(self):
+        folder = feature_report.ROOT / "features"
+        config = (folder / "config.yml").read_text(encoding="utf-8").splitlines()
+        self.assertIn("executionOrder:", config)
+        self.assertIn("  continueOnFailure: true", config)
+        entries = config[config.index("  flowsOrder:") + 1:]
+        order = [line.removeprefix("    - ") for line in entries if line.startswith("    - ")]
+        self.assertCountEqual(order, feature_report.FEATURES)
+        for name in order:
+            with self.subTest(feature=name):
+                flow = (folder / f"{name}.yaml").read_text(encoding="utf-8")
+                self.assertIn(f"name: {name}", flow.splitlines())
+
     def test_live_progress_reports_starts_and_durations_in_execution_order(self):
         def output():
             yield "\x1b[32m[ INFO]\x1b[0m  Running flow roles\n"
@@ -58,6 +71,13 @@ class FeatureReportTests(unittest.TestCase):
     def test_live_progress_uses_elapsed_time_if_cli_omits_duration(self, clock):
         feature_report.progress(["Running flow products", "[Failed] products (private error)"])
         self.assertEqual(self.log.getvalue(), "Running products\n❌ Failed products (1m 10s)\n")
+
+    def test_summary_lists_features_alphabetically_regardless_of_junit_order(self):
+        names = sorted(self.cases)
+        self.suite[:] = [self.cases[name] for name in reversed(names)]
+        self.assertTrue(self.run_report())
+        lines = self.summary.getvalue().splitlines()[1:]
+        self.assertEqual(lines, [f"- ✅ Passed {name}" for name in names])
 
     def test_summary_uses_junit_seconds_on_success_and_failure(self):
         self.cases["audit-logs"].set("time", "67.83")
@@ -142,6 +162,33 @@ class FeatureReportTests(unittest.TestCase):
         self.assertEqual({path.name for path in images.iterdir()}, {"diagnostics.png", "notification-playgrounds.png"})
         self.assertEqual((images / "diagnostics.png").read_bytes(), b"end")
         self.assertEqual((images / "notification-playgrounds.png").read_bytes(), b"end")
+
+    def test_product_search_reports_only_expected_text_from_the_failed_step(self):
+        bundle = self.fail_feature("products")
+        (bundle / "commands.json").write_text(json.dumps([{
+            "command": {"assertConditionCommand": {
+                "label": "Products: verify empty search", "expected": "No records found",
+            }},
+            "metadata": {"status": "FAILED", "sequenceNumber": 43},
+        }]))
+        snapshots = bundle / "screen-hierarchy"
+        snapshots.mkdir()
+        (snapshots / "step-043.json").write_text(json.dumps({"attributes": {"text": "No records found"}}))
+        path = snapshots / "step-044-assert-private.json"
+        path.write_text(json.dumps({"children": [
+            {"attributes": {"text": "private value"}},
+            {"attributes": {"text": "Page 1 \u00b7 0 records"}},
+        ]}))
+        self.assertFalse(self.run_report())
+        self.assertIn("empty message absent, zero count present", self.summary.getvalue())
+        self.assertNotIn("private", self.log.getvalue() + self.summary.getvalue())
+
+        path.write_text(json.dumps({"attributes": {"text": "private value\nNo records found"}}))
+        detail = feature_report.failed_step(bundle)
+        self.assertIn("empty message present, zero count absent", detail)
+        self.assertNotIn("private", detail)
+        path.write_text("incomplete")
+        self.assertIn("UI snapshot unavailable", feature_report.failed_step(bundle))
 
     def test_no_capture_mode_and_unknown_labels(self):
         bundle = self.fail_feature("products")

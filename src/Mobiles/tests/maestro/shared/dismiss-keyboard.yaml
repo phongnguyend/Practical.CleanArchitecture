@@ -1,0 +1,15 @@
+appId: ${MAESTRO_APP_ID}
+env:
+  FORM_INTRO: "Continue with your Classified Ads account[.]"
+---
+# A small viewport can scroll the intro out of view when the keyboard opens.
+- runFlow:
+    when:
+      notVisible: "${FORM_INTRO}"
+    commands:
+      - hideKeyboard:
+          optional: true
+- tapOn:
+    text: "${FORM_INTRO}"
+    optional: true
+    retryTapIfNoChange: false

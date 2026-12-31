@@ -34,6 +34,25 @@ const users = load("../src/features/users/model.ts");
 const roles = load("../src/features/roles/model.ts");
 const configuration = load("../src/features/configurationgroups/model.ts");
 const { auditSnapshot, apiError } = load("../src/shared/models/record.ts");
+const { redirectSystemPath } = load("../src/app/+native-intent.ts");
+const { config } = load("../src/core/config/environment.ts");
+
+test("AuthSession callbacks do not navigate to a second workspace", () => {
+  for (const initial of [false, true]) {
+    for (const path of [
+      config.redirect + "?code=test&state=example",
+      config.redirect + "?error=access_denied",
+      config.logoutRedirect,
+      config.logoutRedirect + "#state=example",
+    ]) {
+      assert.equal(redirectSystemPath({ path, initial }), null);
+    }
+    for (const path of ["classifiedads.rn:/notifications?open=1", config.redirect + "-other", "/home"]) {
+      assert.equal(redirectSystemPath({ path, initial }), path);
+    }
+  }
+});
+
 test("Product validation and payload follow the product API", () => {
   const product = {
     ...products.emptyProduct(),

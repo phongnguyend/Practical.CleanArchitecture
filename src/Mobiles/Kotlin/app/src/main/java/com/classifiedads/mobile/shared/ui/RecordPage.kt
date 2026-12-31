@@ -156,9 +156,14 @@ fun <T : Entity> RecordPage(
     }
     fun closeEditor() {
         val current = editor ?: return
-        if (picked != null || serialize(current).toString() != initial)
-            confirmation = RecordConfirmation("Discard unsaved changes?") { editor = null }
-        else editor = null
+        if (picked != null || serialize(current).toString() != initial) {
+            confirmation = RecordConfirmation("Discard unsaved changes?") {
+                editor = null
+            }
+        } else {
+            editor = null
+            error = ""
+        }
     }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked = it }
@@ -184,7 +189,7 @@ fun <T : Entity> RecordPage(
                 toolbar { refresh++ }
             }
             TextInput(
-                "Search current records",
+                "Search records",
                 search,
                 {
                     search = it
@@ -194,7 +199,9 @@ fun <T : Entity> RecordPage(
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+            if (editor == null && error.isNotEmpty()) {
+                Text(error, color = MaterialTheme.colorScheme.error)
+            }
             if (notice.isNotEmpty()) Text(notice)
             val filtered = rows.filter { searchText(it).contains(search, true) }
             if (filtered.isEmpty() && !busy) Text("No records found.")
@@ -270,6 +277,7 @@ fun <T : Entity> RecordPage(
                     }
                 }
             },
+            error = if (confirmation == null) error else "",
             footer = {
                 if (confirmation != null) {
                     OutlinedButton(shape = MaterialTheme.shapes.small, enabled = !busy, onClick = { confirmation = null }) {
@@ -348,7 +356,6 @@ fun <T : Entity> RecordPage(
                     }
                 }
             }
-            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
             if (busy) LinearProgressIndicator()
         }
 }

@@ -19,17 +19,16 @@ public abstract class ConfigurationGroupsUiTests extends MobileUiTestSupport {
     }
 
     @Test public void configurationRequiresKey() {
-        navigate("Configuration Groups");
-        ready();
+        openRecordList("Configuration Groups");
+        awaitLabel("Add group");
         filter("Default");
         click("View entries");
         awaitLabel("Back to groups");
+        ready();
         assertFloatingCreate("Add new");
-        click("Add new");
-        awaitLabel("Save");
-        click("Save");
-        scrollToText("Key is required");
-        click("Cancel");
+        requiredField("Add new", "Key is required.");
+        click("Back to groups");
+        awaitLabel("Add group");
     }
 
     @Test public void configurationGroupsCanBeManaged() throws Exception {

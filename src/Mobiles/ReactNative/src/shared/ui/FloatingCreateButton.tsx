@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { WorkspaceLayout } from "./WorkspaceScroll";
+import { WorkspaceScroll } from "./WorkspaceScroll";
 import { Button } from "./ui";
 
 export function FloatingCreateButton({ title, onPress, disabled }: {
@@ -7,7 +7,7 @@ export function FloatingCreateButton({ title, onPress, disabled }: {
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { scrolling } = useContext(WorkspaceLayout);
+  const { scrolling } = useContext(WorkspaceScroll);
   if (scrolling) {
     return null;
   }

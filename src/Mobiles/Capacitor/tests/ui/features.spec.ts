@@ -28,6 +28,7 @@ test("Back on the product form protects unsaved edits", async ({ page }) => {
   await page.goto("/products/add");
   const name = page.locator("#name");
   await name.fill("Draft product");
+  await expect(name).toHaveValue("Draft product");
   const back = page.getByRole("button", { name: "Back", exact: true });
   await back.click();
   const dialog = page.getByRole("dialog");
@@ -280,7 +281,9 @@ test("home, theme, sign-out cancellation and mobile width", async ({
   await expect(signOut).toHaveCount(0);
   await page.getByRole("button", { name: "Open menu" }).click();
   await signOut.click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  const confirmation = page.getByRole("dialog", { name: "Confirm action" });
+  await expect(confirmation.getByRole("button", { name: "Confirm", exact: true })).toBeVisible();
+  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(
     await page.evaluate(
@@ -491,11 +494,24 @@ test("product search, pagination, validation and discard protection", async ({
   await expect(page.getByText("Page 1 \u00b7 12 records")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Page 2 \u00b7 12 records")).toBeVisible();
-  await page.getByRole("textbox", { name: "Filter records" }).fill("missing");
-  await expect(page.getByText("No records found")).toBeVisible();
+  const search = page.getByRole("textbox", { name: "Search records" });
+  const empty = page.getByRole("status", { name: "No records found", exact: true });
+  const summary = page.getByText("Page 1 \u00b7 0 records", { exact: true });
+  await search.fill("84719036528");
+  await search.blur();
+  await expect(empty).toHaveText("No records found");
+  await expect(empty).toBeInViewport();
+  await expect(summary).toBeVisible();
+  const refresh = page.waitForResponse(/\/api\/products\b/i);
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  expect((await refresh).ok()).toBe(true);
+  await expect(search).toHaveValue("84719036528");
+  await expect(empty).toHaveText("No records found");
+  await expect(empty).toBeInViewport();
+  await expect(summary).toBeVisible();
   await page.getByRole("link", { name: "Add new", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Name is required")).toBeVisible();
+  await expect(page.getByText("Name is required.")).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Unsaved product");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByText("Discard unsaved changes?")).toBeVisible();
@@ -511,12 +527,13 @@ test("product search, pagination, validation and discard protection", async ({
   await expect(page).toHaveURL(/\/products$/);
 });
 for (const [route, validation] of [
-  ["roles", "Name is required"],
-  ["configurationgroups", "Key is required"],
+  ["roles", "Name is required."],
+  ["configurationgroups", "Key is required."],
 ]) {
   test(`${route} required validation`, async ({ page }) => {
     await page.goto(`/${route}`);
     if (route === "configurationgroups") {
+      await page.getByRole("textbox", { name: "Search records" }).fill("Default");
       await page.getByRole("button", { name: "View entries", exact: true }).click();
     }
     await page.getByRole("button", { name: "Add new", exact: true }).click();
@@ -537,6 +554,22 @@ test("theme persists across reloads", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-bs-theme", "dark");
 });
+test("empty uploads reveal the first error and keep Cancel available", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/files/upload");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+  await expect(save).toBeInViewport();
+  await page.locator("main").evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await save.click();
+  await expect(page.getByText("Name is required.", { exact: true })).toBeInViewport();
+  await expect(cancel).toBeInViewport();
+  await cancel.click();
+  await expect(page).toHaveURL(/\/files$/);
+});
+
 test("user validation does not submit an incomplete account", async ({
   page,
 }) => {
@@ -546,11 +579,15 @@ test("user validation does not submit an incomplete account", async ({
       submissions++;
     }
   });
+  await page.setViewportSize({ width: 320, height: 480 });
   await page.goto("/users/add");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
+  await page.locator("main").evaluate(element => {
+    element.scrollTop = element.scrollHeight;
+  });
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Username is required")).toBeVisible();
+  await expect(page.getByText("Username is required.", { exact: true })).toBeInViewport();
   expect(submissions).toBe(0);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(/\/users$/);
@@ -590,12 +627,37 @@ test("action groups have equal columns and at least 12px spacing", async ({
       expect(Math.abs(group.widths[0] - group.widths[1])).toBeLessThan(1);
     }
   }
-  await page.getByRole("textbox", { name: "Filter records" }).fill("Product 1");
+  await page.getByRole("textbox", { name: "Search records" }).fill("Product 1");
   await page.getByRole("link", { name: "Add new", exact: true }).click();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(
-    page.getByRole("textbox", { name: "Filter records" }),
+    page.getByRole("textbox", { name: "Search records" }),
   ).toHaveValue("Product 1");
+});
+
+test("audit logs distinguish loading from an empty first page", async ({ page }) => {
+  let finishRequest!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finishRequest = resolve;
+  });
+  await page.route("**/paged?*", async (route) => {
+    await pending;
+    await route.fulfill({ json: { items: [], totalItems: 0 } });
+  });
+  const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+  const empty = page.getByText("No audit logs found.", { exact: true });
+  try {
+    await page.goto("/auditlogs");
+    await expect(refresh).toBeDisabled();
+    await expect(empty).toBeHidden();
+  } finally {
+    finishRequest();
+  }
+  await expect(refresh).toBeEnabled();
+  await expect(empty).toBeVisible();
+  await expect(page.getByText("Page 1 \u00b7 0 records", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Previous", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
 });
 
 test("audit cards show readable details without horizontal scrolling", async ({ page }) => {

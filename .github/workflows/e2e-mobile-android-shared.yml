@@ -80,6 +80,8 @@ jobs:
         run: cp src/ModularMonolith/global.json global.json
       - uses: ./.github/actions/prepare-ui-backend
         if: inputs.authenticated
+        with:
+          report-login-requests: 'true'
       - name: Start Aspire and wait for migrations and API readiness
         if: inputs.authenticated
         timeout-minutes: 15
@@ -101,6 +103,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash src/Mobiles/tests/maestro/android.sh
+      - name: Report OpenIddict request statuses
+        if: always() && inputs.authenticated
+        run: python3 src/Mobiles/tests/maestro/login_requests.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Create gallery
         id: gallery
         if: always() && inputs.screenshots != 'none'

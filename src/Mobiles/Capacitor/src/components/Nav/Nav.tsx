@@ -114,7 +114,7 @@ export default function Nav() {
         }}
       >
         <Modal.Header>
-          <Modal.Title>Confirm</Modal.Title>
+          <Modal.Title>Confirm action</Modal.Title>
         </Modal.Header>
         <Modal.Body>Sign out of this device?</Modal.Body>
         <Modal.Footer>
@@ -132,7 +132,7 @@ export default function Nav() {
             onClick={() => void signOut()}
           >
             <ActionIcon action="logout" />
-            Sign out
+            Confirm
           </button>
         </Modal.Footer>
       </Modal>

@@ -60,7 +60,7 @@ class _AuditLogsState extends State<AuditLogsScreen> {
         load();
       }),
       TextField(
-        decoration: const InputDecoration(labelText: 'Search current records'),
+        decoration: const InputDecoration(labelText: 'Search records'),
         onChanged: (value) => setState(() => search = value),
       ),
       if (busy) const LinearProgressIndicator(),
