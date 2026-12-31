@@ -1,12 +1,13 @@
 // Only run binaries published by this repository's trusted workflows on the selected branch.
-module.exports = async function selectBuild(github, context, app, requested) {
+module.exports = async function selectBuild(github, context, app, requested, platform = 'ios') {
   const choice = requested.trim().toLowerCase() || 'latest';
   if (!/^(latest|new|[1-9][0-9]*)$/.test(choice)) {
     throw new Error('Choose latest, a numeric workflow run ID, or new.');
   }
 
   const { actions } = github.rest;
-  const name = `${app}-ios-simulator`;
+  const suffix = { maui: 'android', reactnative: 'android-release-ci' }[app] ?? 'android-debug';
+  const name = `${app}-${platform === 'android' ? suffix : 'ios-simulator'}`;
   const branch = context.ref.replace(/^refs\/heads\//, '');
   const query = { ...context.repo, name, per_page: 100 };
   const fresh = choice === 'new';
@@ -25,6 +26,7 @@ module.exports = async function selectBuild(github, context, app, requested) {
     if (fresh) {
       // The caller has already verified the build job. This UI run is still in progress.
       return {
+        artifactName: name,
         id: context.runId,
         head_sha: context.sha,
         html_url: context.payload.repository.html_url + '/actions/runs/' + context.runId,
@@ -40,11 +42,11 @@ module.exports = async function selectBuild(github, context, app, requested) {
     }
     const { data: run } = await actions.getWorkflowRun({ ...context.repo, run_id: id });
     const build = run.path === `.github/workflows/build-mobile-${app}.yml`;
-    const manualBuild = run.path === `.github/workflows/e2e-mobile-ios-${app}.yml` && run.event === 'workflow_dispatch';
+    const manualBuild = run.path === `.github/workflows/e2e-mobile-${platform}-${app}.yml` && run.event === 'workflow_dispatch';
     if ((build || manualBuild) && ['push', 'workflow_dispatch'].includes(run.event) &&
         run.head_repository?.full_name === context.payload.repository.full_name &&
         run.head_branch === branch && run.conclusion === 'success') {
-      return run;
+      return { ...run, artifactName: name };
     }
   }
 

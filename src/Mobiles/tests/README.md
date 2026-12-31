@@ -1,6 +1,6 @@
 # Mobile UI automation
 
-See [iOS simulator screenshots and shared Maestro flows](maestro/README.md) for GitHub Actions and dedicated backend setup.
+See [Android and iOS screenshots and shared Maestro flows](maestro/README.md) for GitHub Actions and dedicated backend setup.
 
 ## Android UI automation
 

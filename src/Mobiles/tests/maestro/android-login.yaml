@@ -1,0 +1,14 @@
+appId: ${MAESTRO_APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      text: "(?i).*sign in.*"
+      enabled: true
+    timeout: 60000
+    label: "OIDC: wait for sign-in button"
+- tapOn:
+    text: "(?i).*sign in.*"
+    enabled: true
+    retryTapIfNoChange: false
+    label: "OIDC: start sign-in"
+- runFlow: shared/login-form.yaml

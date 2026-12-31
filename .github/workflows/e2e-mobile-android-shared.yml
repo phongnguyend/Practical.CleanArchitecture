@@ -1,0 +1,121 @@
+name: E2E Mobile Android - Shared
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      build-run:
+        required: true
+        type: string
+      screenshots:
+        type: string
+        default: failures
+      authenticated:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      APP: ${{ inputs.app }}
+      MOBILE_PLATFORM: android
+      MAESTRO_APP_ID: com.classifiedads.mobile.${{ inputs.app }}
+      SCREENSHOT_MODE: ${{ inputs.screenshots }}
+      AUTHENTICATED: ${{ inputs.authenticated }}
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      MessageBusConsumers__WebhookConsumer__Enabled: 'false'
+      MessageBusConsumers__FileEmbeddingConsumer__Enabled: 'false'
+      MessageBusConsumers__ProductEmbeddingConsumer__Enabled: 'false'
+      Storage__Provider: Local
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Android APK
+        id: select
+        uses: actions/github-script@v8
+        env:
+          BUILD_RUN: ${{ inputs.build-run }}
+        with:
+          script: |
+            const select = require('./src/Mobiles/tests/maestro/select-build.cjs');
+            const build = await select(github, context, process.env.APP, process.env.BUILD_RUN, 'android');
+            core.setOutput('run', build.id);
+            core.setOutput('artifact', build.artifactName);
+            await core.summary.addHeading('Android APK', 3)
+              .addLink(String(build.id), build.html_url).addRaw(' / commit ' + build.head_sha).write();
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.select.outputs.run }}
+          name: ${{ steps.select.outputs.artifact }}
+          path: ${{ runner.temp }}/apk
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare KVM and Maestro
+        run: |
+          sudo chmod 666 /dev/kvm
+          curl -fsSL --retry 3 https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          chmod +x "$RUNNER_TEMP/maestro/bin/maestro"
+      - uses: actions/setup-dotnet@v5
+        if: inputs.authenticated
+        with:
+          dotnet-version: 11.0.x
+      - if: inputs.authenticated
+        run: cp src/ModularMonolith/global.json global.json
+      - uses: ./.github/actions/prepare-ui-backend
+        if: inputs.authenticated
+      - name: Start Aspire and wait for migrations and API readiness
+        if: inputs.authenticated
+        timeout-minutes: 15
+        env:
+          E2E_APPS: mobile
+        run: |
+          nohup dotnet run --no-build --project src/ModularMonolith/ClassifiedAds.AspireAppHost --launch-profile https > artifacts/apphost.log 2>&1 &
+          echo $! > artifacts/apphost.pid
+          python3 src/e2e/api/scripts/wait-api.py
+          python3 src/e2e/ui/scripts/prepare-ci-auth.py
+      - name: Run Android Maestro tests
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 40
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash src/Mobiles/tests/maestro/android.sh
+      - name: Create gallery
+        id: gallery
+        if: always() && inputs.screenshots != 'none'
+        run: |
+          python3 -m pip install Pillow
+          python3 src/Mobiles/tests/maestro/gallery.py
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gallery.outputs.ready == 'true'
+        with:
+          name: ${{ inputs.app }}-android-screenshots
+          path: ${{ runner.temp }}/android-gallery/
+          retention-days: 14
+      - name: Stop disposable backend
+        if: always() && inputs.authenticated
+        run: |
+          if [[ -f artifacts/apphost.pid ]]; then
+            kill "$(cat artifacts/apphost.pid)" || true
+          fi

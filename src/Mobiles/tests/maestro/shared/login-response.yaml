@@ -7,18 +7,18 @@ appId: ${MAESTRO_APP_ID}
       notVisible: ".*Welcome to Classified Ads.*"
     commands:
       - extendedWaitUntil:
-          visible: "(?is).*(Welcome to Classified Ads|Invalid username or password|Save (this )?password|Sign-in was cancelled|Two-factor authentication).*|Open|Not Now|Don.t Save"
+          visible: "(?is).*(Welcome to Classified Ads|Invalid username or password|Save (this )?password|Sign-in was cancelled|Two-factor authentication).*|Open|Not Now|Don.t Save|Never"
           timeout: 120000
-          label: "OIDC: wait for iOS callback or Home"
+          label: "OIDC: wait for app callback or Home"
       - assertNotVisible:
           text: "(?is).*Invalid username or password.*"
           label: "OIDC: verify credentials accepted"
       - runFlow:
           when:
-            visible: "(?i)Not Now|Don.t Save"
+            visible: "(?i)Not Now|Don.t Save|Never"
           commands:
             - tapOn:
-                text: "(?i)Not Now|Don.t Save"
+                text: "(?i)Not Now|Don.t Save|Never"
                 label: "OIDC: dismiss password prompt"
       - runFlow:
           when:

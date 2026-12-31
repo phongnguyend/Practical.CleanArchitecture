@@ -27,6 +27,16 @@ class GalleryTests(unittest.TestCase):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(b"fixture")
 
+    @patch("gallery.PLATFORM", "android")
+    def test_android_uses_its_own_failures_and_skips_login(self):
+        failures = self.temp / "android-screens/failures"
+        failures.mkdir(parents=True)
+        for name in ("home", "login"):
+            (failures / f"{name}.png").write_bytes(b"fixture")
+        images = list(gallery.captures(self.temp, "failures"))
+        self.assertEqual(images, [("failures", "home", failures / "home.png")])
+        self.assertFalse(list(gallery.captures(self.temp, "none")))
+
     @patch("gallery.subprocess.run")
     def test_all_publishes_only_named_checkpoints_and_safe_failures(self, sips):
         self.assertEqual(gallery.build(self.temp, "all", "flutter"), 7)
