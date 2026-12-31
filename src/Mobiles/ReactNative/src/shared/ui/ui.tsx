@@ -92,11 +92,13 @@ export function Sheet({
   close,
   children,
   footer,
+  error,
 }: {
   title: string;
   close: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  error?: string;
 }) {
   const s = useStyles();
   return (
@@ -119,6 +121,11 @@ export function Sheet({
             >
               {children}
             </ScrollView>
+            {!!error && (
+              <ScrollView style={{ maxHeight: 96, flexGrow: 0 }}>
+                <Text accessibilityRole="alert" style={s.error}>{error}</Text>
+              </ScrollView>
+            )}
             <View style={s.footer}>
               {footer || <Button title="Done" onPress={close} />}
             </View>

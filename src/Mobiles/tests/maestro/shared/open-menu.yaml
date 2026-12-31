@@ -4,5 +4,5 @@ appId: ${MAESTRO_APP_ID}
     file: navigate.yaml
     label: "Navigation: open Menu"
     env:
-      ACTION: "Open menu|Menu"
+      ACTION: "Open menu"
       DESTINATION: "Close menu"

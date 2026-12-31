@@ -83,10 +83,14 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         assertTrue("Sign out spans the drawer", signOut.width() > dp(200));
         capture("drawer-sign-out");
         click("Sign out");
+        awaitLabel("Sign out of this device?");
         awaitLabel("Confirm");
-        assertTrue("Sign-out confirmation explains the action", contains("Sign out"));
+        awaitLabel("Cancel");
+        capture("sign-out-confirmation");
         click("Cancel");
-        waitFor("Sign-out dialog closes", () -> find("Confirm") == null);
+        waitFor("Cancelling sign-out returns to Home with the drawer closed", () ->
+            find("Confirm") == null && find("Sign out of this device?") == null && find("Close menu") == null
+                && find("Open menu") != null && contains("Welcome to Classified Ads"));
         restart();
         products();
     }

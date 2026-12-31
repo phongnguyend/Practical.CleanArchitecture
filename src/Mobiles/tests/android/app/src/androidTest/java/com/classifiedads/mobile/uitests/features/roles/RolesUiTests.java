@@ -16,7 +16,8 @@ public abstract class RolesUiTests extends MobileUiTestSupport {
     }
 
     @Test public void roleRequiresName() {
-        requiredField("Roles", "Name is required");
+        openRecordList("Roles");
+        requiredField("Add new", "Name is required.");
     }
 
     private void openList(String section, String name) throws Exception {

@@ -1,5 +1,13 @@
 appId: ${MAESTRO_APP_ID}
 name: products
+# Android can omit the visible empty message from its accessibility tree.
+# Supplement it with rendered WebView text while keeping the same assertions.
+androidWebViewHierarchy: devtools
+env:
+  # A WebView can expose the same hint and accessible name in one node.
+  SEARCH_FIELD: "(?s).*Search records.*"
+  SEARCH_QUERY: "84719036528"
+  EMPTY_MESSAGE: "(?s).*No records found.*"
 onFlowComplete:
   - runFlow: ../shared/finish.yaml
 ---
@@ -8,16 +16,35 @@ onFlowComplete:
     file: ../shared/section.yaml
     env:
       SECTION: Products
+# A row action confirms the seeded list loaded before we filter it.
+- extendedWaitUntil:
+    visible: "Edit"
+    timeout: 30000
+    label: "Products: wait for a product row"
+- extendedWaitUntil:
+    visible:
+      text: "${SEARCH_FIELD}"
+      enabled: true
+    timeout: 30000
+    label: "Products: wait for search field"
 - tapOn:
-    text: "(?i)(Search (current records|records|products)|Filter records)"
+    text: "${SEARCH_FIELD}"
+    enabled: true
     label: "Products: focus search"
-- inputText: "84719036528"
+- inputText: "${SEARCH_QUERY}"
 - assertVisible:
-    text: ".*84719036528.*"
+    text: "(?s).*${SEARCH_QUERY}.*"
     label: "Products: verify search input"
-- assertVisible:
-    text: ".*No records found.*"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "${EMPTY_MESSAGE}"
+    timeout: 30000
     label: "Products: verify empty search"
+- assertVisible:
+    text: "Page 1 · 0 records"
+    label: "Products: verify filtered total"
 - runFlow:
     file: ../shared/capture.yaml
     env:
@@ -31,18 +58,27 @@ onFlowComplete:
       text: "Refresh"
       enabled: true
     timeout: 30000
-- assertVisible: ".*No records found.*"
+- assertVisible:
+    text: "(?s).*${SEARCH_QUERY}.*"
+    label: "Products: verify query after refresh"
+- extendedWaitUntil:
+    visible: "${EMPTY_MESSAGE}"
+    timeout: 30000
+    label: "Products: verify empty search after refresh"
+- assertVisible:
+    text: "Page 1 · 0 records"
+    label: "Products: verify filtered total after refresh"
 # Reopen a clean list instead of deleting from an arbitrary caret position.
-# In MAUI the still-focused search keyboard also covers the floating Add button.
 - runFlow: ../shared/restart.yaml
 - runFlow:
     file: ../shared/section.yaml
     env:
       SECTION: Products
-- assertNotVisible: ".*84719036528.*"
+- assertNotVisible: "(?s).*${SEARCH_QUERY}.*"
 - runFlow:
     file: ../shared/required.yaml
     env:
+      CREATE_ACTION: "Add new"
       ERROR_TEXT: Name is required
 - runFlow:
     file: ../shared/navigate.yaml
@@ -77,7 +113,7 @@ onFlowComplete:
     file: ../shared/navigate.yaml
     label: "Products: check discard prompt"
     env:
-      ACTION: "Cancel|Back"
+      ACTION: "Cancel"
       DESTINATION: ".*Discard unsaved changes.*"
 - runFlow:
     file: ../shared/capture.yaml
@@ -94,7 +130,7 @@ onFlowComplete:
     file: ../shared/navigate.yaml
     label: "Products: reopen discard prompt"
     env:
-      ACTION: "Cancel|Back"
+      ACTION: "Cancel"
       DESTINATION: ".*Discard unsaved changes.*"
 - tapOn:
     text: "Confirm"
@@ -105,5 +141,5 @@ onFlowComplete:
 - tapOn: "Add new"
 - assertVisible: "Save"
 - assertNotVisible: ".*MaestroDraft84719.*"
-- tapOn: "Cancel|Back"
+- tapOn: "Cancel"
 - runFlow: ../shared/home.yaml

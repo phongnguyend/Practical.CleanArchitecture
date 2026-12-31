@@ -149,7 +149,7 @@ struct Composer: View {
         if message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
             (channel != .sms && title.isEmpty) || (!channel.personal && recipient.isEmpty) ||
             (channel == .email && from.isEmpty) {
-            status = channel.personal ? "Title and message are required" : "Complete all required fields"
+            status = channel.personal ? "Title and message are required." : "Complete all required fields."
             return
         }
         busy = true

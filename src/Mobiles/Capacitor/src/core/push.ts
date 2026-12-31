@@ -17,22 +17,38 @@ export function pushTarget(data: Record<string, unknown> | undefined) {
     ...(typeof data.deliveryId === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.deliveryId) ? { deliveryId: data.deliveryId } : {}),
   };
 }
+const notificationTimeoutMs = 20_000;
+
 export async function pushApi(path: string, method = "GET", body?: unknown, signal?: AbortSignal) {
-  const timeout = AbortSignal.timeout(20000);
-  const authorization = `Bearer ${await getAccessToken()}`;
-  const response = await fetch(`${env.ResourceServer.Endpoint}notifications/${path}`, {
-    method,
-    headers: { Authorization: authorization, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  if (response.status === 401 && !signal?.aborted) {
-    void reportUnauthorized(authorization);
+  // Older Android WebViews lack AbortSignal.any and AbortSignal.timeout.
+  if (signal?.aborted) {
+    throw signal.reason ?? new DOMException("Request cancelled", "AbortError");
   }
-  if (!response.ok) {
-    throw new Error(`Notification request failed (${response.status}).`);
+  const controller = new AbortController();
+  const cancel = () => controller.abort(signal?.reason);
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timeout = setTimeout(() => {
+    controller.abort(new DOMException("Notification request timed out", "TimeoutError"));
+  }, notificationTimeoutMs);
+  try {
+    const authorization = `Bearer ${await getAccessToken()}`;
+    const response = await fetch(`${env.ResourceServer.Endpoint}notifications/${path}`, {
+      method,
+      headers: { Authorization: authorization, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (response.status === 401 && !signal?.aborted) {
+      void reportUnauthorized(authorization);
+    }
+    if (!response.ok) {
+      throw new Error(`Notification request failed (${response.status}).`);
+    }
+    return response.status === 204 ? undefined : await response.json();
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
   }
-  return response.status === 204 ? undefined : response.json();
 }
 let initialized = false;
 let pending: ReturnType<typeof pushTarget>;

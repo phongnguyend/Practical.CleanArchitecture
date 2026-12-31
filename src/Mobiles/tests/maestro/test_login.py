@@ -25,13 +25,21 @@ class LoginTests(unittest.TestCase):
 
     def test_request_summary_excludes_query_parameters_and_other_routes(self):
         (self.temp / "log.txt").write_text(
+            "Request finished HTTP/2 GET https://localhost:44367/.well-known/openid-configuration - 200 0\n"
+            "Request finished HTTP/2 GET https://localhost:44367/connect/authorize?state=secret - 302 0\n"
+            "Request finished HTTP/2 POST https://localhost:44367/connect/token - 400 0\n"
             "Request finished HTTP/2 POST https://localhost:44367/Account/Login?ReturnUrl=secret - 302 0\n"
+            "Request finished HTTP/2 POST https://localhost:44367/connect/token?code=secret - 200 0\n"
             "Request finished HTTP/1.1 GET https://localhost:44367/Account/Login - 200 0\n"
             "Request finished HTTP/2 GET https://localhost:44367/Account/LoginOther - 404 0\n"
         )
         login_requests.report(self.temp)
         summary = self.stdout.getvalue()
+        self.assertIn("GET /.well-known/openid-configuration returned HTTP 200", summary)
+        self.assertIn("GET /connect/authorize returned HTTP 302", summary)
         self.assertIn("POST /Account/Login returned HTTP 302", summary)
+        self.assertIn("POST /connect/token returned HTTP 200", summary)
+        self.assertNotIn("400", summary)
         self.assertIn("GET /Account/Login returned HTTP 200", summary)
         self.assertNotIn("secret", summary)
         self.assertNotIn("404", summary)
@@ -54,7 +62,7 @@ class LoginTests(unittest.TestCase):
             args = self.launch.call_args.args[0]
             output = Path(args[args.index("--test-output-dir") + 1]) / "bundle" / "takeScreenshot"
             output.mkdir(parents=True)
-            for name in ("auth-01-browser-prompt", "auth-02-login-form", "auth-02-username", "auth-03-filled-login",
+            for name in ("auth-01-browser-prompt", "auth-01-prompt-closed", "auth-02-login-form", "auth-02-username", "auth-03-filled-login",
                          "auth-04-other", "screenshot-failure"):
                 (output / (name + ".png")).write_bytes(b"fixture")
             return "secret", None
@@ -143,7 +151,7 @@ class LoginTests(unittest.TestCase):
         self.inspect.return_value.stdout = "Welcome to Classified Ads"
         login.main()
         self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list],
-                         ["ios-login.yaml", login.RESPONSE])
+                         ["login.yaml", login.RESPONSE])
         self.assertNotIn("MAESTRO_PASSWORD", self.launch.call_args.kwargs["env"])
 
     def test_late_callback_recovers_without_resubmitting_credentials(self):
@@ -154,7 +162,7 @@ class LoginTests(unittest.TestCase):
         self.launch.side_effect = [self.process, recovery]
         login.main()
         first, second = self.launch.call_args_list
-        self.assertEqual(first.args[0][-1], "ios-login.yaml")
+        self.assertEqual(first.args[0][-1], "login.yaml")
         self.assertEqual(second.args[0][-1], "shared/login-response.yaml")
         for key in ("MAESTRO_USERNAME", "MAESTRO_PASSWORD", "E2E_USERNAME", "E2E_PASSWORD"):
             self.assertNotIn(key, second.kwargs["env"])
@@ -249,7 +257,7 @@ class LoginTests(unittest.TestCase):
         with patch("login.failed_screen", return_value="Username Password Remember me"):
             login.main()
         start, resume = self.launch.call_args_list
-        self.assertEqual(start.args[0][-1], login.IOS_START)
+        self.assertEqual(start.args[0][-1], login.START)
         self.assertEqual(resume.args[0][-1], login.BROWSER)
         self.assertEqual(resume.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
         browser = (login.ROOT / login.BROWSER).read_text()
@@ -258,6 +266,55 @@ class LoginTests(unittest.TestCase):
         self.assertIn("runFlow: login-form.yaml", browser)
         form = (login.ROOT / login.FORM).read_text()
         self.assertLess(form.index("verify empty username"), form.index("inputText"))
+        self.inspect.assert_not_called()
+
+    def test_discovery_transport_error_restarts_sign_in_once_instead_of_waiting_for_browser(self):
+        error = "Connection error fetching discovery document: A TLS error caused the secure connection to fail."
+        flow = (login.ROOT / login.BROWSER).read_text(encoding="utf-8")
+        self.assertRegex(error, re.search(r'CONNECTION_ERROR: "([^"]+)"', flow)[1])
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: wait for browser\nOIDC: verify discovery connection", None)
+        with patch("login.failed_screen", return_value=error), self.assertRaisesRegex(SystemExit, "TLS connection failure"):
+            login.main()
+        first, retry = self.launch.call_args_list
+        self.assertEqual([first.args[0][-1], retry.args[0][-1]], [login.START, login.START])
+        self.assertNotIn("MAESTRO_RESTART_LOGIN", first.kwargs["env"])
+        self.assertEqual(retry.kwargs["env"]["MAESTRO_RESTART_LOGIN"], "true")
+        self.assertEqual(retry.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
+        self.inspect.assert_not_called()
+
+    def test_transport_error_after_input_cannot_restart_login(self):
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: wait for OpenIddict\nOIDC: enter username", None)
+        with patch("login.failed_screen", return_value="TLS error"), self.assertRaisesRegex(SystemExit, "TLS connection failure"):
+            login.main()
+        self.launch.assert_called_once()
+
+    def test_certificate_warning_does_not_retry_or_advance_to_credentials(self):
+        self.process.returncode = 1
+        self.process.communicate.return_value = ("OIDC: wait for browser\nOIDC: verify discovery connection", None)
+        with patch("login.failed_screen", return_value="Certificate is invalid"), self.assertRaisesRegex(SystemExit, "trusted TLS"):
+            login.main()
+        self.launch.assert_called_once()
+
+    def test_stalled_handoff_restarts_once_only_before_input(self):
+        self.enterContext(patch("login.signal.SIGKILL", create=True))
+        self.enterContext(patch("login.os.killpg", create=True))
+        self.enterContext(patch("login.time.monotonic", side_effect=[0, 10, 10, 10, 10, 253, 260, 270]))
+        wait = b"OIDC: tap Continue\nOIDC: verify localhost prompt closed\nOIDC: wait for OpenIddict"
+        self.process.returncode = -9
+        self.process.communicate.side_effect = [
+            subprocess.TimeoutExpired("maestro", 10, output=wait),
+            subprocess.TimeoutExpired("maestro", 10, output=wait),
+            (wait.decode(), None),
+        ]
+        retry = Mock(returncode=0)
+        retry.communicate.return_value = ("OIDC: verify signed-in navigation", None)
+        self.launch.side_effect = [self.process, retry]
+        login.main()
+        self.assertEqual(self.launch.call_args.args[0][-1], login.START)
+        self.assertEqual(self.launch.call_args.kwargs["env"]["MAESTRO_RESTART_LOGIN"], "true")
+        self.assertEqual(self.launch.call_count, 2)
         self.inspect.assert_not_called()
 
     def test_stalled_openiddict_wait_reconnects_to_browser_once(self):
@@ -294,7 +351,7 @@ class LoginTests(unittest.TestCase):
         resumed.communicate.return_value = ("OIDC: verify signed-in navigation", None)
         self.launch.side_effect = [self.process, resumed]
         login.main()
-        self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list], [login.IOS_START, login.BROWSER])
+        self.assertEqual([call.args[0][-1] for call in self.launch.call_args_list], [login.START, login.BROWSER])
         self.assertEqual(self.launch.call_args.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
         self.inspect.assert_not_called()
 
@@ -347,6 +404,25 @@ class LoginTests(unittest.TestCase):
         os.environ.pop("SIMULATOR_UDID")
         os.environ["MOBILE_PLATFORM"] = "android"
 
+    def test_product_search_matches_single_and_combined_accessibility_labels(self):
+        products = (login.ROOT / "features/products.yaml").read_text(encoding="utf-8")
+        selector = re.search(r'SEARCH_FIELD: "([^"]+)"', products)[1]
+        for label in ("Search records", "Search records, Search records", "Search records\nSearch records"):
+            self.assertIsNotNone(re.fullmatch(selector, label))
+        self.assertIsNone(re.fullmatch(selector, "Search users"))
+
+    def test_both_platforms_use_the_same_sign_in_and_feature_flows(self):
+        self.process.returncode = 0
+        for platform in ("ios", "android"):
+            with self.subTest(platform=platform), patch.dict(os.environ, MOBILE_PLATFORM=platform):
+                login.main()
+                self.assertEqual(self.launch.call_args.args[0][-1], "login.yaml")
+        for folder in ("features", "shared"):
+            for flow in (login.ROOT / folder).glob("*.yaml"):
+                with self.subTest(flow=flow.name):
+                    content = flow.read_text(encoding="utf-8")
+                    self.assertNotRegex(content, r"(?m)^\s*platform:|maestro\.platform")
+
     def test_android_driver_retry_before_login(self):
         self.android()
         self.process.returncode = 1
@@ -357,7 +433,7 @@ class LoginTests(unittest.TestCase):
         login.main()
         for call in self.launch.call_args_list:
             self.assertEqual(call.args[0][:2], ["maestro", "test"])
-            self.assertEqual(call.args[0][-1], login.ANDROID_START)
+            self.assertEqual(call.args[0][-1], login.START)
 
     def test_android_form_reconnect_and_auth_gallery(self):
         self.android()
@@ -376,7 +452,7 @@ class LoginTests(unittest.TestCase):
         resumed.communicate.side_effect = complete
         self.launch.side_effect = [self.process, resumed]
         login.main()
-        self.assertEqual(self.launch.call_args.args[0][-1], login.FORM)
+        self.assertEqual(self.launch.call_args.args[0][-1], login.BROWSER)
         self.assertEqual(self.launch.call_args.kwargs["env"]["MAESTRO_RESUME_BROWSER"], "true")
         target = self.temp / "android-screens/authentication"
         self.assertEqual(list(target.iterdir()), [target / "02-login-form.png"])

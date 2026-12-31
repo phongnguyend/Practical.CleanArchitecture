@@ -146,16 +146,20 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         String emptySearch = fieldText(0);
         String query = "missing-" + UUID.randomUUID();
         enterText(0, query);
+        assertEquals("Search accepts the full query", query, fieldText(0));
         waitFor("Unmatched search shows empty state", () -> contains("No records found"));
+        awaitLabel("Page 1 \u00b7 0 records");
         assertNull("Empty search must not expose record actions", find("Delete"));
         click("Refresh");
         ready();
-        assertTrue("Refresh preserves search", fieldText(0).contains(query));
+        assertEquals("Refresh preserves search", query, fieldText(0));
+        awaitLabel("Page 1 \u00b7 0 records");
         assertTrue("Refresh preserves empty result", contains("No records found"));
         enterText(0, "");
         ready();
         assertEquals("Search can be cleared", emptySearch, fieldText(0));
-        scrollToText("Page 1");
+        awaitLabel("Search records");
+        scrollToPage(1, "records");
     }
 
     @Test public void unsavedProductCanBeKeptThenDiscarded() {
@@ -183,18 +187,13 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
 
     @Test public void productValidationAndPopupActionSpacing() {
         products();
-        click("Add new");
-        awaitLabel("Save");
-        click("Save");
-        waitFor("Required name validation", () -> contains("Name is required"));
+        submitEmptyEditor("Add new", "Name is required.");
         Rect cancel = button("Cancel").getVisibleBounds();
         Rect save = button("Save").getVisibleBounds();
         assertTrue("Cancel and Save need at least 12dp spacing, including when stacked",
             save.left - cancel.right >= dp(12) - 2 || save.top - cancel.bottom >= dp(12) - 2);
         assertTrue("Dialog actions need 48dp touch targets", cancel.height() >= dp(48) - 2 && save.height() >= dp(48) - 2);
-        click("Cancel");
-        waitFor("Editor closes without creating a record", () -> find("Save") == null);
-        ready();
+        cancelEmptyEditor("Add new");
     }
 
     @Test public void productCreateUpdateHistoryDelete() throws Exception {

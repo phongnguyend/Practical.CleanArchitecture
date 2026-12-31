@@ -11,5 +11,6 @@ onFlowComplete:
 - runFlow:
     file: ../shared/required.yaml
     env:
+      CREATE_ACTION: "Add new"
       ERROR_TEXT: Name is required
 - runFlow: ../shared/home.yaml

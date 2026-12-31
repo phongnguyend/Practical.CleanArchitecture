@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# The first row can still overlap the fixed header when its top is below
-# the title's top. Pull it fully into view before tapping Back.
+# A partially obscured Back button can already be in the accessibility tree.
+# Scroll towards the center (or the top limit), then let the header return.
 - retry:
     maxRetries: 1
     commands:
@@ -12,15 +12,16 @@ appId: ${MAESTRO_APP_ID}
             - scrollUntilVisible:
                 element:
                   text: "${ACTION}"
-                  below: "CLASSIFIED ADS.*"
                 direction: UP
-                label: "Navigation: position back below the header"
-            - swipe:
-                start: "50%, 30%"
-                end: "50%, 50%"
-                duration: 600
-                label: "Navigation: clear header overlap"
-            - waitForAnimationToEnd
+                centerElement: true
+                timeout: 30000
+                label: "Navigation: bring back button into view"
+            - extendedWaitUntil:
+                visible: "CLASSIFIED ADS.*"
+                timeout: 5000
+                label: "Navigation: wait for workspace header"
+            - waitForAnimationToEnd:
+                timeout: 5000
             - tapOn:
                 text: "${ACTION}"
                 below: "CLASSIFIED ADS.*"

@@ -49,7 +49,7 @@ export default function AuditLogsScreen() {
         setRefresh(refresh + 1);
       }} />
       <TextInput
-        accessibilityLabel="Search current records"
+        accessibilityLabel="Search records"
         placeholder="Search records"
         value={search}
         onChangeText={setSearch}

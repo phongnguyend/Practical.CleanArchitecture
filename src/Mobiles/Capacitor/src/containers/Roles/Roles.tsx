@@ -47,7 +47,7 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   const saveEdit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!editingRole || !editName.trim()) {
-      setError("Name is required");
+      setError("Name is required.");
       return;
     }
     setSaving(true);
@@ -92,7 +92,7 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
   const add = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!newName.trim()) {
-      setError("Name is required");
+      setError("Name is required.");
       return;
     }
     setSaving(true);
@@ -233,7 +233,6 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
               required
-              data-modal-autofocus=""
             />
           </Modal.Body>
           <Modal.Footer>
@@ -275,7 +274,6 @@ export default function Roles({ mode }: { mode: "list" | "view" }) {
               value={editName}
               onChange={(event) => setEditName(event.target.value)}
               required
-              data-modal-autofocus=""
             />
           </Modal.Body>
           <Modal.Footer>

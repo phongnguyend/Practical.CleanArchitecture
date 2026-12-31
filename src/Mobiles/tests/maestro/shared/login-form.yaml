@@ -42,19 +42,8 @@ appId: ${MAESTRO_APP_ID}
 # Tap non-interactive text to blur the field. On Safari hideKeyboard can
 # leave the keyboard open or press Return and submit the form.
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard:
-          optional: true
-          label: "OIDC: hide Android username keyboard"
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Continue with your Classified Ads account[.]"
-          label: "OIDC: dismiss username keyboard"
+    file: dismiss-keyboard.yaml
+    label: "OIDC: dismiss username keyboard"
 - waitForAnimationToEnd:
     timeout: 5000
 - runFlow:
@@ -69,20 +58,8 @@ appId: ${MAESTRO_APP_ID}
     label: "OIDC: enter password"
 - inputText: ${MAESTRO_PASSWORD}
 - runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard:
-          optional: true
-          label: "OIDC: hide Android password keyboard"
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn:
-          text: "Continue with your Classified Ads account[.]"
-          optional: true
-          label: "OIDC: dismiss password keyboard"
+    file: dismiss-keyboard.yaml
+    label: "OIDC: dismiss password keyboard"
 - waitForAnimationToEnd:
     timeout: 5000
 # The reveal button changes to "Hide password" when the password is visible.

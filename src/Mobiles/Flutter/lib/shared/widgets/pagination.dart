@@ -22,7 +22,7 @@ class Pagination extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Page $page | $total $itemLabel', textAlign: TextAlign.center),
+        Text('Page $page · $total $itemLabel', textAlign: TextAlign.center),
         const SizedBox(height: 8),
         Row(
           children: [

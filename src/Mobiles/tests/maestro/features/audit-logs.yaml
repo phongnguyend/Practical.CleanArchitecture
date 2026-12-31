@@ -7,7 +7,7 @@ onFlowComplete:
 - runFlow:
     file: ../shared/section.yaml
     env:
-      SECTION: "(?i)Audit logs"
+      SECTION: "Audit logs"
 - tapOn:
     text: "Refresh"
     retryTapIfNoChange: false
@@ -34,8 +34,7 @@ onFlowComplete:
           direction: UP
       - tapOn: "Hide event details"
       - assertNotVisible: "Hide event details"
-# Empty results already fit on screen. A WebView may expose the page
-# summary as several text nodes and the button labels as enabled children.
+# Verify that empty results stay on the first page.
 - runFlow:
     when:
       visible: "No audit logs found[.]"

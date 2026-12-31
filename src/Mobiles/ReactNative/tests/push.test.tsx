@@ -49,14 +49,14 @@ test("inbox pagination loads pages and disables navigation at both ends", async 
     ? { enabled: false, allowTestMessages: false }
     : { items: [], total: 21 });
   await render(<NotificationInbox onChanged={jest.fn()} />);
-  await screen.findByText("Page 1 | 21 notifications");
+  await screen.findByText("Page 1 · 21 notifications");
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   await fireEvent.press(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(api).toHaveBeenCalledWith("notifications/inbox?page=2"));
-  expect(screen.getByText("Page 2 | 21 notifications")).toBeTruthy();
+  expect(screen.getByText("Page 2 · 21 notifications")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   await fireEvent.press(screen.getByRole("button", { name: "Previous" }));
-  await screen.findByText("Page 1 | 21 notifications");
+  await screen.findByText("Page 1 · 21 notifications");
   expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
 });
 

@@ -98,6 +98,8 @@ struct WorkspaceButtonStyle: ButtonStyle {
 struct Workspace: View {
     @EnvironmentObject var session: Session
     @State var menu = false
+    @State private var confirmSignOut = false
+    @State private var signingOut = false
     @AppStorage("biometric") var biometric = false
 
     var body: some View {
@@ -168,7 +170,7 @@ struct Workspace: View {
                             Capsule().fill(Color.indigo).frame(height: 3).padding(.horizontal, 6)
                         }
                     }
-                    .accessibilityLabel(name)
+                    .accessibilityLabel(name == "Menu" ? "Open menu" : name)
                     .accessibilityAddTraits(session.section == name ? .isSelected : [])
                 }
             }
@@ -178,8 +180,24 @@ struct Workspace: View {
         .accessibilityHidden(menu)
         .overlay {
             if menu {
-                WorkspaceMenu(isPresented: $menu)
+                WorkspaceMenu(isPresented: $menu) {
+                    menu = false
+                    confirmSignOut = true
+                }
             }
+        }
+        .disabled(signingOut)
+        .alert("Sign out of this device?", isPresented: $confirmSignOut) {
+            Button("Cancel", role: .cancel) {}
+            Button("Confirm", role: .destructive) {
+                signingOut = true
+                Task {
+                    await session.logout()
+                    signingOut = false
+                }
+            }
+        } message: {
+            Text("You will need to sign in again to access your workspace on this device.")
         }
         .overlay(alignment: .top) {
             if let toast = session.toast {
@@ -209,8 +227,7 @@ struct Workspace: View {
 private struct WorkspaceMenu: View {
     @EnvironmentObject private var session: Session
     @Binding var isPresented: Bool
-    @State private var confirm = false
-    @State private var signingOut = false
+    let onSignOut: () -> Void
 
     private var destinations: [Resource] {
         Resource.allCases.filter { $0 != .entries && session.permissions.contains($0.permission) }
@@ -253,9 +270,7 @@ private struct WorkspaceMenu: View {
                     }.scrollBounceBehavior(.basedOnSize)
 
                     Divider()
-                    Button(role: .destructive) {
-                        confirm = true
-                    } label: {
+                    Button(role: .destructive, action: onSignOut) {
                         Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color(uiColor: .systemRed))
@@ -272,17 +287,7 @@ private struct WorkspaceMenu: View {
                 .background(Color(uiColor: .systemBackground).ignoresSafeArea(edges: .bottom))
                 .shadow(color: .black.opacity(0.08), radius: 12, x: 4)
             }
-            .disabled(signingOut)
             .accessibilityAction(.escape) { isPresented = false }
-        }
-        .alert("Sign out of Classified Ads?", isPresented: $confirm) {
-            Button("Cancel", role: .cancel) {}
-            Button("Confirm", role: .destructive) {
-                signingOut = true
-                Task { await session.logout() }
-            }
-        } message: {
-            Text("You will need to sign in again to access your workspace on this device.")
         }
     }
 

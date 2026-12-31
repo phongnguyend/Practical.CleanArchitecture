@@ -1,4 +1,4 @@
-import { WorkspaceLayout, useBarPadding, WorkspaceScroll, WorkspaceBar, useWorkspaceBars, useWorkspaceScroll } from "../../shared/ui/WorkspaceScroll";
+import { WorkspaceScroll, WorkspaceBar, useWorkspaceBars, useWorkspaceScroll } from "../../shared/ui/WorkspaceScroll";
 import CalendarPlaygroundScreen from "../admin/CalendarPlaygroundScreen";
 import ContactsPlaygroundScreen from "../admin/ContactsPlaygroundScreen";
 import { api } from "../../core/network/api";
@@ -104,7 +104,7 @@ function Workspace({
     : "home";
   const [sessionState, setSessionState] = useState<"signedOut" | "signedIn" | "expired">("signedOut");
   const signedIn = sessionState !== "signedOut";
-  const { progress, hide, measureHeader, measureFooter, space } = useWorkspaceBars(`${signedIn}:${section}:${route.adminPage}`);
+  const { progress, hide, scrolling } = useWorkspaceBars(`${signedIn}:${section}:${route.adminPage}`);
   const [initializing, setInitializing] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -347,7 +347,7 @@ function Workspace({
     <SafeAreaView style={s.screen}>
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={{ flex: 1, overflow: "hidden" }}>
-        <WorkspaceBar progress={progress} measure={measureHeader} top>
+        <WorkspaceBar progress={progress} scrolling={scrolling} top>
           <View style={[s.header, { backgroundColor: s.screen.backgroundColor }]}>
             <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -393,28 +393,26 @@ function Workspace({
                 </View>
               </Modal>
             )}
-            <WorkspaceScroll.Provider value={hide}>
-              <WorkspaceLayout.Provider value={space}>
-                <View style={{ flex: 1, paddingTop: devicePlaygroundOpen ? space.header : 0, paddingBottom: devicePlaygroundOpen ? space.footer : 0 }}>
-                  {devicePlaygroundOpen && route.adminPage === "contacts" ? (
-                    <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
-                  ) : devicePlaygroundOpen ? (
-                    <CalendarPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
-                  ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
-                    screen()
-                  ) : (
-                    <WorkspaceBody
-                      key={section === "admin" ? route.adminPage ?? "admin" : section}
-                      contentContainerStyle={s.body}
-                      keyboardShouldPersistTaps="handled"
-                    >
-                      {screen()}
-                    </WorkspaceBody>
-                  )}
-                </View>
-              </WorkspaceLayout.Provider>
+            <WorkspaceScroll.Provider value={{ hide, scrolling }}>
+              <View style={{ flex: 1 }}>
+                {devicePlaygroundOpen && route.adminPage === "contacts" ? (
+                  <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+                ) : devicePlaygroundOpen ? (
+                  <CalendarPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
+                ) : ["products", "files", "users", "roles", "configurationgroups"].includes(section) ? (
+                  screen()
+                ) : (
+                  <WorkspaceBody
+                    key={section === "admin" ? route.adminPage ?? "admin" : section}
+                    contentContainerStyle={s.body}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {screen()}
+                  </WorkspaceBody>
+                )}
+              </View>
             </WorkspaceScroll.Provider>
-            <WorkspaceBar progress={progress} measure={measureFooter}>
+            <WorkspaceBar progress={progress} scrolling={scrolling}>
               <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
                 style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
                 {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {
@@ -446,7 +444,7 @@ function Workspace({
             </WorkspaceBar>
           </>
         ) : (
-          <ScrollView contentContainerStyle={[s.body, { paddingTop: space.header + 16 }]}>
+          <ScrollView contentContainerStyle={s.body}>
             <Text style={s.title}>{biometricEnabled() ? "Workspace locked" : "Your workspace, anywhere."}</Text>
             {biometricEnabled() && <Button title="Unlock with biometrics" icon="Set password" disabled={busy}
               onPress={() => void biometricAction(async () => {
@@ -537,5 +535,5 @@ function Workspace({
 
 
 function WorkspaceBody(props: React.ComponentProps<typeof ScrollView>) {
-  return <ScrollView {...props} contentContainerStyle={[props.contentContainerStyle, useBarPadding()]} {...useWorkspaceScroll()} />;
+  return <ScrollView testID="workspace-body" {...props} {...useWorkspaceScroll()} />;
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:classified_ads_mobile/shared/models/record.dart';
+import 'package:classified_ads_mobile/shared/widgets/record_page.dart';
 import 'package:classified_ads_mobile/core/permission_keys.dart';
 import 'package:classified_ads_mobile/core/services/app_services.dart';
 import 'package:classified_ads_mobile/app/app.dart';
@@ -11,6 +12,7 @@ import 'package:classified_ads_mobile/features/products/details.dart';
 import 'package:classified_ads_mobile/features/files/model.dart';
 import 'package:classified_ads_mobile/features/files/form.dart';
 import 'package:classified_ads_mobile/features/users/model.dart';
+import 'package:classified_ads_mobile/features/users/form.dart';
 import 'package:classified_ads_mobile/features/users/user_actions.dart';
 import 'package:classified_ads_mobile/features/configurationgroups/model.dart';
 import 'package:classified_ads_mobile/features/configurationgroups/details.dart';
@@ -324,6 +326,45 @@ void main() {
     expect(find.text('Sign out'), findsNothing);
   });
 
+  testWidgets('Email can return to channels after scrolling to history', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Admin'));
+    await tester.pumpAndSettle();
+    for (final label in ['Playgrounds', 'Notifications', 'Email']) {
+      await tester.tap(find.widgetWithText(TextButton, label));
+      await tester.pumpAndSettle();
+    }
+
+    final form = find.byKey(const ValueKey('email'));
+    final back = find.byTooltip('Back to Notifications');
+    await tester.drag(form, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Queue message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Complete all required fields.'), findsOneWidget);
+    expect(find.text('Recent messages').hitTestable(), findsOneWidget);
+    expect(back.hitTestable(), findsNothing);
+
+    await tester.drag(form, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    // Wait for the workspace bars to return before checking the tap target.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(back).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
+    );
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.text('Web Push'), findsOneWidget);
+    expect(find.byTooltip('Back to Playgrounds'), findsOneWidget);
+  });
+
   testWidgets('Products load and invalid edits stay open', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: WorkspaceServices()));
     await tester.pumpAndSettle();
@@ -332,6 +373,7 @@ void main() {
     await tester.tap(find.text('Products'));
     await tester.pumpAndSettle();
     expect(find.text('Sample product'), findsOneWidget);
+    expect(find.text('Search records'), findsOneWidget);
     await tester.tap(find.text('Add new'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
@@ -339,6 +381,46 @@ void main() {
     expect(find.text('Name is required.'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
   });
+
+  testWidgets('User validation stays above Save while fields scroll', (
+    tester,
+  ) async {
+    final services = SignedOutServices();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntityEditor<User>(
+            title: 'Add Users',
+            value: User(),
+            serialize: (value) => value.toJson(),
+            validate: (value) => value.validate(),
+            form: (value, changed, file, pick, busy) => UserForm(
+              value: value,
+              changed: changed,
+              services: services,
+              file: file,
+              pick: pick,
+              busy: busy,
+            ),
+            save: (_, _) async => fail('Invalid user should not be saved'),
+          ),
+        ),
+      ),
+    );
+    final save = find.text('Save');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final message = find.text('Username is required.');
+    final bounds = tester.getRect(message);
+    expect(bounds.bottom, lessThan(tester.getRect(save).top));
+    final username = find.byType(TextFormField).first;
+    final before = tester.getTopLeft(username);
+    await tester.drag(username, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(username).dy, lessThan(before.dy));
+    expect(tester.getRect(message), bounds);
+  });
+
   testWidgets('Signed out does not expose records', (tester) async {
     await tester.pumpWidget(ClassifiedAdsApp(services: SignedOutServices()));
     await tester.pumpAndSettle();

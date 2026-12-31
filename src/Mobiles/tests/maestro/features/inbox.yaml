@@ -19,7 +19,7 @@ onFlowComplete:
             - tapOn:
                 text: "Notifications.*"
                 rightOf: "Admin"
-                leftOf: "Open menu|Menu"
+                leftOf: "Open menu"
                 enabled: true
                 retryTapIfNoChange: false
                 label: "Navigation: tap footer notifications"

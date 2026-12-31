@@ -5,7 +5,7 @@ import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
 import { useNavigate, Navigate, useParams } from "react-router-dom";
 import Modal from "../../../components/Modal/Modal";
 
-import { checkValidity } from "../../../shared/utility";
+import { checkValidity, revealFirstInvalidField } from "../../../shared/utility";
 import axios from "../axios";
 import ActionIcon from "../../../components/ActionIcon/ActionIcon";
 
@@ -122,6 +122,8 @@ const EditFile = () => {
 
     if (isValid) {
       await saveFile(file);
+    } else {
+      revealFirstInvalidField(event.currentTarget);
     }
   };
 
@@ -172,7 +174,7 @@ const EditFile = () => {
               />
               <span className="invalid-feedback">
                 {state.controls["name"].error.required ? (
-                  <span>Enter a name</span>
+                  <span>Name is required.</span>
                 ) : null}
                 {state.controls["name"].error.minLength ? (
                   <span>The name must be longer than 3 characters.</span>

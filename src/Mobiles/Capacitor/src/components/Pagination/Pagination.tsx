@@ -17,9 +17,7 @@ export default function Pagination({
 }: Props) {
   return (
     <div className="mobile-pagination">
-      <p>
-        Page {currentPage} &middot; {totalItems} {itemLabel}
-      </p>
+      <p>{`Page ${currentPage} · ${totalItems} ${itemLabel}`}</p>
       <div>
         <button
           className="btn btn-secondary"

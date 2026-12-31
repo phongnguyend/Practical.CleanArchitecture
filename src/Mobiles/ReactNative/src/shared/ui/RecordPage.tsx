@@ -1,4 +1,4 @@
-import { useBarPadding, useWorkspaceScroll } from "./WorkspaceScroll";
+import { useWorkspaceScroll } from "./WorkspaceScroll";
 import { FloatingCreateButton } from "./FloatingCreateButton";
 import { ScreenHeader } from "./ScreenHeader";
 import { Pagination } from "./Pagination";
@@ -64,7 +64,6 @@ export function RecordPage<T extends Entity>({
   leading?: React.ReactNode;
 }) {
   const scroll = useWorkspaceScroll();
-  const padding = useBarPadding(88);
   const s = useStyles();
   const [rows, setRows] = useState<T[]>([]),
     [loading, setLoading] = useState(true),
@@ -149,6 +148,7 @@ export function RecordPage<T extends Entity>({
         },
       });
     } else {
+      setError("");
       setEditor(null);
       setDraft(null);
     }
@@ -158,11 +158,11 @@ export function RecordPage<T extends Entity>({
   );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView {...scroll} contentContainerStyle={[s.body, padding]} keyboardShouldPersistTaps="handled">
+      <ScrollView {...scroll} contentContainerStyle={[s.body, { paddingBottom: 88 }]} keyboardShouldPersistTaps="handled">
         <ScreenHeader title={title} leading={leading} busy={busy} refresh={() => void run(reload)} />
         {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
         <TextInput
-          accessibilityLabel="Search current records"
+          accessibilityLabel="Search records"
           placeholder="Search records"
           value={search}
           onChangeText={(text) => {
@@ -227,7 +227,7 @@ export function RecordPage<T extends Entity>({
           </View>
         ))}
         <Pagination page={page} total={filtered.length} pageSize={20} busy={busy} onPage={setPage} />
-        {!!error && (
+        {!!error && !draft && !confirm && !detail && !history && (
           <Text accessibilityRole="alert" style={s.error}>
             {error}
           </Text>
@@ -238,11 +238,10 @@ export function RecordPage<T extends Entity>({
           </Text>
         )}
       </ScrollView>
-      <View pointerEvents="box-none" style={{ position: "absolute", inset: 0, bottom: padding.paddingBottom - 88 }}>
-        <FloatingCreateButton title={createTitle} disabled={busy} onPress={() => edit(empty())} />
-      </View>
+      <FloatingCreateButton title={createTitle} disabled={busy} onPress={() => edit(empty())} />
       {(confirm || draft || detail || history) && (
         <Sheet
+          error={confirm ? undefined : error}
           title={
             confirm
               ? "Confirm action"
@@ -347,11 +346,6 @@ export function RecordPage<T extends Entity>({
                 <JsonTools value={auditSnapshot(entry)} />
               </View>
             ))
-          )}
-          {!!error && (
-            <Text accessibilityRole="alert" style={s.error}>
-              {error}
-            </Text>
           )}
           {busy && <ActivityIndicator />}
         </Sheet>

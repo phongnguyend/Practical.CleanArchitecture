@@ -1,0 +1,15 @@
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - products
+    - audit-logs
+    - configuration-groups
+    - device-tools
+    - diagnostics
+    - error-reporting
+    - files
+    - home
+    - inbox
+    - notification-playgrounds
+    - roles
+    - users

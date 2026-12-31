@@ -611,7 +611,7 @@ public sealed class WorkspacePage : ContentPage
         _drawerPanel.Add(Ui.Button("Sign out", "logout", async () =>
         {
             SetMenu(false);
-            if (!await Dialog.Confirm("Sign out of Classified Ads?"))
+            if (!await Dialog.Confirm("Sign out of this device?"))
             {
                 return;
             }

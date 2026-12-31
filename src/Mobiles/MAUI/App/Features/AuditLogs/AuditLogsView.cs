@@ -1,6 +1,6 @@
-using System.Text.Json;
 using ClassifiedAds.Mobile.Core.Models;
 using ClassifiedAds.Mobile.Shared;
+using System.Text.Json;
 
 namespace ClassifiedAds.Mobile.Features.AuditLogs;
 
@@ -13,7 +13,7 @@ public sealed class AuditLogsView : ContentView
     private readonly Label summary = Ui.Text(""), error = Ui.Text("");
     private readonly Entry search = new()
     {
-        Placeholder = "Search current records"
+        Placeholder = "Search records"
     };
     private readonly Button previous, next, refresh;
     private List<JsonElement> items = [];

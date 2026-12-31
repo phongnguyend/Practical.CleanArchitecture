@@ -317,8 +317,8 @@ const ListProducts = (props: any) => {
         <div className="card-body">
           <input
             className="form-control mb-3"
-            aria-label="Filter records"
-            placeholder="Search products"
+            aria-label="Search records"
+            placeholder="Search records"
             type="text"
             value={listFilter}
             onChange={filterChanged}

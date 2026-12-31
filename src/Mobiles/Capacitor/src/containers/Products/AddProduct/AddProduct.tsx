@@ -1,15 +1,16 @@
 import FormActions from "../../../components/FormActions/FormActions";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import * as actions from "../actions";
-import { checkValidity } from "../../../shared/utility";
+import { checkValidity, revealFirstInvalidField } from "../../../shared/utility";
 import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
 import { useCancelForm } from "../../../components/FormActions/useCancelForm";
 
 const AddProduct = () => {
+  const initialized = useRef(false);
   const [dirty, setDirty] = useState(false);
   const cancel = useCancelForm(dirty, "/products");
   const [state, setState] = useState<any>({
@@ -69,6 +70,11 @@ const AddProduct = () => {
   const saveProduct = (product: any) => dispatch(actions.saveProduct(product));
 
   useLayoutEffect(() => {
+    // Strict Mode can replay this effect after the first edit.
+    if (initialized.current) {
+      return;
+    }
+    initialized.current = true;
     resetProduct();
     if (id) {
       setState({ ...state, title: "Edit Product" });
@@ -115,6 +121,8 @@ const AddProduct = () => {
 
     if (isValid) {
       saveProduct(product);
+    } else {
+      revealFirstInvalidField(event.currentTarget);
     }
   };
 
@@ -148,7 +156,7 @@ const AddProduct = () => {
                 />
                 <span className="invalid-feedback">
                   {state.controls["name"].error.required ? (
-                    <span>Name is required</span>
+                    <span>Name is required.</span>
                   ) : null}
                   {state.controls["name"].error.minLength ? (
                     <span>The name must be longer than 3 characters.</span>

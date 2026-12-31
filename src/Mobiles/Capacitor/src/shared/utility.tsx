@@ -5,6 +5,13 @@ export const updateObject = (oldObject: any, updatedProperties: any) => {
   };
 };
 
+export function revealFirstInvalidField(form: HTMLFormElement) {
+  // Wait for validation feedback to render without opening the on-screen keyboard.
+  requestAnimationFrame(() => {
+    form.querySelector('.is-invalid, [aria-invalid="true"]')?.scrollIntoView({ block: "center" });
+  });
+}
+
 export const checkValidity = (value: any, rules: any) => {
   let rs: any = { isValid: true };
   if (!rules) {

@@ -226,9 +226,7 @@ class _RecordPageState<T> extends State<RecordPage<T>> {
               if (widget.toolbar != null)
                 ActionGroup(children: widget.toolbar!(run, load)),
               TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Search current records',
-                ),
+                decoration: const InputDecoration(labelText: 'Search records'),
                 onChanged: (value) => setState(() {
                   search = value;
                   page = 1;
@@ -430,6 +428,7 @@ class _EntityEditorState<T> extends State<EntityEditor<T>> {
     },
     child: DialogShell(
       title: widget.title,
+      error: error,
       body: Column(
         children: [
           widget.form(
@@ -439,11 +438,6 @@ class _EntityEditorState<T> extends State<EntityEditor<T>> {
             (value) => setState(() => file = value),
             busy,
           ),
-          if (error.isNotEmpty)
-            Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
           if (busy) const LinearProgressIndicator(),
         ],
       ),

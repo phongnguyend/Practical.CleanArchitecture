@@ -1,6 +1,17 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Reuse the app verified by the smoke test. Only bring it forward if needed.
+# A failed discovery or a stalled browser handoff needs a fresh auth session.
+# The runner allows this once, only before any credential input.
+- runFlow:
+    when:
+      true: ${typeof MAESTRO_RESTART_LOGIN !== 'undefined' && MAESTRO_RESTART_LOGIN === 'true'}
+    commands:
+      - launchApp:
+          stopApp: true
+          permissions:
+            all: deny
+          label: "OIDC: restart signed-out app"
+# Otherwise reuse the app verified by the smoke test.
 - runFlow:
     when:
       notVisible: "(?i).*sign in.*"
@@ -19,6 +30,8 @@ appId: ${MAESTRO_APP_ID}
 - tapOn:
     text: "(?i).*sign in.*"
     enabled: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 1500
     label: "OIDC: start sign-in"
 # A tap during the app transition can leave the signed-out workspace idle.
 # Retry once only while the original button is enabled and no prompt is open.

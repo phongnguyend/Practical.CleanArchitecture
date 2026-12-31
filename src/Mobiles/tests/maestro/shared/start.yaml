@@ -11,6 +11,6 @@ appId: ${MAESTRO_APP_ID}
     when:
       notVisible:
         text: ".*Welcome to Classified Ads.*"
-        above: "Open menu|Menu"
+        above: "Open menu"
     file: restart.yaml
     label: "Navigation: check signed-in Home and footer"

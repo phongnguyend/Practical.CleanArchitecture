@@ -7,7 +7,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
 import * as actions from "../actions";
-import { checkValidity } from "../../../shared/utility";
+import { checkValidity, revealFirstInvalidField } from "../../../shared/utility";
 import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
 import { useCancelForm } from "../../../components/FormActions/useCancelForm";
 
@@ -128,6 +128,8 @@ const AddUser = () => {
           : 0,
         lockoutEnd: user.lockoutEnd ? user.lockoutEnd : null,
       });
+    } else {
+      revealFirstInvalidField(event.currentTarget);
     }
   };
 
@@ -160,7 +162,7 @@ const AddUser = () => {
               />
               <span className="invalid-feedback">
                 {state.controls["userName"].error.required ? (
-                  <span>Username is required</span>
+                  <span>Username is required.</span>
                 ) : null}
                 {state.controls["userName"].error.minLength ? (
                   <span>The user name must be longer than 3 characters.</span>

@@ -10,7 +10,7 @@ ROOT = Path(__file__).parent
 PLATFORM = os.environ.get("MOBILE_PLATFORM", "ios")
 APPS = {"kotlin": "Kotlin", "flutter": "Flutter", "reactnative": "React Native", "maui": ".NET MAUI", "swift": "Swift", "capacitor": "Capacitor"}
 DIAGNOSTIC_CAPTURES = ("01-overview", "02-authentication")
-AUTH_CAPTURES = ("01-browser-prompt", "02-login-form", "02-username", "03-filled-login")
+AUTH_CAPTURES = ("01-browser-prompt", "01-prompt-closed", "02-login-form", "02-username", "03-filled-login")
 
 
 def captures(temp, mode):

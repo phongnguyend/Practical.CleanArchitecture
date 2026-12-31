@@ -19,7 +19,6 @@ if [[ $AUTHENTICATED == true ]]; then
   adb push "$cert" "/data/local/tmp/$hash.0"
   adb shell "set -e
     test \$(id -u) = 0
-    stop
     store=/system/etc/security/cacerts
     mkdir /data/local/tmp/roots
     cp \$store/* /data/local/tmp/roots/
@@ -27,11 +26,29 @@ if [[ $AUTHENTICATED == true ]]; then
     cp /data/local/tmp/roots/* \$store/
     cp /data/local/tmp/$hash.0 \$store/
     chmod 644 \$store/*
-    chcon u:object_r:system_file:s0 \$store/*
-    start"
-  timeout 120 adb shell 'until pm path android 2>/dev/null | grep -q package; do sleep 2; done'
-  if ! adb shell pm path com.android.chrome | grep -q package; then
-    echo "::error::Chrome missing from emulator"
+    chcon u:object_r:system_file:s0 \$store/*"
+
+  # sys.boot_completed can survive a framework restart. Wait for the old
+  # system_server to exit, then require unlocked storage in the new one.
+  echo "Restarting Android to load the CI certificate"
+  timeout 45 adb shell 'set -e
+    stop
+    while pidof system_server >/dev/null; do sleep 1; done
+    start'
+  if ! timeout 180 adb shell '
+    until [ "$(getprop sys.boot_completed)" = 1 ] &&
+          pm path android 2>/dev/null | grep -q "^package:" &&
+          settings get global window_animation_scale 2>/dev/null | grep -q "^[0-9]" &&
+          am get-started-user-state 0 2>/dev/null | grep -q RUNNING_UNLOCKED; do
+      sleep 2
+    done'; then
+    echo "::error::Android did not finish restarting within 180 seconds"
+    adb shell 'getprop sys.boot_completed; service check package; service check settings; am get-started-user-state 0' || true
+    exit 1
+  fi
+  echo "Android restarted and user storage is unlocked"
+  if ! adb shell pm path com.android.chrome | grep -q '^package:'; then
+    echo "::error::Chrome unavailable after Android restart"
     exit 1
   fi
   adb shell input keyevent KEYCODE_WAKEUP
@@ -62,9 +79,5 @@ if [[ $AUTHENTICATED != true ]]; then
 fi
 
 echo "Signing in through OpenIddict"
-MOBILE_PLATFORM=android python3 login.py
-unset E2E_USERNAME E2E_PASSWORD
-export MAESTRO_SCREENSHOTS="$SCREENSHOT_MODE"
-timeout 25m maestro --verbose test --test-output-dir "$RUNNER_TEMP/maestro-output" \
-  --format junit --output "$RUNNER_TEMP/features.xml" features 2>&1 |
-  python3 feature_report.py
+export MOBILE_PLATFORM=android
+exec bash authenticated.sh

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import ScreenHeader from "../../../components/PageHeader/ScreenHeader";
-import { useNavigate, Navigate } from "react-router-dom";
-import { checkValidity } from "../../../shared/utility";
+import { Navigate } from "react-router-dom";
+import { checkValidity, revealFirstInvalidField } from "../../../shared/utility";
 import axios from "../axios";
-import ActionIcon from "../../../components/ActionIcon/ActionIcon";
+import FormActions from "../../../components/FormActions/FormActions";
+import { useCancelForm } from "../../../components/FormActions/useCancelForm";
 import FilePicker from "../../../components/FilePicker/FilePicker";
 
 const UploadFile = () => {
-  const navigate = useNavigate();
   const [state, setState] = useState<any>({
     title: "Upload File",
     controls: {
@@ -50,6 +50,9 @@ const UploadFile = () => {
     fileName: "",
     encrypted: false,
   });
+
+  const dirty = Boolean(file.name || file.description || file.encrypted || state.hasFile);
+  const cancel = useCancelForm(dirty, "/files");
 
   const fieldChanged = (event: any) => {
     let value = event.target.value;
@@ -122,13 +125,15 @@ const UploadFile = () => {
       } catch (error) {
         console.log(error);
       }
+    } else {
+      revealFirstInvalidField(event.currentTarget);
     }
   };
 
   const form = (
     <div className="card mobile-screen">
       <div className="card-header">
-        <ScreenHeader title={state.title} back={() => navigate("/files")} />
+        <ScreenHeader title={state.title} back={cancel} />
       </div>
       <div className="card-body">
         {state.errorMessage ? (
@@ -154,7 +159,7 @@ const UploadFile = () => {
               />
               <span className="invalid-feedback">
                 {state.controls["name"].error.required ? (
-                  <span>Enter a name</span>
+                  <span>Name is required.</span>
                 ) : null}
                 {state.controls["name"].error.minLength ? (
                   <span>The name must be longer than 3 characters.</span>
@@ -219,17 +224,7 @@ const UploadFile = () => {
               />
             </div>
           </div>
-          <div className="mb-3 row">
-            <label
-              htmlFor="description"
-              className="col-sm-2 col-form-label"
-            ></label>
-            <div className="col-sm-10">
-              <button className="btn btn-primary">
-                <ActionIcon action="save" /> Save
-              </button>
-            </div>
-          </div>
+          <FormActions dirty={dirty} to="/files" />
         </form>
       </div>
     </div>
