@@ -91,7 +91,29 @@ public abstract class MobileUiTestSupport {
         navigate(section);
         awaitLabel(section);
         ready();
-        awaitLabel("Search records");
+        awaitRecordSearch();
+    }
+
+    protected void awaitRecordSearch() {
+        waitFor("Visible record search field", () -> {
+            if (find("Search records") != null) {
+                return true;
+            }
+            // Some WebViews paint the placeholder but expose no label on an empty input.
+            UiObject2 web = device.findObject(By.clazz("android.webkit.WebView").pkg(packageName));
+            if (web == null) {
+                return false;
+            }
+            List<UiObject2> inputs = web.findObjects(By.clazz("android.widget.EditText"));
+            if (inputs.size() != 1) {
+                return false;
+            }
+            UiObject2 input = inputs.get(0);
+            return input.isEnabled() && !input.getVisibleBounds().isEmpty()
+                && android.text.TextUtils.isEmpty(input.getText())
+                && android.text.TextUtils.isEmpty(input.getContentDescription())
+                && android.text.TextUtils.isEmpty(input.getHint());
+        });
     }
 
     protected void submitEmptyEditor(String action, String message) {

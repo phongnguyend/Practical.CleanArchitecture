@@ -158,7 +158,7 @@ public abstract class ProductsUiTests extends MobileUiTestSupport {
         enterText(0, "");
         ready();
         assertEquals("Search can be cleared", emptySearch, fieldText(0));
-        awaitLabel("Search records");
+        awaitRecordSearch();
         scrollToPage(1, "records");
     }
 

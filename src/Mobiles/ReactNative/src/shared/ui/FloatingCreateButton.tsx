@@ -7,7 +7,7 @@ export function FloatingCreateButton({ title, onPress, disabled }: {
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { scrolling } = useContext(WorkspaceScroll);
+  const { scrolling, footerHeight } = useContext(WorkspaceScroll);
   if (scrolling) {
     return null;
   }
@@ -18,7 +18,7 @@ export function FloatingCreateButton({ title, onPress, disabled }: {
       onPress={onPress}
       disabled={disabled}
       style={{
-        position: "absolute", right: 16, bottom: 16, minHeight: 56,
+        position: "absolute", right: 16, bottom: footerHeight + 16, minHeight: 56,
         borderRadius: 20, paddingHorizontal: 20, elevation: 6,
         shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 6,
         shadowOffset: { width: 0, height: 3 },

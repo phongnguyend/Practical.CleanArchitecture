@@ -212,7 +212,15 @@ test("Web Push keeps Back available as the workspace bars hide and return", asyn
   try {
     await render(<App />);
     await screen.findByText("Recent messages");
+    const top = screen.getByTestId("workspace-header");
+    const bottom = screen.getByTestId("workspace-footer");
+    expect(top).toHaveStyle({ position: "absolute", top: 0 });
+    expect(bottom).toHaveStyle({ position: "absolute", bottom: 0 });
+    await fireEvent(top, "layout", { nativeEvent: { layout: { height: 62 } } });
+    await fireEvent(bottom, "layout", { nativeEvent: { layout: { height: 65 } } });
     const body = screen.getByTestId("workspace-body");
+    const padding = { paddingTop: 78, paddingBottom: 97 };
+    expect(body.props.contentContainerStyle).toMatchObject(padding);
     const header = "CLASSIFIED ADS (React Native)";
     expect(screen.getByText(header)).toBeTruthy();
     await fireEvent(body, "scrollBeginDrag");
@@ -224,6 +232,7 @@ test("Web Push keeps Back available as the workspace bars hide and return", asyn
       },
     });
     await fireEvent(body, "scrollEndDrag");
+    expect(body.props.contentContainerStyle).toMatchObject(padding);
     expect(screen.queryByText(header)).toBeNull();
     expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
     expect(screen.getByRole("button", { name: "Back to Notifications" })).toBeEnabled();

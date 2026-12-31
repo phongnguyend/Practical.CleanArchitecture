@@ -128,15 +128,25 @@ public abstract class HomeUiTests extends MobileUiTestSupport {
         home();
     }
 
+    private void restartFromBackground() throws Exception {
+        // Let the app persist preferences through its normal pause lifecycle before force-stop.
+        assertTrue("Home key accepted", device.pressHome());
+        waitFor("App moves to the background", () -> {
+            String foreground = device.getCurrentPackageName();
+            return foreground != null && !foreground.equals(packageName);
+        });
+        restart();
+    }
+
     @Test public void themeAndSessionSurviveRestart() throws Exception {
         try {
             theme("dark");
             assertBackground(true);
-            restart();
+            restartFromBackground();
             assertBackground(true);
             theme("light");
             assertBackground(false);
-            restart();
+            restartFromBackground();
             assertBackground(false);
         } finally {
             // Leave the normal system preference, even if the assertion fails.
