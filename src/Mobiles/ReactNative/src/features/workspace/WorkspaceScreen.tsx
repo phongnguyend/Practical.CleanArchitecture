@@ -105,6 +105,8 @@ function Workspace({
   const [sessionState, setSessionState] = useState<"signedOut" | "signedIn" | "expired">("signedOut");
   const signedIn = sessionState !== "signedOut";
   const { progress, hide, scrolling } = useWorkspaceBars(`${signedIn}:${section}:${route.adminPage}`);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
   const [initializing, setInitializing] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -347,7 +349,8 @@ function Workspace({
     <SafeAreaView style={s.screen}>
       <StatusBar style={dark ? "light" : "dark"} />
       <View style={{ flex: 1, overflow: "hidden" }}>
-        <WorkspaceBar progress={progress} scrolling={scrolling} top>
+        <WorkspaceBar progress={progress} scrolling={scrolling} top overlay={signedIn && !initializing}
+          height={headerHeight} onHeight={setHeaderHeight}>
           <View style={[s.header, { backgroundColor: s.screen.backgroundColor }]}>
             <Text style={[s.heading, { flex: 1 }]}>CLASSIFIED ADS (React Native)</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -393,7 +396,7 @@ function Workspace({
                 </View>
               </Modal>
             )}
-            <WorkspaceScroll.Provider value={{ hide, scrolling }}>
+            <WorkspaceScroll.Provider value={{ hide, scrolling, headerHeight, footerHeight }}>
               <View style={{ flex: 1 }}>
                 {devicePlaygroundOpen && route.adminPage === "contacts" ? (
                   <ContactsPlaygroundScreen dark={dark} onBack={() => router.setParams({ adminPage: "playgrounds" })} />
@@ -404,7 +407,6 @@ function Workspace({
                 ) : (
                   <WorkspaceBody
                     key={section === "admin" ? route.adminPage ?? "admin" : section}
-                    contentContainerStyle={s.body}
                     keyboardShouldPersistTaps="handled"
                   >
                     {screen()}
@@ -412,7 +414,7 @@ function Workspace({
                 )}
               </View>
             </WorkspaceScroll.Provider>
-            <WorkspaceBar progress={progress} scrolling={scrolling}>
+            <WorkspaceBar progress={progress} scrolling={scrolling} height={footerHeight} onHeight={setFooterHeight}>
               <View accessibilityElementsHidden={menuOpen} importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
                 style={{ flexDirection: "row", backgroundColor: dark ? "#111827" : "white", borderTopWidth: 1, borderColor: dark ? "#334155" : "#e2e8f0" }}>
                 {(["Home", "Admin", "Notifications", "Menu"] as const).map(title => {

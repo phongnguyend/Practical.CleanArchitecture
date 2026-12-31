@@ -1,3 +1,7 @@
+# Dependency installation
+
+- Do not use `--force` or `--legacy-peer-deps` with `npm install` unless the user explicitly requests it.
+
 # Coding conventions
 
 - Always use braces for control-flow bodies, even when the body contains only one statement. This applies to `if`, `else if`, `else`, `for`, `foreach`, `while`, `do`, and similar constructs in languages that support braces.

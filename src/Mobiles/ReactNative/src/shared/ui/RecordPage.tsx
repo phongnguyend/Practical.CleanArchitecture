@@ -63,7 +63,7 @@ export function RecordPage<T extends Entity>({
   showSummary?: boolean;
   leading?: React.ReactNode;
 }) {
-  const scroll = useWorkspaceScroll();
+  const scroll = useWorkspaceScroll({ floating: true });
   const s = useStyles();
   const [rows, setRows] = useState<T[]>([]),
     [loading, setLoading] = useState(true),
@@ -158,7 +158,7 @@ export function RecordPage<T extends Entity>({
   );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView {...scroll} contentContainerStyle={[s.body, { paddingBottom: 88 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView {...scroll} keyboardShouldPersistTaps="handled">
         <ScreenHeader title={title} leading={leading} busy={busy} refresh={() => void run(reload)} />
         {Toolbar && <ActionGroup><Toolbar {...controls} /></ActionGroup>}
         <TextInput
