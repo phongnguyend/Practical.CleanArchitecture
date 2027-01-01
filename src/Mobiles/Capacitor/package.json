@@ -52,7 +52,7 @@
     "redux-saga": "^1.6.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0",
+    "@capacitor/cli": "^9.2.1",
     "@playwright/test": "^1.65.2",
     "@sentry/cli": "3.8.2",
     "@sentry/vite-plugin": "11.23.0",
